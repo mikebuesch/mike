@@ -8,6 +8,8 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  FileText,
+  FolderPlus,
   Globe,
   Link2,
   Loader2,
@@ -51,6 +53,7 @@ interface PreCallAgentViewProps {
     rawHeadHtml: string;
   }) => void;
   onRegenerateBrief: () => void;
+  onImportScanToPortfolio: (scan: ScanResult, brief: SpicedBrief) => void;
 }
 
 const CATEGORY_ORDER: TechCategory[] = [
@@ -78,6 +81,7 @@ const QUICK_MANUAL_IDS = [
   "usercentrics",
   "cookiebot",
   "onetrust",
+  "hubspot_cmp",
   "borlabs",
   "consent_mode_v2",
   "shopware",
@@ -102,6 +106,7 @@ export function PreCallAgentView({
   onSelectPreset,
   onRunManualScan,
   onRegenerateBrief,
+  onImportScanToPortfolio,
 }: PreCallAgentViewProps) {
   const copy = UI_COPY[lang].scanner;
   const [domainInput, setDomainInput] = useState(
@@ -112,6 +117,7 @@ export function PreCallAgentView({
   >("spiced");
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [copiedMd, setCopiedMd] = useState(false);
 
   // Manual WAF fallback state
   const [showManual, setShowManual] = useState(false);
@@ -172,10 +178,13 @@ export function PreCallAgentView({
 
   const handleSubmitDomain = (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = domainInput.trim();
-    if (!trimmed) return;
+    // If clicked while empty, scan a reliable live DACH showcase domain so the button always responds
+    const target = domainInput.trim() || "shopware.com";
+    if (!domainInput.trim()) {
+      setDomainInput(target);
+    }
     setShowManual(false);
-    onRunLiveScan(trimmed);
+    onRunLiveScan(target);
   };
 
   const handleCopyShareLink = async () => {
@@ -193,6 +202,38 @@ export function PreCallAgentView({
       await navigator.clipboard.writeText(url.toString());
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
+
+  const handleCopyMarkdownBrief = async () => {
+    const lines = [
+      `# Pre-Call CS Brief: ${activeScan.domain}`,
+      `Maturity Score: ${activeScan.maturityScore}/100 | Model: ${activeScan.businessContext.inferredModel}`,
+      ``,
+      `## Executive Summary`,
+      activeBrief.executiveSummary,
+      ``,
+      `## SPICED Diagnosis`,
+      `- **Situation:** ${activeBrief.spiced.situation}`,
+      `- **Pain & Technical Signals:**`,
+      ...activeBrief.spiced.painAndRiskSignals.map((p) => `  - ${p}`),
+      `- **Impact:** ${activeBrief.spiced.impact}`,
+      `- **Critical Event:** ${activeBrief.spiced.criticalEvent}`,
+      ``,
+      `## 30/60/90-Day Mutual Success Plan`,
+      ...activeBrief.mutualSuccessPlan.map(
+        (m) => `- **${m.phase} (${m.theme}):** ${m.milestones.join("; ")}`
+      ),
+      ``,
+      `---`,
+      `Generated via DACH CS Command Center — Mike Buesch (cs.mikebuesch.com)`,
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      setCopiedMd(true);
+      setTimeout(() => setCopiedMd(false), 2000);
     } catch {
       // Ignore clipboard failure
     }
@@ -235,27 +276,56 @@ export function PreCallAgentView({
           </p>
         </div>
 
-        <button
-          id="copy-share-link-btn"
-          type="button"
-          onClick={handleCopyShareLink}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
-        >
-          {copiedLink ? (
-            <>
-              <Check className="h-3.5 w-3.5 text-[var(--status-healthy-ink)]" />
-              {copy.copied}
-            </>
-          ) : (
-            <>
-              <Link2 className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
-              {copy.copyShareLink}
-            </>
-          )}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            id="import-scan-to-portfolio-btn"
+            type="button"
+            onClick={() => onImportScanToPortfolio(activeScan, activeBrief)}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--accent-primary)] bg-[var(--accent-soft)] px-3 py-2 text-xs font-semibold text-[var(--accent-primary)] transition hover:bg-[var(--accent-primary)] hover:text-white"
+          >
+            <FolderPlus className="h-3.5 w-3.5" />
+            {lang === "de" ? "Ins Portfolio übernehmen" : "Add to Portfolio"}
+          </button>
+          <button
+            id="copy-md-brief-btn"
+            type="button"
+            onClick={handleCopyMarkdownBrief}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-white px-3 py-2 text-xs font-medium text-[var(--ink-primary)] transition hover:bg-[var(--bg-subtle)]"
+          >
+            {copiedMd ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-[var(--status-healthy-ink)]" />
+                {copy.copied}
+              </>
+            ) : (
+              <>
+                <FileText className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
+                {lang === "de" ? "Brief (.md)" : "Copy Brief"}
+              </>
+            )}
+          </button>
+          <button
+            id="copy-share-link-btn"
+            type="button"
+            onClick={handleCopyShareLink}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-white px-3 py-2 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
+          >
+            {copiedLink ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-[var(--status-healthy-ink)]" />
+                {copy.copied}
+              </>
+            ) : (
+              <>
+                <Link2 className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
+                {copy.copyShareLink}
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
-      {/* Live Domain Scanner Bar + 6 Instant DACH Presets */}
+      {/* Live Domain Scanner Bar + Instant DACH Presets */}
       <section className="cs-card p-5">
         <form
           onSubmit={handleSubmitDomain}
@@ -304,6 +374,18 @@ export function PreCallAgentView({
             </button>
           </div>
         </form>
+
+        {/* Live Scanning Progress Strip */}
+        {isScanning && (
+          <div className="mt-3 flex items-center gap-2.5 rounded-lg border border-[var(--accent-primary)]/25 bg-[var(--accent-soft)]/70 px-3.5 py-2.5 text-xs font-medium text-[var(--accent-primary)]">
+            <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+            <span>
+              {lang === "de"
+                ? "Prüfe öffentliches DNS & SSRF-Guard → Inspiziere Skripte, Header & DSGVO-CMP → Erstelle SPICED-Brief..."
+                : "Checking public DNS & SSRF guard → Inspecting scripts, HTTP headers & DACH CMPs → Building SPICED brief..."}
+            </span>
+          </div>
+        )}
 
         {/* Instant DACH Preset Pills */}
         <div className="mt-3.5 flex flex-wrap items-center gap-2">
@@ -504,21 +586,29 @@ export function PreCallAgentView({
                   diag.severity === "critical"
                     ? {
                         bg: "border-[var(--status-risk-ink)]/25 bg-[var(--status-risk-bg)]/70",
-                        icon: <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-risk-ink)]" />,
+                        icon: (
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-risk-ink)]" />
+                        ),
                       }
                     : diag.severity === "warning"
                       ? {
                           bg: "border-[var(--status-watch-ink)]/25 bg-[var(--status-watch-bg)]/70",
-                          icon: <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-watch-ink)]" />,
+                          icon: (
+                            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-watch-ink)]" />
+                          ),
                         }
                       : diag.severity === "positive"
                         ? {
                             bg: "border-[var(--status-healthy-ink)]/25 bg-[var(--status-healthy-bg)]/70",
-                            icon: <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-healthy-ink)]" />,
+                            icon: (
+                              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-healthy-ink)]" />
+                            ),
                           }
                         : {
                             bg: "border-[var(--accent-primary)]/20 bg-[var(--accent-soft)]/50",
-                            icon: <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" />,
+                            icon: (
+                              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
+                            ),
                           };
 
                 return (
@@ -614,7 +704,10 @@ export function PreCallAgentView({
             <div className="mt-4 space-y-3.5">
               <div>
                 <div className="mb-1 flex items-center justify-between text-xs">
-                  <label htmlFor="calc-spend" className="font-medium text-[var(--ink-primary)]">
+                  <label
+                    htmlFor="calc-spend"
+                    className="font-medium text-[var(--ink-primary)]"
+                  >
                     {copy.monthlySpend}
                   </label>
                   <span className="font-numeric font-semibold text-[var(--ink-primary)]">
@@ -636,7 +729,10 @@ export function PreCallAgentView({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <div className="mb-1 flex items-center justify-between text-xs">
-                    <label htmlFor="calc-roas" className="font-medium text-[var(--ink-primary)]">
+                    <label
+                      htmlFor="calc-roas"
+                      className="font-medium text-[var(--ink-primary)]"
+                    >
                       {copy.blendedRoas}
                     </label>
                     <span className="font-numeric font-semibold text-[var(--ink-primary)]">
@@ -657,7 +753,10 @@ export function PreCallAgentView({
 
                 <div>
                   <div className="mb-1 flex items-center justify-between text-xs">
-                    <label htmlFor="calc-optout" className="font-medium text-[var(--ink-primary)]">
+                    <label
+                      htmlFor="calc-optout"
+                      className="font-medium text-[var(--ink-primary)]"
+                    >
                       {copy.optOutRate}
                     </label>
                     <span className="font-numeric font-semibold text-[var(--ink-primary)]">
@@ -712,21 +811,40 @@ export function PreCallAgentView({
                   {formatPct(roiModel.unobservedSignalSharePct, lang)}
                 </div>
                 <div className="font-numeric text-[11px] text-[var(--ink-secondary)]">
-                  {formatEurCompact(roiModel.unattributedMonthlyRevenueEur, lang)} / mo
+                  {formatEurCompact(roiModel.unattributedMonthlyRevenueEur, lang)} / mo{" "}
+                  {lang === "de" ? "unattribuiert" : "unattributed"}
                 </div>
               </div>
 
-              <div className="rounded-lg bg-[var(--accent-soft)]/70 p-3">
-                <div className="text-[11px] font-medium text-[var(--accent-primary)]">
-                  {copy.recoverableAnnual}
+              {roiModel.recoverableAnnualValueEur > 0 ? (
+                <div className="rounded-lg bg-[var(--accent-soft)]/70 p-3">
+                  <div className="text-[11px] font-medium text-[var(--accent-primary)]">
+                    {copy.recoverableAnnual}
+                  </div>
+                  <div className="font-numeric mt-0.5 text-lg font-semibold text-[var(--accent-primary)]">
+                    +{formatEurFull(roiModel.recoverableAnnualValueEur, lang)}
+                  </div>
+                  <div className="font-numeric text-[11px] text-[var(--ink-secondary)]">
+                    {copy.biddingDrag}:{" "}
+                    {formatPct(roiModel.biddingEfficiencyDragPct, lang)}
+                  </div>
                 </div>
-                <div className="font-numeric mt-0.5 text-lg font-semibold text-[var(--accent-primary)]">
-                  +{formatEurFull(roiModel.recoverableAnnualValueEur, lang)}
+              ) : (
+                <div className="rounded-lg bg-[var(--status-healthy-bg)] p-3">
+                  <div className="text-[11px] font-medium text-[var(--status-healthy-ink)]">
+                    {lang === "de"
+                      ? "Geschützter Jahreswert (CMv2 + sGTM)"
+                      : "Protected Annual Value (CMv2 + sGTM)"}
+                  </div>
+                  <div className="font-numeric mt-0.5 text-lg font-semibold text-[var(--status-healthy-ink)]">
+                    {formatEurFull(roiModel.protectedAnnualValueEur, lang)}
+                  </div>
+                  <div className="font-numeric text-[11px] text-[var(--ink-secondary)]">
+                    {lang === "de" ? "Umsatz-Basis:" : "Attributed rev:"}{" "}
+                    {formatEurCompact(roiModel.monthlyAttributedRevenueEur, lang)}/mo
+                  </div>
                 </div>
-                <div className="font-numeric text-[11px] text-[var(--ink-secondary)]">
-                  {copy.biddingDrag}: {formatPct(roiModel.biddingEfficiencyDragPct, lang)}
-                </div>
-              </div>
+              )}
             </div>
           </section>
         </div>
@@ -819,7 +937,7 @@ export function PreCallAgentView({
               <div className="space-y-4">
                 <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
-                    S — {lang === "de" ? "Situation" : "Situation"}
+                    S — Situation
                   </div>
                   <p className="mt-1 text-sm leading-relaxed text-[var(--ink-primary)]">
                     {activeBrief.spiced.situation}
@@ -848,7 +966,8 @@ export function PreCallAgentView({
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
-                      I — {lang === "de" ? "Kommerzieller Impact" : "Commercial Impact"}
+                      I —{" "}
+                      {lang === "de" ? "Kommerzieller Impact" : "Commercial Impact"}
                     </div>
                     <p className="mt-1 text-sm leading-relaxed text-[var(--ink-primary)]">
                       {activeBrief.spiced.impact}
@@ -857,7 +976,10 @@ export function PreCallAgentView({
 
                   <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--status-watch-ink)]">
-                      C — {lang === "de" ? "Kritisches Ereignis / Timing" : "Critical Event"}
+                      C —{" "}
+                      {lang === "de"
+                        ? "Kritisches Ereignis / Timing"
+                        : "Critical Event"}
                     </div>
                     <p className="mt-1 text-sm leading-relaxed text-[var(--ink-primary)]">
                       {activeBrief.spiced.criticalEvent}

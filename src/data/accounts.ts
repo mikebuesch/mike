@@ -686,9 +686,9 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     csmOwner: "Mike Buesch",
     techStack: ["Shopify Plus", "GA4", "GTM", "Borlabs", "Google Ads", "Meta"],
     pillars: {
-      productAdoption: 74,
-      technicalHealth: 36, // Flips Red under AdTech/Technical Heavy preset!
-      businessRoi: 66,
+      productAdoption: 72,
+      technicalHealth: 18, // Flips Red under AdTech/Technical Heavy preset
+      businessRoi: 64,
       execEngagement: 70,
       supportSentiment: 62,
     },
@@ -823,11 +823,11 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     csmOwner: "Mike Buesch",
     techStack: ["Webflow", "GTM", "Borlabs", "HubSpot", "LinkedIn"],
     pillars: {
-      productAdoption: 68,
-      technicalHealth: 74,
-      businessRoi: 48, // Flips Red under Renewal & Exec Defense preset!
-      execEngagement: 42,
-      supportSentiment: 75,
+      productAdoption: 78,
+      technicalHealth: 80,
+      businessRoi: 26, // Flips Red under Renewal & Exec Defense preset
+      execEngagement: 24,
+      supportSentiment: 78,
     },
     rootCauseSummary: {
       en: "Consultants love the technical tooling, but Managing Partner questions ROI ahead of renewal because client retention wins were never quantified commercially.",
@@ -946,11 +946,11 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     csmOwner: "Mike Buesch",
     techStack: ["TYPO3", "GTM", "Usercentrics", "HubSpot", "Google Ads"],
     pillars: {
-      productAdoption: 65,
-      technicalHealth: 84,
-      businessRoi: 64,
+      productAdoption: 72,
+      technicalHealth: 92, // Flips Green under AdTech/Technical Heavy preset
+      businessRoi: 70,
       execEngagement: 48,
-      supportSentiment: 72,
+      supportSentiment: 78,
     },
     rootCauseSummary: {
       en: "Solid technical setup, but executive sponsor hasn't engaged in 2 quarters and CRM pipeline attribution remains incomplete.",
@@ -1063,9 +1063,9 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     csmOwner: "Mike Buesch",
     techStack: ["Shopware", "GTM", "Cookiebot", "Google Ads", "Klaviyo"],
     pillars: {
-      productAdoption: 72,
-      technicalHealth: 45,
-      businessRoi: 64,
+      productAdoption: 76,
+      technicalHealth: 22,
+      businessRoi: 66,
       execEngagement: 68,
       supportSentiment: 70,
     },
@@ -1140,11 +1140,11 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     csmOwner: "Mike Buesch",
     techStack: ["Shopify Plus", "GA4", "sGTM", "OneTrust", "Braze"],
     pillars: {
-      productAdoption: 45, // Flips Red under PLG preset!
-      technicalHealth: 86,
-      businessRoi: 74,
+      productAdoption: 16, // Flips Red under PLG preset
+      technicalHealth: 90,
+      businessRoi: 72,
       execEngagement: 68,
-      supportSentiment: 76,
+      supportSentiment: 74,
     },
     rootCauseSummary: {
       en: "Impressive luxury technical stack (sGTM + OneTrust + Braze), but only 2 of 6 regional teams actively use automated reporting modules.",
@@ -1371,11 +1371,11 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     csmOwner: "Mike Buesch",
     techStack: ["TYPO3", "Matomo", "Consentmanager.net", "Google Ads"],
     pillars: {
-      productAdoption: 60,
-      technicalHealth: 68,
-      businessRoi: 63,
-      execEngagement: 46,
-      supportSentiment: 74,
+      productAdoption: 72,
+      technicalHealth: 78,
+      businessRoi: 36,
+      execEngagement: 22,
+      supportSentiment: 80,
     },
     rootCauseSummary: {
       en: "Long-time Head of Sales is retiring in Q1; proactive handover to incoming commercial director needed now.",

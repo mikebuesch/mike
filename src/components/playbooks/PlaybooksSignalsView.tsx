@@ -7,14 +7,22 @@ import {
   CheckSquare,
   Copy,
   Mail,
+  Plus,
   Presentation,
   Radio,
+  Sliders,
   Square,
   Users,
 } from "lucide-react";
 import { UI_COPY } from "@/data/i18n";
 import { formatEurCompact } from "@/lib/format";
-import type { EvaluatedAccount, HealthBand, Lang } from "@/types/cs";
+import type {
+  EvaluatedAccount,
+  HealthBand,
+  HealthPillars,
+  Lang,
+  MutualActionItem,
+} from "@/types/cs";
 
 interface PlaybooksSignalsViewProps {
   accounts: EvaluatedAccount[];
@@ -22,6 +30,8 @@ interface PlaybooksSignalsViewProps {
   onSelectAccount: (id: string) => void;
   completedActionIds: Record<string, boolean>;
   onToggleActionItem: (actionId: string) => void;
+  onUpdateAccountPillars: (accountId: string, pillars: HealthPillars) => void;
+  onAddMilestone: (accountId: string, item: Omit<MutualActionItem, "id" | "completed">) => void;
   onLaunchEbr: (accountId: string) => void;
   lang: Lang;
 }
@@ -47,6 +57,8 @@ export function PlaybooksSignalsView({
   onSelectAccount,
   completedActionIds,
   onToggleActionItem,
+  onUpdateAccountPillars,
+  onAddMilestone,
   onLaunchEbr,
   lang,
 }: PlaybooksSignalsViewProps) {
@@ -56,16 +68,31 @@ export function PlaybooksSignalsView({
   const [emailTone, setEmailTone] = useState<"pragmatic" | "concise">("pragmatic");
   const [copied, setCopied] = useState(false);
 
+  // Live pillar editor toggle
+  const [editingPillars, setEditingPillars] = useState(false);
+
+  // Add Milestone form state
+  const [showAddMilestone, setShowAddMilestone] = useState(false);
+  const [msWeek, setMsWeek] = useState("Week 3");
+  const [msOwner, setMsOwner] = useState<MutualActionItem["owner"]>("CSM");
+  const [msText, setMsText] = useState("");
+  const [msExit, setMsExit] = useState("");
+
   const visibleAccounts = useMemo(() => {
     const sorted = [...accounts].sort((a, b) => a.healthScore - b.healthScore);
     if (!filterPriority) return sorted;
     return sorted.filter(
-      (a) => a.healthBand === "risk" || a.healthBand === "watch" || a.id === selectedAccountId
+      (a) =>
+        a.healthBand === "risk" ||
+        a.healthBand === "watch" ||
+        a.id === selectedAccountId
     );
   }, [accounts, filterPriority, selectedAccountId]);
 
   const activeAccount =
-    accounts.find((a) => a.id === selectedAccountId) || visibleAccounts[0] || accounts[0];
+    accounts.find((a) => a.id === selectedAccountId) ||
+    visibleAccounts[0] ||
+    accounts[0];
 
   const completedCount = activeAccount.actionPlan.filter(
     (item) => completedActionIds[item.id] ?? item.completed
@@ -85,6 +112,23 @@ export function PlaybooksSignalsView({
     } catch {
       // Clipboard blocked
     }
+  };
+
+  const handleCreateMilestone = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!msText.trim()) return;
+    onAddMilestone(activeAccount.id, {
+      week: msWeek.trim() || "Week 3",
+      owner: msOwner,
+      milestone: { en: msText.trim(), de: msText.trim() },
+      exitCriteria: {
+        en: msExit.trim() || "Confirmed sign-off from customer sponsor",
+        de: msExit.trim() || "Bestätigte Abnahme durch Kundensponsor",
+      },
+    });
+    setMsText("");
+    setMsExit("");
+    setShowAddMilestone(false);
   };
 
   return (
@@ -122,7 +166,7 @@ export function PlaybooksSignalsView({
                 : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
             }`}
           >
-            {copy.filterAll}
+            {lang === "de" ? `Alle ${accounts.length} Accounts` : `All ${accounts.length} Accounts`}
           </button>
         </div>
       </div>
@@ -135,7 +179,7 @@ export function PlaybooksSignalsView({
               ? `Accounts (${visibleAccounts.length})`
               : `Account Queue (${visibleAccounts.length})`}
           </div>
-          <div className="max-h-[760px] divide-y divide-[var(--border-hairline)] overflow-y-auto">
+          <div className="max-h-[780px] divide-y divide-[var(--border-hairline)] overflow-y-auto">
             {visibleAccounts.map((acc) => {
               const isSelected = acc.id === activeAccount.id;
               return (
@@ -184,7 +228,7 @@ export function PlaybooksSignalsView({
 
         {/* Right Structured Playbook Workspace */}
         <section className="space-y-5 lg:col-span-8">
-          {/* Account Header Summary */}
+          {/* Account Header Summary + Live Pillar Remediation Simulator */}
           <div className="cs-card p-5">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
               <div>
@@ -199,8 +243,7 @@ export function PlaybooksSignalsView({
                     {activeAccount.segment}
                   </span>
                   <span className="font-numeric text-xs text-[var(--ink-muted)]">
-                    {lang === "de" ? "Renewal in" : "Renewal in"} {activeAccount.daysToRenewal}d (
-                    {activeAccount.renewalDate})
+                    Renewal in {activeAccount.daysToRenewal}d ({activeAccount.renewalDate})
                   </span>
                 </div>
                 <h2 className="mt-2 text-xl font-semibold text-[var(--ink-primary)]">
@@ -220,18 +263,33 @@ export function PlaybooksSignalsView({
                 </p>
               </div>
 
-              <button
-                id="playbook-launch-ebr-btn"
-                type="button"
-                onClick={() => onLaunchEbr(activeAccount.id)}
-                className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-sm font-medium text-white transition hover:bg-[var(--accent-hover)]"
-              >
-                <Presentation className="h-4 w-4" />
-                {copy.launchEbr}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  id="toggle-edit-pillars-btn"
+                  type="button"
+                  onClick={() => setEditingPillars((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition ${
+                    editingPillars
+                      ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+                      : "border-[var(--border-hairline)] bg-white text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
+                  }`}
+                >
+                  <Sliders className="h-3.5 w-3.5" />
+                  {lang === "de" ? "Säulen simulieren" : "Simulate Pillar Fix"}
+                </button>
+                <button
+                  id="playbook-launch-ebr-btn"
+                  type="button"
+                  onClick={() => onLaunchEbr(activeAccount.id)}
+                  className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-sm font-medium text-white transition hover:bg-[var(--accent-hover)]"
+                >
+                  <Presentation className="h-4 w-4" />
+                  {copy.launchEbr}
+                </button>
+              </div>
             </div>
 
-            {/* 5 Pillar Mini Strip */}
+            {/* 5 Pillar Strip (turns into live interactive sliders when Simulate Pillar Fix is toggled!) */}
             <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-[var(--border-hairline)] pt-4 sm:grid-cols-5">
               {(
                 [
@@ -260,6 +318,22 @@ export function PlaybooksSignalsView({
                     <div className={`font-numeric mt-0.5 text-base font-semibold ${color}`}>
                       {val}
                     </div>
+                    {editingPillars && (
+                      <input
+                        id={`account-pillar-slider-${key}`}
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={val}
+                        onChange={(e) =>
+                          onUpdateAccountPillars(activeAccount.id, {
+                            ...activeAccount.pillars,
+                            [key]: Number(e.target.value),
+                          })
+                        }
+                        className="cs-slider mt-1.5"
+                      />
+                    )}
                   </div>
                 );
               })}
@@ -371,15 +445,26 @@ export function PlaybooksSignalsView({
             </div>
           </div>
 
-          {/* 3. Clarity Beats Speed — Interactive Mutual Action Plan */}
+          {/* 3. Clarity Beats Speed — Interactive Mutual Action Plan + Add Milestone */}
           <div className="cs-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
                 03 · {copy.mapHeading}
               </h3>
-              <span className="font-numeric text-xs font-semibold text-[var(--accent-primary)]">
-                {completedCount}/{totalMilestones} ({completionPct}%)
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="font-numeric text-xs font-semibold text-[var(--accent-primary)]">
+                  {completedCount}/{totalMilestones} ({completionPct}%)
+                </span>
+                <button
+                  id="toggle-add-milestone-btn"
+                  type="button"
+                  onClick={() => setShowAddMilestone((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-white px-2.5 py-1 text-xs font-medium text-[var(--ink-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  {lang === "de" ? "Meilenstein" : "Add Step"}
+                </button>
+              </div>
             </div>
             <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
               <div
@@ -387,6 +472,66 @@ export function PlaybooksSignalsView({
                 style={{ width: `${completionPct}%` }}
               />
             </div>
+
+            {showAddMilestone && (
+              <form
+                onSubmit={handleCreateMilestone}
+                className="mt-3.5 rounded-lg border border-[var(--accent-primary)]/30 bg-[var(--bg-canvas)] p-3.5"
+              >
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
+                  <input
+                    type="text"
+                    value={msWeek}
+                    onChange={(e) => setMsWeek(e.target.value)}
+                    placeholder="Week 3"
+                    className="rounded-md border border-[var(--border-hairline)] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[var(--accent-primary)]"
+                  />
+                  <select
+                    value={msOwner}
+                    onChange={(e) =>
+                      setMsOwner(e.target.value as MutualActionItem["owner"])
+                    }
+                    className="rounded-md border border-[var(--border-hairline)] bg-white px-2.5 py-1.5 text-xs font-medium"
+                  >
+                    <option value="CSM">CSM</option>
+                    <option value="Customer Exec">Customer Exec</option>
+                    <option value="Tech Lead">Tech Lead</option>
+                    <option value="Agency">Agency</option>
+                  </select>
+                  <input
+                    id="new-milestone-text"
+                    required
+                    type="text"
+                    value={msText}
+                    onChange={(e) => setMsText(e.target.value)}
+                    placeholder={
+                      lang === "de" ? "Neuer Meilenstein..." : "New action milestone..."
+                    }
+                    className="rounded-md border border-[var(--border-hairline)] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[var(--accent-primary)] sm:col-span-2"
+                  />
+                </div>
+                <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                  <input
+                    type="text"
+                    value={msExit}
+                    onChange={(e) => setMsExit(e.target.value)}
+                    placeholder={
+                      lang === "de"
+                        ? "Abnahmekriterium (optional)..."
+                        : "Exit criteria (optional)..."
+                    }
+                    className="flex-1 rounded-md border border-[var(--border-hairline)] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-[var(--accent-primary)]"
+                  />
+                  <button
+                    id="save-milestone-btn"
+                    type="submit"
+                    className="rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
+                  >
+                    {lang === "de" ? "Hinzufügen" : "Add Milestone"}
+                  </button>
+                </div>
+              </form>
+            )}
 
             <div className="mt-4 space-y-2.5">
               {activeAccount.actionPlan.map((item) => {

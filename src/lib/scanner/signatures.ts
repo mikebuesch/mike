@@ -12,14 +12,19 @@ export interface TechSignature {
   isPaidMedia?: boolean;
 }
 
+/**
+ * Signatures are evaluated strictly against technical DOM surfaces
+ * (<script src>, inline <script>, <link>, <meta>, <iframe>, root attributes, HTTP headers)
+ * so marketing prose mentioning competitor/partner names never causes false positives.
+ */
 export const TECH_SIGNATURES: TechSignature[] = [
   // 1. Tag Management & Server-Side
   {
     id: "gtm",
     name: "Google Tag Manager",
     category: "tag_management",
-    patterns: [/googletagmanager\.com\/gtm\.js/i, /GTM-[A-Z0-9]{5,10}/],
-    extractId: /GTM-[A-Z0-9]{5,10}/,
+    patterns: [/googletagmanager\.com\/gtm\.js/i, /\bGTM-[A-Z0-9]{5,10}\b/],
+    extractId: /\bGTM-[A-Z0-9]{5,10}\b/,
     isTagManager: true,
   },
   {
@@ -38,7 +43,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
     id: "tealium",
     name: "Tealium iQ",
     category: "tag_management",
-    patterns: [/tags\.tiqcdn\.com/i, /utag\.js/i],
+    patterns: [/tags\.tiqcdn\.com/i, /\/utag\.js/i],
     isTagManager: true,
   },
   {
@@ -61,14 +66,17 @@ export const TECH_SIGNATURES: TechSignature[] = [
     id: "ga4",
     name: "Google Analytics 4 (GA4)",
     category: "analytics",
-    patterns: [/googletagmanager\.com\/gtag\/js\?id=G-/i, /['"]G-[A-Z0-9]{8,12}['"]/],
-    extractId: /G-[A-Z0-9]{8,12}/,
+    patterns: [
+      /googletagmanager\.com\/gtag\/js\?id=G-/i,
+      /['"]G-[A-Z0-9]{8,12}['"]/,
+    ],
+    extractId: /\bG-[A-Z0-9]{8,12}\b/,
   },
   {
     id: "matomo",
     name: "Matomo Analytics",
     category: "analytics",
-    patterns: [/matomo\.js/i, /_paq\.push/i],
+    patterns: [/\/matomo\.js/i, /_paq\.push/i],
   },
   {
     id: "plausible",
@@ -86,7 +94,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
     id: "hotjar",
     name: "Hotjar",
     category: "analytics",
-    patterns: [/static\.hotjar\.com/i, /hjid/i],
+    patterns: [/static\.hotjar\.com/i, /_hjSettings/i],
   },
   {
     id: "clarity",
@@ -124,8 +132,12 @@ export const TECH_SIGNATURES: TechSignature[] = [
     id: "google_ads",
     name: "Google Ads Conversion / Remarketing",
     category: "paid_media",
-    patterns: [/googleadservices\.com\/pagead\/conversion/i, /['"]AW-[0-9]{7,12}['"]/, /gtag\/js\?id=AW-/i],
-    extractId: /AW-[0-9]{7,12}/,
+    patterns: [
+      /googleadservices\.com\/pagead\/conversion/i,
+      /['"]AW-[0-9]{7,12}['"]/,
+      /gtag\/js\?id=AW-/i,
+    ],
+    extractId: /\bAW-[0-9]{7,12}\b/,
     isPaidMedia: true,
   },
   {
@@ -153,7 +165,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
     id: "microsoft_uet",
     name: "Microsoft Advertising UET",
     category: "paid_media",
-    patterns: [/bat\.bing\.com\/bat\.js/i, /uetq/i],
+    patterns: [/bat\.bing\.com\/bat\.js/i, /window\.uetq/i],
     isPaidMedia: true,
   },
   {
@@ -174,7 +186,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
     id: "awin",
     name: "Awin Affiliate MasterTag",
     category: "paid_media",
-    patterns: [/dwin1\.com\/[0-9]+\.js/i, /awin1\.com/i],
+    patterns: [/dwin1\.com\/[0-9]+\.js/i],
     isPaidMedia: true,
   },
 
@@ -183,28 +195,42 @@ export const TECH_SIGNATURES: TechSignature[] = [
     id: "usercentrics",
     name: "Usercentrics CMP",
     category: "consent_gdpr",
-    patterns: [/app\.usercentrics\.eu/i, /web\.cmp\.usercentrics\.eu/i, /data-settings-id=/i, /usercentrics-root/i],
+    patterns: [
+      /app\.usercentrics\.eu/i,
+      /web\.cmp\.usercentrics\.eu/i,
+      /cmp\.usercentrics\.eu/i,
+      /usercentrics-cmp/i,
+      /data-settings-id=/i,
+      /window\.UC_UI/i,
+    ],
     isCmp: true,
   },
   {
     id: "cookiebot",
     name: "Cookiebot CMP",
     category: "consent_gdpr",
-    patterns: [/consent\.cookiebot\.com\/uc\.js/i, /data-cbid=/i],
+    patterns: [/consent\.cookiebot\.com\/uc\.js/i, /data-cbid=/i, /Cookiebot\.consent/i],
     isCmp: true,
   },
   {
     id: "onetrust",
     name: "OneTrust CMP",
     category: "consent_gdpr",
-    patterns: [/cdn\.cookielaw\.org/i, /optanon/i, /onetrust/i],
+    patterns: [/cdn\.cookielaw\.org/i, /otSDKStub\.js/i, /OptanonWrapper/i],
+    isCmp: true,
+  },
+  {
+    id: "hubspot_cmp",
+    name: "HubSpot Cookie Banner (CMP)",
+    category: "consent_gdpr",
+    patterns: [/js\.hs-banner\.com/i, /js-eu1\.hs-banner\.com/i],
     isCmp: true,
   },
   {
     id: "borlabs",
     name: "Borlabs Cookie (DACH)",
     category: "consent_gdpr",
-    patterns: [/borlabs-cookie/i, /BorlabsCookie/i],
+    patterns: [/plugins\/borlabs-cookie/i, /BorlabsCookie/i],
     isCmp: true,
   },
   {
@@ -225,14 +251,14 @@ export const TECH_SIGNATURES: TechSignature[] = [
     id: "real_cookie_banner",
     name: "Real Cookie Banner (DACH)",
     category: "consent_gdpr",
-    patterns: [/real-cookie-banner/i, /rcb-consent/i],
+    patterns: [/plugins\/real-cookie-banner/i, /rcb-consent/i],
     isCmp: true,
   },
   {
     id: "klaro",
     name: "Klaro! Consent",
     category: "consent_gdpr",
-    patterns: [/klaro\.js/i, /klaroConfig/i],
+    patterns: [/\/klaro\.js/i, /window\.klaroConfig/i],
     isCmp: true,
   },
   {
@@ -241,43 +267,46 @@ export const TECH_SIGNATURES: TechSignature[] = [
     category: "consent_gdpr",
     patterns: [
       /gtag\s*\(\s*['"]consent['"]\s*,\s*['"]default['"]/i,
-      /ad_user_data/i,
-      /ad_personalization/i,
+      /['"]ad_user_data['"]/i,
+      /['"]ad_personalization['"]/i,
     ],
   },
 
-  // 5. CMS & E-Commerce
+  // 5. CMS & E-Commerce (strict technical asset/header patterns — zero prose false positives)
   {
     id: "shopify",
     name: "Shopify / Shopify Plus",
     category: "cms_commerce",
-    patterns: [/cdn\.shopify\.com/i, /Shopify\.theme/i],
+    patterns: [/cdn\.shopify\.com/i, /Shopify\.theme/i, /Shopify\.shop/i],
     headerPatterns: [{ header: "x-shopid", pattern: /\d+/ }],
   },
   {
     id: "shopware",
     name: "Shopware (DACH E-Com)",
     category: "cms_commerce",
-    patterns: [/shopware/i, /sw-cms/i, /store-api/i],
-    headerPatterns: [{ header: "sw-context-token", pattern: /.+/ }],
+    patterns: [/\/bundles\/storefront\//i, /window\.router\s*=.*frontend\./i, /sw-cms-section/i],
+    headerPatterns: [
+      { header: "sw-context-token", pattern: /.+/ },
+      { header: "x-shopware-cache", pattern: /.+/ },
+    ],
   },
   {
     id: "magento",
     name: "Magento / Adobe Commerce",
     category: "cms_commerce",
-    patterns: [/mage\/cookies/i, /Magento_Catalog/i, /static\/version\d+\/frontend/i],
+    patterns: [/mage\/cookies/i, /Magento_Catalog/i, /\/static\/version\d+\/frontend\//i],
   },
   {
     id: "woocommerce",
     name: "WooCommerce",
     category: "cms_commerce",
-    patterns: [/wp-content\/plugins\/woocommerce/i, /wc-add-to-cart/i],
+    patterns: [/\/wp-content\/plugins\/woocommerce\//i, /wc-add-to-cart/i],
   },
   {
     id: "typo3",
     name: "TYPO3 (DACH Enterprise CMS)",
     category: "cms_commerce",
-    patterns: [/typo3temp\//i, /typo3conf\//i, /content=["']TYPO3 CMS/i],
+    patterns: [/\/typo3temp\//i, /\/typo3conf\//i, /generator['"]?\s+content=['"]TYPO3/i],
   },
   {
     id: "webflow",
@@ -289,7 +318,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
     id: "wordpress",
     name: "WordPress",
     category: "cms_commerce",
-    patterns: [/wp-content\/themes\//i, /wp-includes\//i],
+    patterns: [/\/wp-content\/themes\//i, /\/wp-includes\//i],
   },
   {
     id: "nextjs",
@@ -298,13 +327,25 @@ export const TECH_SIGNATURES: TechSignature[] = [
     patterns: [/__NEXT_DATA__/i, /\/_next\/static\//i],
     headerPatterns: [{ header: "x-powered-by", pattern: /next\.js/i }],
   },
+  {
+    id: "astro",
+    name: "Astro",
+    category: "cms_commerce",
+    patterns: [/\/_astro\//i, /generator['"]?\s+content=['"]Astro/i],
+  },
 
   // 6. CRM, Marketing Automation & CDP
   {
     id: "hubspot",
     name: "HubSpot",
     category: "crm_cdp",
-    patterns: [/js\.hs-scripts\.com/i, /js-eu1\.hs-scripts\.com/i, /hs-analytics\.net/i],
+    patterns: [
+      /js\.hs-scripts\.com/i,
+      /js-eu1\.hs-scripts\.com/i,
+      /hs-analytics\.net/i,
+      /\/hs\/scriptloader\//i,
+      /hs-script-loader/i,
+    ],
   },
   {
     id: "klaviyo",
@@ -328,7 +369,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
     id: "brevo",
     name: "Brevo (Sendinblue)",
     category: "crm_cdp",
-    patterns: [/sibautomation\.com/i, /brevo\.com/i],
+    patterns: [/sibautomation\.com/i, /cdn\.brevo\.com/i],
   },
   {
     id: "emarsys",

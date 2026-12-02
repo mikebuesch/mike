@@ -176,7 +176,8 @@ export function summarizeHealthDistribution(accounts: EvaluatedAccount[]) {
     weightedSum += acc.healthScore * acc.arr;
   }
 
-  const arrWeightedAvgHealth = totalArr > 0 ? Math.round(weightedSum / totalArr) : 0;
+  const arrWeightedAvgHealth =
+    totalArr > 0 ? Number((weightedSum / totalArr).toFixed(1)) : 0;
 
   return {
     counts,

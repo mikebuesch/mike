@@ -34,11 +34,15 @@ function isPrivateIpv6(ip: string): boolean {
   const normalized = ip.toLowerCase();
   if (normalized === "::1" || normalized === "::") return true;
   if (normalized.startsWith("fc") || normalized.startsWith("fd")) return true; // fc00::/7 ULA
-  if (normalized.startsWith("fe8") || normalized.startsWith("fe9") || normalized.startsWith("fea") || normalized.startsWith("feb")) {
+  if (
+    normalized.startsWith("fe8") ||
+    normalized.startsWith("fe9") ||
+    normalized.startsWith("fea") ||
+    normalized.startsWith("feb")
+  ) {
     return true; // fe80::/10 link-local
   }
   if (normalized.startsWith("ff")) return true; // multicast
-  // IPv4-mapped IPv6 e.g. ::ffff:127.0.0.1
   if (normalized.startsWith("::ffff:")) {
     const v4 = normalized.slice(7);
     if (net.isIPv4(v4)) return isPrivateIpv4(v4);
@@ -68,7 +72,7 @@ export function normalizeTargetUrl(rawInput: string): URL {
   try {
     parsed = new URL(withProtocol);
   } catch {
-    throw new Error("Invalid URL format. Example: channable.com");
+    throw new Error("Invalid URL format. Example: shopware.com");
   }
 
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
@@ -135,25 +139,41 @@ export interface SafeFetchResult {
   wafReason?: string;
 }
 
-function detectWafChallenge(status: number, headers: Record<string, string>, html: string): { blocked: boolean; reason?: string } {
+function detectWafChallenge(
+  status: number,
+  headers: Record<string, string>,
+  html: string
+): { blocked: boolean; reason?: string } {
   const server = (headers["server"] || "").toLowerCase();
   const cfMitigated = (headers["cf-mitigated"] || "").toLowerCase();
-  const lowerHtml = html.slice(0, 8000).toLowerCase();
+  const lowerHtml = html.slice(0, 12000).toLowerCase();
 
-  if (cfMitigated === "challenge" || lowerHtml.includes("just a moment...") && lowerHtml.includes("cloudflare")) {
-    return { blocked: true, reason: "Cloudflare Bot / JS Challenge (HTTP " + status + ")" };
+  if (
+    cfMitigated === "challenge" ||
+    (lowerHtml.includes("just a moment...") && lowerHtml.includes("cloudflare")) ||
+    lowerHtml.includes("verify you are human") ||
+    lowerHtml.includes("attention required! | cloudflare")
+  ) {
+    return { blocked: true, reason: `Cloudflare Bot / JS Challenge (HTTP ${status})` };
   }
-  if (status === 403 || status === 429 || status === 503) {
+
+  if (status === 403 || status === 429 || status === 406) {
     if (server.includes("cloudflare")) {
       return { blocked: true, reason: `Cloudflare WAF blocked automated fetch (HTTP ${status})` };
     }
-    if (server.includes("akamai") || lowerHtml.includes("access denied") || lowerHtml.includes("datadome") || lowerHtml.includes("perimeterx")) {
+    if (server.includes("vercel") || headers["x-vercel-mitigated"]) {
+      return { blocked: true, reason: `Vercel Bot Protection blocked automated fetch (HTTP ${status})` };
+    }
+    if (server.includes("akamai") || lowerHtml.includes("datadome") || lowerHtml.includes("perimeterx")) {
       return { blocked: true, reason: `Enterprise WAF / Bot Protection blocked automated fetch (HTTP ${status})` };
     }
-    if (html.length < 4000) {
-      return { blocked: true, reason: `Target server declined automated request (HTTP ${status})` };
-    }
+    return { blocked: true, reason: `Target firewall / rate-limit declined automated fetch (HTTP ${status})` };
   }
+
+  if (status === 503 && (server.includes("cloudflare") || lowerHtml.includes("ddos") || html.length < 6000)) {
+    return { blocked: true, reason: `Bot challenge or temporary shield active (HTTP 503)` };
+  }
+
   return { blocked: false };
 }
 
@@ -210,7 +230,6 @@ export async function safeFetchPublicHtml(rawInput: string): Promise<SafeFetchRe
       headers[key.toLowerCase()] = value;
     });
 
-    // Stream read with strict byte limit
     let html = "";
     if (response.body) {
       const reader = response.body.getReader();
@@ -222,7 +241,10 @@ export async function safeFetchPublicHtml(rawInput: string): Promise<SafeFetchRe
         if (value) {
           received += value.byteLength;
           if (received > MAX_HTML_BYTES) {
-            html += decoder.decode(value.slice(0, Math.max(0, value.byteLength - (received - MAX_HTML_BYTES))), { stream: false });
+            html += decoder.decode(
+              value.slice(0, Math.max(0, value.byteLength - (received - MAX_HTML_BYTES))),
+              { stream: false }
+            );
             await reader.cancel();
             break;
           }

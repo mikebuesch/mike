@@ -20,9 +20,14 @@ import {
   evaluatePortfolio,
 } from "@/lib/health-engine";
 import type {
+  AccountSegment,
+  CountryCode,
+  HealthPillars,
   HealthWeights,
   Lang,
+  MutualActionItem,
   NrrSimulationConfig,
+  PortfolioAccount,
   ScanResult,
   SpicedBrief,
   WorkspaceTab,
@@ -30,11 +35,171 @@ import type {
 import { EbrStudioView } from "./ebr/EbrStudioView";
 import { AboutMikeModal } from "./layout/AboutMikeModal";
 import { PlaybooksSignalsView } from "./playbooks/PlaybooksSignalsView";
-import { PortfolioCommandView } from "./portfolio/PortfolioCommandView";
+import {
+  PortfolioCommandView,
+  type NewAccountInput,
+} from "./portfolio/PortfolioCommandView";
 import { RealTrackRecordView } from "./proof/RealTrackRecordView";
 import { PreCallAgentView } from "./scanner/PreCallAgentView";
 
 const DEFAULT_PRESET = SCAN_PRESETS[0];
+
+function buildPortfolioAccountFromInput(input: NewAccountInput): PortfolioAccount {
+  const id = `custom-${input.domain.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-${Date.now().toString(36)}`;
+  const avg = Math.round(
+    (input.pillars.productAdoption +
+      input.pillars.technicalHealth +
+      input.pillars.businessRoi +
+      input.pillars.execEngagement +
+      input.pillars.supportSentiment) /
+      5
+  );
+  const futureDate = new Date(Date.now() + input.daysToRenewal * 86400 * 1000)
+    .toISOString()
+    .slice(0, 10);
+
+  return {
+    id,
+    name: input.name,
+    domain: input.domain,
+    country: input.country,
+    city: input.city,
+    segment: input.segment,
+    tier: input.arr >= 130000 ? "Enterprise" : "Mid-Market",
+    arr: input.arr,
+    expansionPotential: input.expansionPotential,
+    contractionRisk: avg >= 50 && avg < 75 ? Math.round(input.arr * 0.15) : 0,
+    renewalDate: futureDate,
+    daysToRenewal: input.daysToRenewal,
+    contractMonths: 12,
+    forecastCategory:
+      avg < 50 ? "at_risk" : input.expansionPotential > 0 && avg >= 75 ? "expansion_ready" : "best_case",
+    csmOwner: "Mike Buesch",
+    techStack: input.techStack.length > 0 ? input.techStack : ["GA4", "GTM"],
+    pillars: input.pillars,
+    rootCauseSummary: {
+      en: `Custom DACH account (${input.domain}) added directly to the live workspace — technical health sits at ${input.pillars.technicalHealth}/100 with ${input.daysToRenewal} days until renewal.`,
+      de: `Eigener DACH-Account (${input.domain}) live im Workspace hinzugefügt – Technik-Health liegt bei ${input.pillars.technicalHealth}/100 bei ${input.daysToRenewal} Tagen bis Renewal.`,
+    },
+    signals: [
+      {
+        id: `${id}-sig1`,
+        severity: avg < 50 ? "high" : avg < 75 ? "medium" : "positive",
+        category: "technical",
+        statement: {
+          en: "Initial stakeholder call: 'Current tracking and reporting seem adequate.'",
+          de: "Erstgespräch: „Aktuelles Tracking und Reporting wirken insgesamt ausreichend.“",
+        },
+        realitySignal: {
+          en: `Observed stack (${input.techStack.join(", ") || "Lean stack"}) scores ${input.pillars.technicalHealth}/100 on tracking & GDPR readiness.`,
+          de: `Beobachteter Stack (${input.techStack.join(", ") || "Schlanker Stack"}) erreicht ${input.pillars.technicalHealth}/100 im Tracking- & DSGVO-Reifegrad.`,
+        },
+      },
+    ],
+    stakeholders: [
+      {
+        name: "VP Marketing / Sponsor",
+        role: { en: "Executive Sponsor", de: "Executive Sponsor" },
+        influence: "economic_buyer",
+        engagement: input.pillars.execEngagement >= 70 ? "strong" : "neutral",
+        lastTouchDays: 7,
+      },
+      {
+        name: "Head of Analytics",
+        role: { en: "Technical Owner", de: "Technischer Ansprechpartner" },
+        influence: "technical_owner",
+        engagement: "strong",
+        lastTouchDays: 3,
+      },
+    ],
+    actionPlan: [
+      {
+        id: `${id}-m1`,
+        week: "Week 1",
+        owner: "CSM",
+        milestone: {
+          en: `Run baseline MarTech & GDPR diagnostic readout for ${input.domain}`,
+          de: `Basis-MarTech- & DSGVO-Diagnose für ${input.domain} vorstellen`,
+        },
+        exitCriteria: {
+          en: "Shared priorities agreed with Executive Sponsor",
+          de: "Gemeinsame Prioritäten mit Executive Sponsor abgestimmt",
+        },
+        completed: false,
+      },
+      {
+        id: `${id}-m2`,
+        week: "Week 3",
+        owner: "Tech Lead",
+        milestone: {
+          en: "Verify Consent Mode v2 & first-party conversion parity",
+          de: "Consent Mode v2 & First-Party-Conversion-Parität validieren",
+        },
+        exitCriteria: {
+          en: "Technical Health lifted above 80/100",
+          de: "Technik-Health über 80/100 gehoben",
+        },
+        completed: false,
+      },
+    ],
+    emailDrafts: {
+      pragmatic: {
+        subject: {
+          en: `${input.name}: Pragmatic 90-day alignment & tracking plan`,
+          de: `${input.name}: Pragmatischer 90-Tage- & Tracking-Plan`,
+        },
+        body: {
+          en: `Hi there,\n\nI put together a focused 90-day alignment plan for ${input.name} (${input.domain}) connecting technical measurement quality directly to your upcoming renewal goals.\n\nOpen to a 15-minute review next week?\n\nBest regards,\nMike Buesch`,
+          de: `Guten Tag,\n\nich habe einen kompakten 90-Tage-Plan für ${input.name} (${input.domain}) zusammengestellt, der technische Signalqualität direkt mit Ihren kommerziellen Zielen verbindet.\n\nPassen nächste Woche 15 Minuten zum kurzen Abgleich?\n\nBeste Grüße\nMike Buesch`,
+        },
+      },
+      concise: {
+        subject: {
+          en: `Quick 90-day plan for ${input.name}`,
+          de: `Kurzer 90-Tage-Plan für ${input.name}`,
+        },
+        body: {
+          en: `Hi there,\n\nPrepared a 1-page technical & ROI plan for ${input.domain}. 15 min next week?\n\nBest,\nMike Buesch`,
+          de: `Guten Tag,\n\n1-Seiter zu Technik & ROI für ${input.domain} steht bereit. Nächste Woche 15 Min.?\n\nBeste Grüße\nMike Buesch`,
+        },
+      },
+    },
+    ebr: {
+      quarterLabel: "Live Custom EBR",
+      headlineThesis: {
+        en: `Aligning ${input.name}'s measurement maturity (${input.pillars.technicalHealth}/100) with durable DACH commercial growth.`,
+        de: `Ausrichtung des Tracking-Reifegrads von ${input.name} (${input.pillars.technicalHealth}/100) auf nachhaltiges DACH-Wachstum.`,
+      },
+      goalLabel: { en: "Attributed Revenue & Signal Clarity", de: "Attribuierte Umsatz- & Signalqualität" },
+      goalTarget: ">90% parity",
+      achievedValue: `${input.pillars.technicalHealth}/100 baseline`,
+      roiMultiple: "4.5x",
+      quarterlyTrend: [
+        { quarter: "Q1", adoption: Math.max(30, input.pillars.productAdoption - 12), businessImpact: Math.max(30, input.pillars.businessRoi - 10) },
+        { quarter: "Q2", adoption: Math.max(35, input.pillars.productAdoption - 6), businessImpact: Math.max(35, input.pillars.businessRoi - 5) },
+        { quarter: "Q3", adoption: Math.max(38, input.pillars.productAdoption - 2), businessImpact: Math.max(38, input.pillars.businessRoi - 2) },
+        { quarter: "Q4", adoption: input.pillars.productAdoption, businessImpact: input.pillars.businessRoi },
+      ],
+      technicalAuditNotes: [
+        {
+          en: `Observed stack: ${input.techStack.join(", ") || "Custom stack"}`,
+          de: `Beobachteter Stack: ${input.techStack.join(", ") || "Individueller Stack"}`,
+        },
+      ],
+      expansionHypothesis: {
+        en:
+          input.expansionPotential > 0
+            ? `Phased expansion opportunity (+€${Math.round(input.expansionPotential / 1000)}k ARR) tied to verified measurement ROI.`
+            : "Focus on core value realization and renewal stabilization first.",
+        de:
+          input.expansionPotential > 0
+            ? `Stufenweises Expansionspotenzial (+${Math.round(input.expansionPotential / 1000)} T€ ARR) bei nachgewiesenem ROI.`
+            : "Fokus zunächst auf Wertnachweis und Renewal-Absicherung.",
+      },
+      projectedPaybackMonths: 3,
+    },
+  };
+}
 
 export function CommandCenterApp() {
   const [lang, setLang] = useState<Lang>("en");
@@ -42,6 +207,7 @@ export function CommandCenterApp() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [showBanner, setShowBanner] = useState(true);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Quick global scanner bar in top header
   const [quickDomain, setQuickDomain] = useState("");
@@ -63,13 +229,14 @@ export function CommandCenterApp() {
   const [scanError, setScanError] = useState<string | null>(null);
   const [quotaNotice, setQuotaNotice] = useState<string | null>(null);
 
-  // Module 2, 3, 4: Shared Commercial Portfolio & Playbook State
+  // Module 2, 3, 4: Stateful Commercial Portfolio & Playbook Data
+  const [portfolioAccounts, setPortfolioAccounts] =
+    useState<PortfolioAccount[]>(PORTFOLIO_ACCOUNTS);
   const [healthWeights, setHealthWeights] = useState<HealthWeights>({
     ...DEFAULT_HEALTH_WEIGHTS,
   });
   const [simConfig, setSimConfig] = useState<NrrSimulationConfig>({
     mode: "accounts",
-    // Default demonstrates saving 2 flagship at-risk accounts + closing 4 expansions -> ~111% NRR!
     savedAccountIds: [
       "alpenwerk-gmbh",
       "bergmann-industrial",
@@ -97,14 +264,19 @@ export function CommandCenterApp() {
     Record<string, boolean>
   >({});
 
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage((cur) => (cur === msg ? null : cur)), 3200);
+  }, []);
+
   const evaluatedAccounts = useMemo(
     () =>
       evaluatePortfolio(
-        PORTFOLIO_ACCOUNTS,
+        portfolioAccounts,
         healthWeights,
         DEFAULT_HEALTH_WEIGHTS
       ),
-    [healthWeights]
+    [portfolioAccounts, healthWeights]
   );
 
   const fetchBriefForScan = useCallback(
@@ -225,6 +397,134 @@ export function CommandCenterApp() {
     [lang]
   );
 
+  // Add custom account from Portfolio Modal
+  const handleAddAccount = useCallback(
+    (input: NewAccountInput) => {
+      const account = buildPortfolioAccountFromInput(input);
+      setPortfolioAccounts((prev) => [account, ...prev]);
+      setSelectedAccountId(account.id);
+      showToast(
+        lang === "de"
+          ? `${account.name} zum Portfolio hinzugefügt`
+          : `Added ${account.name} to live portfolio`
+      );
+    },
+    [lang, showToast]
+  );
+
+  // One-click import from Live Pre-Call Agent into Portfolio + Playbooks + EBR
+  const handleImportScanToPortfolio = useCallback(
+    (scan: ScanResult, brief: SpicedBrief) => {
+      const existing = portfolioAccounts.find(
+        (a) => a.domain.toLowerCase() === scan.domain.toLowerCase()
+      );
+      if (existing) {
+        setSelectedAccountId(existing.id);
+        setActiveTab("portfolio");
+        showToast(
+          lang === "de"
+            ? `${existing.name} ist bereits im Portfolio`
+            : `${existing.name} is already in your portfolio`
+        );
+        return;
+      }
+
+      const confirmedTags = scan.signals
+        .filter((s) => s.confidence === "confirmed")
+        .map((s) => s.name.split(" (")[0])
+        .slice(0, 5);
+      const country: CountryCode = scan.businessContext.dachMarkets.includes("CH")
+        ? "CH"
+        : scan.businessContext.dachMarkets.includes("AT")
+          ? "AT"
+          : "DE";
+      const segment: AccountSegment =
+        scan.businessContext.inferredModel === "E-Commerce"
+          ? "E-Commerce"
+          : scan.businessContext.inferredModel === "Agency / Services"
+            ? "Agency Partner"
+            : "B2B SaaS";
+      const titleName =
+        scan.domain
+          .replace(/^www\./, "")
+          .split(".")[0]
+          .replace(/[-_]+/g, " ")
+          .replace(/\b\w/g, (c) => c.toUpperCase()) +
+        (country === "CH" ? " AG" : " GmbH");
+
+      const account = buildPortfolioAccountFromInput({
+        name: titleName,
+        domain: scan.domain,
+        city: country === "CH" ? "Zurich" : country === "AT" ? "Vienna" : "Berlin",
+        country,
+        segment,
+        arr: 115000,
+        expansionPotential: scan.maturityScore >= 65 ? 35000 : 20000,
+        daysToRenewal: 90,
+        techStack: confirmedTags.length > 0 ? confirmedTags : ["GTM", "GA4"],
+        pillars: {
+          productAdoption: Math.min(88, Math.max(45, scan.maturityScore + 8)),
+          technicalHealth: scan.maturityScore,
+          businessRoi: Math.min(85, Math.max(42, scan.maturityScore + 4)),
+          execEngagement: 66,
+          supportSentiment: 74,
+        },
+      });
+
+      // Attach real SPICED executive summary & outreach email from the live scan!
+      account.rootCauseSummary = {
+        en: brief.executiveSummary,
+        de: brief.executiveSummary,
+      };
+      account.emailDrafts.pragmatic = {
+        subject: { en: brief.outreachDraft.subject, de: brief.outreachDraft.subject },
+        body: { en: brief.outreachDraft.body, de: brief.outreachDraft.body },
+      };
+
+      setPortfolioAccounts((prev) => [account, ...prev]);
+      setSelectedAccountId(account.id);
+      setActiveTab("portfolio");
+      showToast(
+        lang === "de"
+          ? `${account.name} aus Live-Scan ins Portfolio übernommen (+115 T€ ARR)`
+          : `Imported ${account.name} from live scan into Portfolio (+€115k ARR)`
+      );
+    },
+    [portfolioAccounts, lang, showToast]
+  );
+
+  // Live pillar remediation inside Playbooks
+  const handleUpdateAccountPillars = useCallback(
+    (accountId: string, pillars: HealthPillars) => {
+      setPortfolioAccounts((prev) =>
+        prev.map((acc) => (acc.id === accountId ? { ...acc, pillars } : acc))
+      );
+    },
+    []
+  );
+
+  // Add custom Mutual Action Plan milestone
+  const handleAddMilestone = useCallback(
+    (accountId: string, item: Omit<MutualActionItem, "id" | "completed">) => {
+      const newItem: MutualActionItem = {
+        ...item,
+        id: `ms-${Date.now().toString(36)}`,
+        completed: false,
+      };
+      setPortfolioAccounts((prev) =>
+        prev.map((acc) =>
+          acc.id === accountId
+            ? { ...acc, actionPlan: [...acc.actionPlan, newItem] }
+            : acc
+        )
+      );
+      showToast(
+        lang === "de" ? "Meilenstein hinzugefügt" : "Milestone added to Mutual Action Plan"
+      );
+    },
+    [lang, showToast]
+  );
+
   // Read shareable URL deep-link parameters once on mount
   const initializedFromUrl = useRef(false);
   useEffect(() => {
@@ -262,7 +562,6 @@ export function CommandCenterApp() {
     }
   }, [runLiveScan, selectPreset]);
 
-  // Synchronize SPICED brief cleanly whenever user switches DE <-> EN
   const handleChangeLang = useCallback(
     (nextLang: Lang) => {
       if (nextLang === lang) return;
@@ -281,14 +580,13 @@ export function CommandCenterApp() {
 
   const handleQuickHeaderScan = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleaned = quickDomain.trim();
-    if (!cleaned) return;
+    const target = quickDomain.trim() || "shopware.com";
     setQuickDomain("");
-    void runLiveScan(cleaned);
+    void runLiveScan(target);
   };
 
   const handleToggleActionItem = (actionId: string) => {
-    const account = PORTFOLIO_ACCOUNTS.find((a) =>
+    const account = portfolioAccounts.find((a) =>
       a.actionPlan.some((m) => m.id === actionId)
     );
     const defaultVal =
@@ -343,7 +641,6 @@ export function CommandCenterApp() {
       {/* Desktop Slim Fixed Left Rail */}
       <aside className="hidden w-[238px] shrink-0 flex-col justify-between border-r border-[var(--border-hairline)] bg-white px-4 py-5 lg:flex no-print">
         <div>
-          {/* Brand Mark */}
           <div className="flex items-center gap-2.5 px-2">
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent-primary)] font-display text-xs font-bold tracking-tight text-white">
               MB
@@ -358,7 +655,6 @@ export function CommandCenterApp() {
             </div>
           </div>
 
-          {/* Primary Navigation */}
           <nav className="mt-7 space-y-1" aria-label="Workspace Navigation">
             {navItems.map((item) => {
               const active = activeTab === item.id;
@@ -389,10 +685,9 @@ export function CommandCenterApp() {
           </nav>
         </div>
 
-        {/* Footer Attribution Card */}
         <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5">
           <div className="text-xs font-semibold text-[var(--ink-primary)]">
-            {lang === "de" ? "DACH CS Operating System" : "DACH CS Operating System"}
+            DACH CS Operating System
           </div>
           <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
             {lang === "de"
@@ -479,7 +774,6 @@ export function CommandCenterApp() {
 
       {/* Main Workspace Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Persistent Executive Top Header */}
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-white/95 px-4 py-3 backdrop-blur-sm sm:px-6 no-print">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <button
@@ -492,7 +786,6 @@ export function CommandCenterApp() {
               <Menu className="h-4 w-4" />
             </button>
 
-            {/* Quick Domain Scanner Bar accessible from every tab */}
             <form
               onSubmit={handleQuickHeaderScan}
               className="hidden max-w-md flex-1 items-center gap-2 sm:flex"
@@ -519,7 +812,6 @@ export function CommandCenterApp() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2.5">
-            {/* DE / EN Segmented Language Toggle */}
             <div
               className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5 text-xs"
               role="group"
@@ -563,7 +855,6 @@ export function CommandCenterApp() {
           </div>
         </header>
 
-        {/* Dismissible Recruiter 5-Second Orientation Strip */}
         {showBanner && (
           <div className="flex items-center justify-between gap-4 border-b border-[var(--border-hairline)] bg-[var(--accent-soft)]/55 px-4 py-2.5 text-xs text-[var(--ink-primary)] sm:px-6 no-print">
             <p className="leading-relaxed">
@@ -585,7 +876,6 @@ export function CommandCenterApp() {
           </div>
         )}
 
-        {/* Active Workspace Main Canvas */}
         <main className="mx-auto w-full max-w-[1380px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
           {activeTab === "scanner" && (
             <PreCallAgentView
@@ -603,6 +893,7 @@ export function CommandCenterApp() {
               onSelectPreset={(id) => selectPreset(id)}
               onRunManualScan={(p) => void runManualScan(p)}
               onRegenerateBrief={() => void fetchBriefForScan(activeScan, lang)}
+              onImportScanToPortfolio={handleImportScanToPortfolio}
             />
           )}
 
@@ -613,6 +904,7 @@ export function CommandCenterApp() {
               onChangeWeights={setHealthWeights}
               simConfig={simConfig}
               onChangeSimConfig={setSimConfig}
+              onAddAccount={handleAddAccount}
               onOpenPlaybook={(id) => {
                 setSelectedAccountId(id);
                 setActiveTab("playbooks");
@@ -632,6 +924,8 @@ export function CommandCenterApp() {
               onSelectAccount={setSelectedAccountId}
               completedActionIds={completedActionIds}
               onToggleActionItem={handleToggleActionItem}
+              onUpdateAccountPillars={handleUpdateAccountPillars}
+              onAddMilestone={handleAddMilestone}
               onLaunchEbr={(id) => {
                 setSelectedAccountId(id);
                 setActiveTab("ebr");
@@ -659,6 +953,13 @@ export function CommandCenterApp() {
           )}
         </main>
       </div>
+
+      {/* Subtle Floating Confirmation Toast */}
+      {toastMessage && (
+        <div className="fixed bottom-5 right-5 z-50 rounded-lg bg-[var(--ink-primary)] px-4 py-2.5 text-xs font-medium text-white shadow-lg no-print">
+          {toastMessage}
+        </div>
+      )}
 
       <AboutMikeModal
         open={aboutOpen}

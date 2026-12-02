@@ -7,22 +7,88 @@ import type {
 } from "@/types/cs";
 import { TECH_SIGNATURES } from "./signatures";
 
+/**
+ * Extracts strictly technical surfaces (<script>, <link>, <meta>, <iframe>, root attributes)
+ * so marketing copy mentioning partner/competitor names never causes false positives.
+ */
+function extractTechnicalSurface(html: string): string {
+  if (!html) return "";
+  const $ = cheerio.load(html);
+  const parts: string[] = [];
+
+  // Root & body attributes (e.g., data-wf-site, sw-cms, data-settings-id)
+  const htmlAttrs = $("html").attr() || {};
+  const bodyAttrs = $("body").attr() || {};
+  for (const [k, v] of Object.entries({ ...htmlAttrs, ...bodyAttrs })) {
+    parts.push(`${k}="${v}"`);
+  }
+
+  $("script").each((_, el) => {
+    const src = $(el).attr("src");
+    const id = $(el).attr("id");
+    const settingsId = $(el).attr("data-settings-id");
+    const cbid = $(el).attr("data-cbid");
+    if (src) parts.push(`script-src="${src}"`);
+    if (id) parts.push(`script-id="${id}"`);
+    if (settingsId) parts.push(`data-settings-id="${settingsId}"`);
+    if (cbid) parts.push(`data-cbid="${cbid}"`);
+    const type = ($(el).attr("type") || "").toLowerCase();
+    if (type !== "application/ld+json") {
+      const inline = $(el).html();
+      if (inline && inline.length > 0) {
+        parts.push(inline.slice(0, 25000));
+      }
+    }
+  });
+
+  $("link[href]").each((_, el) => {
+    const href = $(el).attr("href");
+    if (href) parts.push(`link-href="${href}"`);
+  });
+
+  $("meta").each((_, el) => {
+    const name = $(el).attr("name") || $(el).attr("property") || "";
+    const content = $(el).attr("content") || "";
+    if (name && content) parts.push(`meta-${name}="${content}"`);
+  });
+
+  $("iframe[src], noscript").each((_, el) => {
+    const src = $(el).attr("src");
+    if (src) parts.push(`iframe-src="${src}"`);
+    if (el.tagName === "noscript") {
+      const inner = $(el).html();
+      if (inner) parts.push(inner.slice(0, 4000));
+    }
+  });
+
+  $("[data-settings-id], [data-cbid], [data-wf-site], #usercentrics-root").each(
+    (_, el) => {
+      const attrs = $(el).attr() || {};
+      for (const [k, v] of Object.entries(attrs)) {
+        parts.push(`${k}="${v}"`);
+      }
+    }
+  );
+
+  return parts.join("\n");
+}
+
 function extractEvidence(
-  html: string,
+  techSurface: string,
   headers: Record<string, string>,
   patterns: RegExp[],
   headerPatterns?: Array<{ header: string; pattern: RegExp }>,
   extractId?: RegExp
 ): string | null {
   if (extractId) {
-    const idMatch = html.match(extractId);
+    const idMatch = techSurface.match(extractId);
     if (idMatch) {
       return `ID observed: ${idMatch[0]}`;
     }
   }
 
   for (const regex of patterns) {
-    const match = html.match(regex);
+    const match = techSurface.match(regex);
     if (match) {
       const snippet = match[0].trim();
       return snippet.length > 68 ? `${snippet.slice(0, 65)}...` : snippet;
@@ -55,8 +121,15 @@ function extractBusinessContext(
   )
     .trim()
     .slice(0, 260);
-  const h1 = ($("h1").first().text() || "").replace(/\s+/g, " ").trim().slice(0, 140);
-  const language = ($("html").attr("lang") || "").trim() || (domain.endsWith(".de") || domain.endsWith(".at") || domain.endsWith(".ch") ? "de" : "en");
+  const h1 = ($("h1").first().text() || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 140);
+  const language =
+    ($("html").attr("lang") || "").trim() ||
+    (domain.endsWith(".de") || domain.endsWith(".at") || domain.endsWith(".ch")
+      ? "de"
+      : "en");
 
   const dachSet = new Set<string>();
   $('link[rel="alternate"][hreflang]').each((_, el) => {
@@ -88,7 +161,7 @@ function extractBusinessContext(
         }
       }
     } catch {
-      // Ignore malformed JSON-LD on third-party websites
+      // Ignore malformed JSON-LD on third-party sites
     }
   });
 
@@ -154,7 +227,6 @@ function buildDiagnosticsAndScore(params: {
   if (hasServerSideHint) score += 10;
   if (hasGa4OrAnalytics) score += 8;
 
-  // 1. Paid Media firing directly in HTML without detected CMP
   if (hasPaidMediaTags && !hasCmp) {
     score -= 22;
     diagnostics.push({
@@ -175,7 +247,6 @@ function buildDiagnosticsAndScore(params: {
     });
   }
 
-  // 2. GTM + CMP confirmed, marketing tags properly consent-gated (HIGH TECHNICAL CREDIBILITY)
   if (hasGtm && hasCmp && !hasPaidMediaTags) {
     diagnostics.push({
       id: "consent-gated-hygiene",
@@ -195,7 +266,6 @@ function buildDiagnosticsAndScore(params: {
     });
   }
 
-  // 3. Missing observable Consent Mode v2
   if ((hasGtm || hasPaidMediaTags) && !hasConsentModeV2Hint) {
     score -= 8;
     diagnostics.push({
@@ -216,7 +286,6 @@ function buildDiagnosticsAndScore(params: {
     });
   }
 
-  // 4. Server-Side GTM opportunity
   if (hasGtm && !hasServerSideHint) {
     diagnostics.push({
       id: "sgtm-expansion-opportunity",
@@ -253,7 +322,6 @@ function buildDiagnosticsAndScore(params: {
     });
   }
 
-  // 5. Fallback if minimal signals found
   if (diagnostics.length === 0) {
     diagnostics.push({
       id: "minimal-signals",
@@ -288,10 +356,17 @@ export function analyzePublicHtml(params: {
   wafReason?: string;
 }): ScanResult {
   const { domain, finalUrl, httpStatus, durationMs, headers, html, wafBlocked, wafReason } = params;
+  const techSurface = extractTechnicalSurface(html);
   const confirmed: DetectedTechSignal[] = [];
 
   for (const sig of TECH_SIGNATURES) {
-    const evidence = extractEvidence(html, headers, sig.patterns, sig.headerPatterns, sig.extractId);
+    const evidence = extractEvidence(
+      techSurface,
+      headers,
+      sig.patterns,
+      sig.headerPatterns,
+      sig.extractId
+    );
     if (evidence) {
       confirmed.push({
         id: sig.id,
@@ -318,7 +393,6 @@ export function analyzePublicHtml(params: {
 
   const signals: DetectedTechSignal[] = [...confirmed];
 
-  // Honest 3-state confidence classification for missing pre-consent analytics / paid tags
   if (!hasAnalytics) {
     signals.push({
       id: "analytics_status",
@@ -460,10 +534,21 @@ export function buildManualScanResult(params: {
     title: cleanDomain || "Manual DACH Stack Inspection",
     description: "Manually verified MarTech & tracking configuration (bypassed target WAF).",
     h1: cleanDomain || "Manual Stack Audit",
-    language: cleanDomain.endsWith(".de") || cleanDomain.endsWith(".at") || cleanDomain.endsWith(".ch") ? "de" : "en",
-    dachMarkets: cleanDomain.endsWith(".ch") ? ["CH"] : cleanDomain.endsWith(".at") ? ["AT"] : ["DE"],
+    language:
+      cleanDomain.endsWith(".de") ||
+      cleanDomain.endsWith(".at") ||
+      cleanDomain.endsWith(".ch")
+        ? "de"
+        : "en",
+    dachMarkets: cleanDomain.endsWith(".ch")
+      ? ["CH"]
+      : cleanDomain.endsWith(".at")
+        ? ["AT"]
+        : ["DE"],
     schemaTypes: [],
-    inferredModel: confirmed.some((s) => ["shopify", "shopware", "magento", "woocommerce"].includes(s.id))
+    inferredModel: confirmed.some((s) =>
+      ["shopify", "shopware", "magento", "woocommerce"].includes(s.id)
+    )
       ? "E-Commerce"
       : "B2B SaaS",
   };

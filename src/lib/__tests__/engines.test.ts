@@ -62,8 +62,13 @@ describe("Health Score Engine", () => {
       DEFAULT_HEALTH_WEIGHTS
     );
     const nordlicht = evaluated.find((a) => a.id === "nordlicht-commerce")!;
+    const spree = evaluated.find((a) => a.id === "spree-logistics")!;
     expect(nordlicht.previousBand).toBe("watch");
-    expect(nordlicht.healthScore).toBeLessThan(nordlicht.previousScore!);
+    expect(nordlicht.healthBand).toBe("risk");
+    expect(nordlicht.bandChanged).toBe("declined");
+    expect(spree.previousBand).toBe("watch");
+    expect(spree.healthBand).toBe("healthy");
+    expect(spree.bandChanged).toBe("improved");
   });
 });
 
@@ -80,8 +85,19 @@ describe("ARR Renewal & NRR Waterfall Simulator", () => {
 
     const postPlaybook = calculateNrrWaterfall(evaluated, {
       mode: "accounts",
-      savedAccountIds: ["alpenwerk-gmbh", "bergmann-industrial", "klangwerk-audio", "mainhattan-adgroup"],
-      expandedAccountIds: ["helvetiamed-ag", "limmat-cloud", "donau-fintech", "elbtal-saas", "zuerich-partner-labs"],
+      savedAccountIds: [
+        "alpenwerk-gmbh",
+        "bergmann-industrial",
+        "klangwerk-audio",
+        "mainhattan-adgroup",
+      ],
+      expandedAccountIds: [
+        "helvetiamed-ag",
+        "limmat-cloud",
+        "donau-fintech",
+        "elbtal-saas",
+        "zuerich-partner-labs",
+      ],
       macroSaveRatePct: 100,
       macroExpansionRatePct: 80,
     });
@@ -95,7 +111,7 @@ describe("ARR Renewal & NRR Waterfall Simulator", () => {
 });
 
 describe("Attribution & Signal-Loss Calculator", () => {
-  it("reduces unobserved signal share and bidding drag when Consent Mode v2 + sGTM are enabled", () => {
+  it("reduces unobserved signal share and computes protected value when Consent Mode v2 + sGTM are enabled", () => {
     const missing = calculateAttributionImpact({
       monthlyAdSpendEur: 100000,
       blendedRoas: 4.0,
@@ -116,6 +132,7 @@ describe("Attribution & Signal-Loss Calculator", () => {
     expect(upgraded.biddingEfficiencyDragPct).toBeLessThan(missing.biddingEfficiencyDragPct);
     expect(missing.recoverableAnnualValueEur).toBeGreaterThan(0);
     expect(upgraded.recoverableAnnualValueEur).toBe(0);
+    expect(upgraded.protectedAnnualValueEur).toBeGreaterThan(0);
   });
 });
 
@@ -136,17 +153,21 @@ describe("SSRF Guard & Live HTML MarTech Analyzer", () => {
     expect(normalizeTargetUrl("channable.com").toString()).toBe("https://channable.com/");
   });
 
-  it("classifies missing pre-consent pixels as consent_gated when GTM + Usercentrics are confirmed", () => {
+  it("classifies missing pre-consent pixels as consent_gated and ignores body prose false positives", () => {
     const html = `
       <!doctype html>
       <html lang="de-DE">
         <head>
           <title>DACH SaaS Demo</title>
           <script src="https://web.cmp.usercentrics.eu/ui/loader.js" data-settings-id="ABC123"></script>
-          <script>gtag('consent', 'default', { ad_user_data: 'denied', ad_personalization: 'denied' });</script>
+          <script>gtag('consent', 'default', { 'ad_user_data': 'denied', 'ad_personalization': 'denied' });</script>
           <script src="https://www.googletagmanager.com/gtm.js?id=GTM-TEST99"></script>
         </head>
-        <body><h1>Enterprise Feed Platform</h1><a href="/demo">Book a demo</a></body>
+        <body>
+          <h1>Enterprise Feed Platform</h1>
+          <p>Works seamlessly with Shopware, Brevo, and OneTrust integrations.</p>
+          <a href="/demo">Book a demo</a>
+        </body>
       </html>
     `;
     const result = analyzePublicHtml({
@@ -161,12 +182,14 @@ describe("SSRF Guard & Live HTML MarTech Analyzer", () => {
     expect(result.hasCmp).toBe(true);
     expect(result.hasGtm).toBe(true);
     expect(result.hasConsentModeV2Hint).toBe(true);
+    expect(result.signals.some((s) => s.id === "shopware")).toBe(false);
+    expect(result.signals.some((s) => s.id === "brevo")).toBe(false);
+    expect(result.signals.some((s) => s.id === "onetrust")).toBe(false);
     const analyticsStatus = result.signals.find((s) => s.id === "analytics_status");
     const paidStatus = result.signals.find((s) => s.id === "paid_media_status");
     expect(analyticsStatus?.confidence).toBe("consent_gated");
     expect(paidStatus?.confidence).toBe("consent_gated");
 
-    // Deterministic brief must strictly validate against the Zod SPICED schema in both languages
     const enBrief = generateDeterministicSpicedBrief(result, "en");
     const deBrief = generateDeterministicSpicedBrief(result, "de");
     expect(SpicedBriefPayloadSchema.safeParse(enBrief).success).toBe(true);

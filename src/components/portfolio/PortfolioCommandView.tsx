@@ -7,10 +7,12 @@ import {
   ArrowUpRight,
   BookOpen,
   Info,
+  Plus,
   Presentation,
   RotateCcw,
   Search,
   SlidersHorizontal,
+  X,
 } from "lucide-react";
 import {
   Bar,
@@ -32,13 +34,28 @@ import {
 } from "@/lib/health-engine";
 import { calculateNrrWaterfall } from "@/lib/nrr-engine";
 import type {
+  AccountSegment,
   CountryCode,
   EvaluatedAccount,
   HealthBand,
+  HealthPillars,
   HealthWeights,
   Lang,
   NrrSimulationConfig,
 } from "@/types/cs";
+
+export interface NewAccountInput {
+  name: string;
+  domain: string;
+  city: string;
+  country: CountryCode;
+  segment: AccountSegment;
+  arr: number;
+  expansionPotential: number;
+  daysToRenewal: number;
+  techStack: string[];
+  pillars: HealthPillars;
+}
 
 interface PortfolioCommandViewProps {
   accounts: EvaluatedAccount[];
@@ -46,6 +63,7 @@ interface PortfolioCommandViewProps {
   onChangeWeights: (weights: HealthWeights) => void;
   simConfig: NrrSimulationConfig;
   onChangeSimConfig: (next: NrrSimulationConfig) => void;
+  onAddAccount: (input: NewAccountInput) => void;
   onOpenPlaybook: (accountId: string) => void;
   onOpenEbr: (accountId: string) => void;
   lang: Lang;
@@ -63,6 +81,7 @@ export function PortfolioCommandView({
   onChangeWeights,
   simConfig,
   onChangeSimConfig,
+  onAddAccount,
   onOpenPlaybook,
   onOpenEbr,
   lang,
@@ -74,6 +93,24 @@ export function PortfolioCommandView({
   const [sortBy, setSortBy] = useState<"health" | "arr" | "renewal">("health");
   const [sortAsc, setSortAsc] = useState(true);
 
+  // Add Custom Account Modal State
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newDomain, setNewDomain] = useState("");
+  const [newCity, setNewCity] = useState("Munich");
+  const [newCountry, setNewCountry] = useState<CountryCode>("DE");
+  const [newSegment, setNewSegment] = useState<AccountSegment>("B2B SaaS");
+  const [newArr, setNewArr] = useState(110000);
+  const [newExpansion, setNewExpansion] = useState(30000);
+  const [newRenewalDays, setNewRenewalDays] = useState(95);
+  const [newPillars, setNewPillars] = useState<HealthPillars>({
+    productAdoption: 72,
+    technicalHealth: 45,
+    businessRoi: 68,
+    execEngagement: 62,
+    supportSentiment: 75,
+  });
+
   const dist = useMemo(() => summarizeHealthDistribution(accounts), [accounts]);
   const waterfall = useMemo(
     () => calculateNrrWaterfall(accounts, simConfig),
@@ -81,15 +118,19 @@ export function PortfolioCommandView({
   );
   const normWeights = useMemo(() => normalizeWeights(weights), [weights]);
 
-  const shiftedCount = useMemo(
-    () => accounts.filter((a) => a.bandChanged !== null).length,
+  const shiftedAccounts = useMemo(
+    () => accounts.filter((a) => a.bandChanged !== null),
     [accounts]
   );
 
   const riskAndContractionAccounts = useMemo(
     () =>
       accounts
-        .filter((a) => a.healthBand === "risk" || (a.healthBand === "watch" && a.contractionRisk > 0))
+        .filter(
+          (a) =>
+            a.healthBand === "risk" ||
+            (a.healthBand === "watch" && a.contractionRisk > 0)
+        )
         .sort((a, b) => a.healthScore - b.healthScore),
     [accounts]
   );
@@ -109,7 +150,8 @@ export function PortfolioCommandView({
         if (bandFilter !== "all" && a.healthBand !== bandFilter) return false;
         if (regionFilter !== "all" && a.country !== regionFilter) return false;
         if (q) {
-          const hay = `${a.name} ${a.city} ${a.segment} ${a.techStack.join(" ")}`.toLowerCase();
+          const hay =
+            `${a.name} ${a.city} ${a.segment} ${a.techStack.join(" ")}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -147,6 +189,29 @@ export function PortfolioCommandView({
     onChangeSimConfig({ ...simConfig, mode: "accounts", expandedAccountIds });
   };
 
+  const handleCreateAccount = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newName.trim()) return;
+    const cleanDomain =
+      newDomain.trim() ||
+      `${newName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-")}.${newCountry.toLowerCase()}`;
+    onAddAccount({
+      name: newName.trim(),
+      domain: cleanDomain,
+      city: newCity.trim() || "Munich",
+      country: newCountry,
+      segment: newSegment,
+      arr: Math.max(10000, newArr),
+      expansionPotential: Math.max(0, newExpansion),
+      daysToRenewal: Math.max(15, newRenewalDays),
+      techStack: ["GA4", "GTM", "Usercentrics"],
+      pillars: { ...newPillars },
+    });
+    setNewName("");
+    setNewDomain("");
+    setShowAddModal(false);
+  };
+
   const waterfallChartData = waterfall.waterfallSteps.map((step) => ({
     name: step.label[lang],
     base: step.base,
@@ -155,13 +220,18 @@ export function PortfolioCommandView({
     type: step.type,
   }));
 
+  const countDe = accounts.filter((a) => a.country === "DE").length;
+  const countCh = accounts.filter((a) => a.country === "CH").length;
+  const countAt = accounts.filter((a) => a.country === "AT").length;
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
           <span className="inline-block rounded-md bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)]">
-            {copy.simulatedBadge}
+            {copy.simulatedBadge} · {accounts.length}{" "}
+            {lang === "de" ? "Accounts" : "Accounts"}
           </span>
           <h1 className="mt-2 text-2xl font-semibold text-[var(--ink-primary)] sm:text-[26px]">
             {copy.title}
@@ -170,6 +240,16 @@ export function PortfolioCommandView({
             {copy.subtitle}
           </p>
         </div>
+
+        <button
+          id="open-add-account-modal-btn"
+          type="button"
+          onClick={() => setShowAddModal(true)}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-sm font-medium text-white transition hover:bg-[var(--accent-hover)]"
+        >
+          <Plus className="h-4 w-4" />
+          {lang === "de" ? "Account hinzufügen" : "Add Account"}
+        </button>
       </div>
 
       {/* 4 Executive KPI Cards */}
@@ -257,7 +337,7 @@ export function PortfolioCommandView({
           <div className="mt-2 text-xs text-[var(--ink-secondary)]">
             {copy.kpis.weightedHealth}:{" "}
             <span className="font-numeric font-semibold text-[var(--accent-primary)]">
-              {dist.arrWeightedAvgHealth}/100
+              {dist.arrWeightedAvgHealth.toFixed(1)}/100
             </span>
           </div>
         </div>
@@ -308,9 +388,12 @@ export function PortfolioCommandView({
             <div className="mt-3.5 grid grid-cols-2 gap-2">
               {HEALTH_WEIGHT_PRESETS.map((preset) => {
                 const isActive =
-                  Math.round(normWeights.productAdoption) === preset.weights.productAdoption &&
-                  Math.round(normWeights.technicalHealth) === preset.weights.technicalHealth &&
-                  Math.round(normWeights.businessRoi) === preset.weights.businessRoi;
+                  Math.round(normWeights.productAdoption) ===
+                    preset.weights.productAdoption &&
+                  Math.round(normWeights.technicalHealth) ===
+                    preset.weights.technicalHealth &&
+                  Math.round(normWeights.businessRoi) ===
+                    preset.weights.businessRoi;
                 return (
                   <button
                     key={preset.id}
@@ -329,7 +412,7 @@ export function PortfolioCommandView({
               })}
             </div>
 
-            {/* 5 Weight Sliders */}
+            {/* 5 Weight Sliders (full 0–100 range, step 1 for smooth live reactivity) */}
             <div className="mt-5 space-y-3.5">
               {(
                 [
@@ -356,8 +439,8 @@ export function PortfolioCommandView({
                     id={`slider-${key}`}
                     type="range"
                     min={0}
-                    max={60}
-                    step={5}
+                    max={100}
+                    step={1}
                     value={weights[key]}
                     onChange={(e) =>
                       onChangeWeights({
@@ -372,33 +455,72 @@ export function PortfolioCommandView({
             </div>
           </div>
 
-          {/* Live Health Distribution Strip */}
+          {/* Live Health Distribution + Live Shifted Accounts Ticker */}
           <div className="mt-5 border-t border-[var(--border-hairline)] pt-4">
             <div className="mb-2 flex items-center justify-between text-xs">
               <span className="font-medium text-[var(--ink-secondary)]">
-                {lang === "de" ? "Portfolio-Verteilung" : "Portfolio Distribution"}
+                {lang === "de" ? "Live-Verteilung:" : "Live Distribution:"}{" "}
+                <span className="font-numeric text-[var(--status-healthy-ink)]">
+                  {dist.counts.healthy}G
+                </span>{" "}
+                /{" "}
+                <span className="font-numeric text-[var(--status-watch-ink)]">
+                  {dist.counts.watch}A
+                </span>{" "}
+                /{" "}
+                <span className="font-numeric text-[var(--status-risk-ink)]">
+                  {dist.counts.risk}R
+                </span>
               </span>
-              {shiftedCount > 0 && (
+              {shiftedAccounts.length > 0 && (
                 <span className="font-numeric rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-primary)]">
-                  {shiftedCount}{" "}
-                  {lang === "de" ? "Statuswechsel aktiv" : "band shifts live"}
+                  {shiftedAccounts.length}{" "}
+                  {lang === "de" ? "Statuswechsel" : "band shifts"}
                 </span>
               )}
             </div>
             <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
               <div
                 className="bg-[var(--status-healthy-ink)] transition-all duration-300"
-                style={{ width: `${(dist.counts.healthy / accounts.length) * 100}%` }}
+                style={{
+                  width: `${(dist.counts.healthy / Math.max(1, accounts.length)) * 100}%`,
+                }}
               />
               <div
                 className="bg-[#d98a1e] transition-all duration-300"
-                style={{ width: `${(dist.counts.watch / accounts.length) * 100}%` }}
+                style={{
+                  width: `${(dist.counts.watch / Math.max(1, accounts.length)) * 100}%`,
+                }}
               />
               <div
                 className="bg-[var(--status-risk-ink)] transition-all duration-300"
-                style={{ width: `${(dist.counts.risk / accounts.length) * 100}%` }}
+                style={{
+                  width: `${(dist.counts.risk / Math.max(1, accounts.length)) * 100}%`,
+                }}
               />
             </div>
+
+            {shiftedAccounts.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {shiftedAccounts.slice(0, 4).map((acc) => (
+                  <button
+                    key={acc.id}
+                    type="button"
+                    onClick={() => onOpenPlaybook(acc.id)}
+                    className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition hover:opacity-85 ${
+                      acc.bandChanged === "improved"
+                        ? "bg-[var(--status-healthy-bg)] text-[var(--status-healthy-ink)]"
+                        : "bg-[var(--status-risk-bg)] text-[var(--status-risk-ink)]"
+                    }`}
+                  >
+                    <span className="max-w-[115px] truncate">{acc.name}</span>
+                    <span className="font-numeric font-semibold">
+                      {acc.previousScore}→{acc.healthScore}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
@@ -455,8 +577,10 @@ export function PortfolioCommandView({
                 />
                 <Tooltip
                   formatter={(_val, _name, item) => {
-                    const dv = (item?.payload as { displayValue?: number })?.displayValue ?? 0;
-                    const prefix = dv > 0 && item?.payload?.type === "positive" ? "+" : "";
+                    const dv =
+                      (item?.payload as { displayValue?: number })?.displayValue ?? 0;
+                    const prefix =
+                      dv > 0 && item?.payload?.type === "positive" ? "+" : "";
                     return [`${prefix}${formatEurCompact(dv, lang)}`, "ARR"];
                   }}
                   contentStyle={{
@@ -488,7 +612,10 @@ export function PortfolioCommandView({
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <div className="mb-1.5 flex items-center justify-between text-xs">
-                    <label htmlFor="macro-save-slider" className="font-medium text-[var(--ink-primary)]">
+                    <label
+                      htmlFor="macro-save-slider"
+                      className="font-medium text-[var(--ink-primary)]"
+                    >
                       {copy.macroSaveRate}
                     </label>
                     <span className="font-numeric font-semibold text-[var(--status-healthy-ink)]">
@@ -513,7 +640,10 @@ export function PortfolioCommandView({
                 </div>
                 <div>
                   <div className="mb-1.5 flex items-center justify-between text-xs">
-                    <label htmlFor="macro-expand-slider" className="font-medium text-[var(--ink-primary)]">
+                    <label
+                      htmlFor="macro-expand-slider"
+                      className="font-medium text-[var(--ink-primary)]"
+                    >
                       {copy.macroExpansionRate}
                     </label>
                     <span className="font-numeric font-semibold text-[var(--status-expansion-ink)]">
@@ -618,11 +748,13 @@ export function PortfolioCommandView({
         </div>
       </section>
 
-      {/* Interactive 24-Account DACH Table */}
+      {/* Interactive Account Book */}
       <section className="cs-card overflow-hidden">
         <div className="flex flex-col justify-between gap-3 border-b border-[var(--border-hairline)] p-4 sm:flex-row sm:items-center">
           <h2 className="text-base font-semibold text-[var(--ink-primary)]">
-            {copy.tableTitle}
+            {lang === "de"
+              ? `DACH-Kundenportfolio (${accounts.length} Accounts)`
+              : `DACH Account Book (${accounts.length} Accounts)`}
           </h2>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -657,9 +789,9 @@ export function PortfolioCommandView({
               className="rounded-lg border border-[var(--border-hairline)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--ink-primary)] outline-none focus:border-[var(--accent-primary)]"
             >
               <option value="all">{copy.allRegions}</option>
-              <option value="DE">DE (14)</option>
-              <option value="CH">CH (6)</option>
-              <option value="AT">AT (4)</option>
+              <option value="DE">DE ({countDe})</option>
+              <option value="CH">CH ({countCh})</option>
+              <option value="AT">AT ({countAt})</option>
             </select>
           </div>
         </div>
@@ -763,7 +895,7 @@ export function PortfolioCommandView({
                     <span
                       className={`font-numeric text-xs font-medium ${
                         acc.daysToRenewal <= 90
-                          ? "text-[var(--status-risk-ink)] font-semibold"
+                          ? "font-semibold text-[var(--status-risk-ink)]"
                           : "text-[var(--ink-secondary)]"
                       }`}
                     >
@@ -818,6 +950,207 @@ export function PortfolioCommandView({
           </table>
         </div>
       </section>
+
+      {/* Add Custom Account Modal */}
+      {showAddModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setShowAddModal(false)}
+        >
+          <form
+            onSubmit={handleCreateAccount}
+            onClick={(e) => e.stopPropagation()}
+            className="cs-card w-full max-w-xl bg-white p-6"
+          >
+            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-4">
+              <div>
+                <h3 className="text-lg font-semibold text-[var(--ink-primary)]">
+                  {lang === "de"
+                    ? "Neuen DACH-Account hinzufügen"
+                    : "Add Custom DACH Account"}
+                </h3>
+                <p className="text-xs text-[var(--ink-secondary)]">
+                  {lang === "de"
+                    ? "Aktualisiert sofort Gesamt-ARR, Health Score, NRR-Simulator, Playbooks & EBR."
+                    : "Immediately updates Total ARR, Health Score, NRR Simulator, Playbooks & EBR."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="text-xs font-medium text-[var(--ink-primary)]">
+                  {lang === "de" ? "Firmenname *" : "Company Name *"}
+                </label>
+                <input
+                  id="new-account-name"
+                  required
+                  type="text"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="e.g. Channable DACH GmbH"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs outline-none focus:border-[var(--accent-primary)]"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-[var(--ink-primary)]">
+                  Domain
+                </label>
+                <input
+                  id="new-account-domain"
+                  type="text"
+                  value={newDomain}
+                  onChange={(e) => setNewDomain(e.target.value)}
+                  placeholder="example.de"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs outline-none focus:border-[var(--accent-primary)]"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-[var(--ink-primary)]">
+                  {lang === "de" ? "Stadt & Land" : "City & Region"}
+                </label>
+                <div className="mt-1 flex gap-2">
+                  <input
+                    type="text"
+                    value={newCity}
+                    onChange={(e) => setNewCity(e.target.value)}
+                    className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs outline-none focus:border-[var(--accent-primary)]"
+                  />
+                  <select
+                    value={newCountry}
+                    onChange={(e) => setNewCountry(e.target.value as CountryCode)}
+                    className="rounded-lg border border-[var(--border-hairline)] bg-white px-2.5 py-2 text-xs font-medium"
+                  >
+                    <option value="DE">DE</option>
+                    <option value="CH">CH</option>
+                    <option value="AT">AT</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-[var(--ink-primary)]">
+                  Segment
+                </label>
+                <select
+                  value={newSegment}
+                  onChange={(e) => setNewSegment(e.target.value as AccountSegment)}
+                  className="mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-white px-3 py-2 text-xs font-medium"
+                >
+                  <option value="B2B SaaS">B2B SaaS</option>
+                  <option value="E-Commerce">E-Commerce</option>
+                  <option value="Agency Partner">Agency Partner</option>
+                  <option value="Industrial D2C">Industrial D2C</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-[var(--ink-primary)]">
+                  ARR (€)
+                </label>
+                <input
+                  id="new-account-arr"
+                  type="number"
+                  min={10000}
+                  step={5000}
+                  value={newArr}
+                  onChange={(e) => setNewArr(Number(e.target.value))}
+                  className="font-numeric mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs outline-none focus:border-[var(--accent-primary)]"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-[var(--ink-primary)]">
+                  {lang === "de" ? "Expansionspotenzial (€)" : "Expansion Potential (€)"}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step={5000}
+                  value={newExpansion}
+                  onChange={(e) => setNewExpansion(Number(e.target.value))}
+                  className="font-numeric mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs outline-none focus:border-[var(--accent-primary)]"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-[var(--ink-primary)]">
+                  {lang === "de" ? "Tage bis Renewal" : "Days to Renewal"}
+                </label>
+                <input
+                  type="number"
+                  min={15}
+                  max={730}
+                  value={newRenewalDays}
+                  onChange={(e) => setNewRenewalDays(Number(e.target.value))}
+                  className="font-numeric mt-1 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2 text-xs outline-none focus:border-[var(--accent-primary)]"
+                />
+              </div>
+            </div>
+
+            <div className="mt-4 space-y-2 border-t border-[var(--border-hairline)] pt-4">
+              <div className="text-xs font-semibold text-[var(--ink-primary)]">
+                {lang === "de" ? "5 Health-Score-Säulen (0–100)" : "5 Health Pillars (0–100)"}
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {(
+                  [
+                    ["productAdoption", copy.pillars.productAdoption],
+                    ["technicalHealth", copy.pillars.technicalHealth],
+                    ["businessRoi", copy.pillars.businessRoi],
+                    ["execEngagement", copy.pillars.execEngagement],
+                    ["supportSentiment", copy.pillars.supportSentiment],
+                  ] as const
+                ).map(([key, label]) => (
+                  <div key={key}>
+                    <div className="flex justify-between text-[11px]">
+                      <span className="text-[var(--ink-secondary)]">{label}</span>
+                      <span className="font-numeric font-semibold text-[var(--accent-primary)]">
+                        {newPillars[key]}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={newPillars[key]}
+                      onChange={(e) =>
+                        setNewPillars((prev) => ({
+                          ...prev,
+                          [key]: Number(e.target.value),
+                        }))
+                      }
+                      className="cs-slider"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="rounded-lg border border-[var(--border-hairline)] px-4 py-2 text-xs font-medium text-[var(--ink-secondary)]"
+              >
+                {lang === "de" ? "Abbrechen" : "Cancel"}
+              </button>
+              <button
+                id="submit-new-account-btn"
+                type="submit"
+                className="rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-xs font-medium text-white hover:bg-[var(--accent-hover)]"
+              >
+                {lang === "de" ? "Zum Portfolio hinzufügen" : "Add to Portfolio"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
