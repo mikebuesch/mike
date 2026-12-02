@@ -1,17 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Award,
-  BarChart3,
-  BookOpen,
-  Menu,
-  Presentation,
-  Radar,
-  Search,
-  User,
-  X,
-} from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { PORTFOLIO_ACCOUNTS } from "@/data/accounts";
 import { UI_COPY } from "@/data/i18n";
 import { SCAN_PRESETS } from "@/data/scan-presets";
@@ -206,11 +196,7 @@ export function CommandCenterApp() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("scanner");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [showBanner, setShowBanner] = useState(true);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  // Quick global scanner bar in top header
-  const [quickDomain, setQuickDomain] = useState("");
 
   // Module 1: Scanner & Brief State
   const [activePresetId, setActivePresetId] = useState<string | null>(
@@ -581,13 +567,6 @@ export function CommandCenterApp() {
     [lang, activePresetId, activeScan, fetchBriefForScan]
   );
 
-  const handleQuickHeaderScan = (e: React.FormEvent) => {
-    e.preventDefault();
-    const target = quickDomain.trim() || "shopware.com";
-    setQuickDomain("");
-    void runLiveScan(target);
-  };
-
   const handleToggleActionItem = (actionId: string) => {
     const account = portfolioAccounts.find((a) =>
       a.actionPlan.some((m) => m.id === actionId)
@@ -608,57 +587,41 @@ export function CommandCenterApp() {
   const navItems: Array<{
     id: WorkspaceTab;
     label: string;
-    icon: React.ReactNode;
     badge?: string;
   }> = [
-    {
-      id: "scanner",
-      label: copy.nav.scanner,
-      icon: <Radar className="h-4 w-4" />,
-    },
-    {
-      id: "portfolio",
-      label: copy.nav.portfolio,
-      icon: <BarChart3 className="h-4 w-4" />,
-    },
+    { id: "scanner", label: copy.nav.scanner },
+    { id: "portfolio", label: copy.nav.portfolio },
     {
       id: "playbooks",
       label: copy.nav.playbooks,
-      icon: <BookOpen className="h-4 w-4" />,
       badge: atRiskCount > 0 ? String(atRiskCount) : undefined,
     },
-    {
-      id: "ebr",
-      label: copy.nav.ebr,
-      icon: <Presentation className="h-4 w-4" />,
-    },
-    {
-      id: "proof",
-      label: copy.nav.proof,
-      icon: <Award className="h-4 w-4" />,
-    },
+    { id: "ebr", label: copy.nav.ebr },
+    { id: "proof", label: copy.nav.proof },
   ];
 
   return (
-    <div className="flex min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
-      {/* Desktop Slim Fixed Left Rail */}
-      <aside className="hidden w-[238px] shrink-0 flex-col justify-between border-r border-[var(--border-hairline)] bg-white px-4 py-5 lg:flex no-print">
-        <div>
-          <div className="flex items-center gap-2.5 px-2">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent-primary)] font-display text-xs font-bold tracking-tight text-white">
-              MB
+    <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
+      {/* Editorial Top Header matching mikebuesch.com */}
+      <header className="sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)]/95 backdrop-blur-sm no-print">
+        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-5 sm:px-8">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setActiveTab("scanner")}
+              className="font-display text-[21px] font-medium tracking-[-0.02em] text-[var(--ink-primary)] transition hover:opacity-75"
+            >
+              Mike Buesch
+            </button>
+            <span className="hidden text-xs text-[var(--ink-muted)] sm:inline">
+              / Customer Success OS
             </span>
-            <div className="min-w-0">
-              <div className="truncate font-display text-sm font-bold text-[var(--ink-primary)]">
-                Mike Buesch
-              </div>
-              <div className="truncate text-[11px] font-medium text-[var(--ink-muted)]">
-                {copy.brandSub}
-              </div>
-            </div>
           </div>
 
-          <nav className="mt-7 space-y-1" aria-label="Workspace Navigation">
+          <nav
+            className="hidden items-center gap-6 md:flex"
+            aria-label="Workspace Navigation"
+          >
             {navItems.map((item) => {
               const active = activeTab === item.id;
               return (
@@ -667,156 +630,38 @@ export function CommandCenterApp() {
                   id={`nav-${item.id}`}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                  className={`relative inline-flex items-center gap-1.5 py-5 text-sm transition ${
                     active
-                      ? "bg-[var(--accent-soft)] text-[var(--accent-primary)]"
-                      : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+                      ? "font-medium text-[var(--ink-primary)]"
+                      : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                   }`}
                 >
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    {item.icon}
-                    <span className="truncate">{item.label}</span>
-                  </span>
+                  <span>{item.label}</span>
                   {item.badge && (
-                    <span className="font-numeric rounded bg-[var(--status-risk-bg)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--status-risk-ink)]">
+                    <span className="font-numeric rounded-full bg-[var(--status-risk-bg)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--status-risk-ink)]">
                       {item.badge}
                     </span>
+                  )}
+                  {active && (
+                    <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[var(--ink-primary)]" />
                   )}
                 </button>
               );
             })}
           </nav>
-        </div>
 
-        <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5">
-          <div className="text-xs font-semibold text-[var(--ink-primary)]">
-            DACH CS Operating System
-          </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
-            {lang === "de"
-              ? "ARR/NRR, Live-MarTech-Scanner & KI-SPICED-Agent in einem System."
-              : "ARR/NRR engine, live MarTech scanner & AI SPICED agent unified."}
-          </p>
-          <button
-            id="sidebar-about-btn"
-            type="button"
-            onClick={() => setAboutOpen(true)}
-            className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-primary)] hover:underline"
-          >
-            <User className="h-3.5 w-3.5" />
-            {copy.topBar.walkthrough}
-          </button>
-        </div>
-      </aside>
-
-      {/* Mobile Navigation Drawer */}
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 z-50 flex bg-black/40 lg:hidden no-print"
-          onClick={() => setMobileMenuOpen(false)}
-        >
-          <div
-            className="flex w-64 flex-col justify-between bg-white p-5 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="font-display text-sm font-bold text-[var(--ink-primary)]">
-                  Mike Buesch · CS OS
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="rounded p-1 text-[var(--ink-muted)]"
-                  aria-label="Close navigation"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-              <nav className="mt-6 space-y-1">
-                {navItems.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveTab(item.id);
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium ${
-                      activeTab === item.id
-                        ? "bg-[var(--accent-soft)] text-[var(--accent-primary)]"
-                        : "text-[var(--ink-secondary)]"
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      {item.icon}
-                      {item.label}
-                    </span>
-                    {item.badge && (
-                      <span className="font-numeric rounded bg-[var(--status-risk-bg)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--status-risk-ink)]">
-                        {item.badge}
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </nav>
-            </div>
+          <div className="flex items-center gap-3">
             <button
+              id="header-about-mike-btn"
               type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                setAboutOpen(true);
-              }}
-              className="rounded-lg border border-[var(--border-hairline)] px-3 py-2 text-xs font-medium text-[var(--ink-primary)]"
+              onClick={() => setAboutOpen(true)}
+              className="hidden text-sm text-[var(--ink-secondary)] transition hover:text-[var(--ink-primary)] sm:inline"
             >
-              {copy.topBar.aboutMike}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Main Workspace Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-white/95 px-4 py-3 backdrop-blur-sm sm:px-6 no-print">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
-            <button
-              id="mobile-menu-btn"
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="rounded-lg border border-[var(--border-hairline)] p-2 text-[var(--ink-primary)] lg:hidden"
-              aria-label="Open navigation"
-            >
-              <Menu className="h-4 w-4" />
+              {lang === "de" ? "Info" : "About"}
             </button>
 
-            <form
-              onSubmit={handleQuickHeaderScan}
-              className="hidden max-w-md flex-1 items-center gap-2 sm:flex"
-            >
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-muted)]" />
-                <input
-                  id="header-quick-scan-input"
-                  type="text"
-                  value={quickDomain}
-                  onChange={(e) => setQuickDomain(e.target.value)}
-                  placeholder={copy.topBar.quickScanPlaceholder}
-                  className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-1.5 pl-8 pr-3 text-xs text-[var(--ink-primary)] outline-none transition focus:border-[var(--accent-primary)] focus:bg-white"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={isScanning}
-                className="rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[var(--accent-hover)] disabled:opacity-50"
-              >
-                {copy.topBar.analyze}
-              </button>
-            </form>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2.5">
             <div
-              className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5 text-xs"
+              className="inline-flex items-center rounded-md border border-[var(--border-hairline)] bg-white p-0.5 text-xs"
               role="group"
               aria-label="Language switcher"
             >
@@ -824,9 +669,9 @@ export function CommandCenterApp() {
                 id="lang-toggle-de"
                 type="button"
                 onClick={() => handleChangeLang("de")}
-                className={`rounded-md px-2.5 py-1 font-semibold transition ${
+                className={`rounded px-2 py-1 font-medium transition ${
                   lang === "de"
-                    ? "bg-white text-[var(--accent-primary)] shadow-xs"
+                    ? "bg-[var(--ink-primary)] text-[#fcfaf7]"
                     : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                 }`}
               >
@@ -836,9 +681,9 @@ export function CommandCenterApp() {
                 id="lang-toggle-en"
                 type="button"
                 onClick={() => handleChangeLang("en")}
-                className={`rounded-md px-2.5 py-1 font-semibold transition ${
+                className={`rounded px-2 py-1 font-medium transition ${
                   lang === "en"
-                    ? "bg-white text-[var(--accent-primary)] shadow-xs"
+                    ? "bg-[var(--ink-primary)] text-[#fcfaf7]"
                     : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                 }`}
               >
@@ -847,39 +692,50 @@ export function CommandCenterApp() {
             </div>
 
             <button
-              id="header-about-mike-btn"
+              id="mobile-menu-btn"
               type="button"
-              onClick={() => setAboutOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition hover:bg-[var(--bg-subtle)]"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="rounded-md border border-[var(--border-hairline)] bg-white p-1.5 text-[var(--ink-primary)] md:hidden"
+              aria-label="Toggle navigation"
             >
-              <User className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-              <span className="hidden sm:inline">{copy.topBar.aboutMike}</span>
+              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </div>
-        </header>
+        </div>
 
-        {showBanner && (
-          <div className="flex items-center justify-between gap-4 border-b border-[var(--border-hairline)] bg-[var(--accent-soft)]/55 px-4 py-2.5 text-xs text-[var(--ink-primary)] sm:px-6 no-print">
-            <p className="leading-relaxed">
-              <span className="font-semibold text-[var(--accent-primary)]">
-                {copy.banner.text}
-              </span>{" "}
-              <span className="text-[var(--ink-secondary)]">
-                {copy.banner.simulatedNote}
-              </span>
-            </p>
-            <button
-              id="dismiss-intro-banner-btn"
-              type="button"
-              onClick={() => setShowBanner(false)}
-              className="shrink-0 rounded px-2 py-1 text-[11px] font-medium text-[var(--ink-secondary)] hover:bg-white/70 hover:text-[var(--ink-primary)]"
-            >
-              {copy.banner.dismiss}
-            </button>
+        {/* Mobile Dropdown Navigation */}
+        {mobileMenuOpen && (
+          <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-5 py-3 md:hidden">
+            <nav className="flex flex-col gap-1">
+              {navItems.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`flex items-center justify-between rounded-md px-3 py-2 text-left text-sm ${
+                    activeTab === item.id
+                      ? "bg-[var(--bg-subtle)] font-medium text-[var(--ink-primary)]"
+                      : "text-[var(--ink-secondary)]"
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  {item.badge && (
+                    <span className="font-numeric rounded-full bg-[var(--status-risk-bg)] px-1.5 py-0.5 text-xs text-[var(--status-risk-ink)]">
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </nav>
           </div>
         )}
+      </header>
 
-        <main className="mx-auto w-full max-w-[1380px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+      {/* Editorial Main Container */}
+      <main className="mx-auto w-full max-w-[1200px] flex-1 px-5 py-8 sm:px-8 sm:py-10">
           {activeTab === "scanner" && (
             <PreCallAgentView
               lang={lang}
@@ -955,7 +811,31 @@ export function CommandCenterApp() {
             />
           )}
         </main>
-      </div>
+
+      <footer className="border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/60 py-6 text-xs text-[var(--ink-secondary)] no-print">
+        <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-between gap-2 px-5 sm:flex-row sm:px-8">
+          <div className="font-display text-sm font-medium text-[var(--ink-primary)]">
+            Mike Buesch
+          </div>
+          <div className="flex items-center gap-4">
+            <a
+              href="https://mikebuesch.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition hover:text-[var(--ink-primary)] hover:underline"
+            >
+              mikebuesch.com
+            </a>
+            <a
+              href="mailto:mike@mikebuesch.com"
+              className="transition hover:text-[var(--ink-primary)] hover:underline"
+            >
+              mike@mikebuesch.com
+            </a>
+            <span className="text-[var(--ink-muted)]">© 2026</span>
+          </div>
+        </div>
+      </footer>
 
       {/* Subtle Floating Confirmation Toast */}
       {toastMessage && (

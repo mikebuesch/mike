@@ -187,13 +187,13 @@ function SlideCanvas({
                   <Bar
                     dataKey="adoption"
                     name={lang === "de" ? "Adoption" : "Adoption"}
-                    fill="#94b0b7"
+                    fill="#c8c0b6"
                     radius={[4, 4, 0, 0]}
                   />
                   <Bar
                     dataKey="businessImpact"
                     name={lang === "de" ? "Business Impact" : "Business Impact"}
-                    fill="#0f4c5c"
+                    fill="#1f1f1f"
                     radius={[4, 4, 0, 0]}
                   />
                 </BarChart>

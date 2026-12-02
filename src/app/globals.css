@@ -1,36 +1,44 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   Exact mikebuesch.com Design System Tokens
+   Warm ivory paper (#fcfaf7), linen surface (#f8f5f2), editorial charcoal (#1f1f1f),
+   muted gray (#666666), warm stone border (#ebe6e0), restrained editorial link (#3b62ca),
+   Lora serif headings + Inter body typography.
+   ========================================================================== */
 :root {
-  --bg-canvas: #f8f7f4;
+  --bg-canvas: #fcfaf7;
   --bg-surface: #ffffff;
-  --bg-subtle: #f1efea;
-  --border-hairline: #e5e4df;
-  --border-strong: #d3d1c9;
+  --bg-subtle: #f8f5f2;
+  --border-hairline: #ebe6e0;
+  --border-strong: #d8d1c8;
 
-  --ink-primary: #14171a;
-  --ink-secondary: #525b65;
-  --ink-muted: #7c8691;
+  --ink-primary: #1f1f1f;
+  --ink-secondary: #666666;
+  --ink-muted: #8a857f;
 
-  --accent-primary: #0f4c5c;
-  --accent-hover: #0b3945;
-  --accent-soft: #e7f1f3;
+  --accent-primary: #1f1f1f;
+  --accent-hover: #333333;
+  --accent-soft: #f4efe9;
+  --link-primary: #3b62ca;
+  --link-hover: #4268d4;
 
-  --status-healthy-ink: #157f56;
-  --status-healthy-bg: #ebf7f1;
-  --status-watch-ink: #a65f0a;
-  --status-watch-bg: #fef5e7;
-  --status-risk-ink: #b9382c;
-  --status-risk-bg: #fdf0ee;
-  --status-expansion-ink: #1d5b9b;
-  --status-expansion-bg: #eef4fb;
+  --status-healthy-ink: #246a48;
+  --status-healthy-bg: #eef6f1;
+  --status-watch-ink: #9a5b13;
+  --status-watch-bg: #fbf4ea;
+  --status-risk-ink: #b33a3a;
+  --status-risk-bg: #fbefef;
+  --status-expansion-ink: #3b62ca;
+  --status-expansion-bg: #eff3fc;
 }
 
 @theme inline {
   --color-background: var(--bg-canvas);
   --color-foreground: var(--ink-primary);
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-display: var(--font-jakarta), var(--font-inter), sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+  --font-display: var(--font-lora), Georgia, "Times New Roman", serif;
+  --font-mono: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
@@ -43,7 +51,6 @@ body {
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
   font-family: var(--font-sans);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
 }
 
@@ -52,36 +59,41 @@ h2,
 h3,
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 
 .font-numeric {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-/* Elevated Swiss surface card with crisp border and whisper-soft depth */
+/* Quiet editorial card matching mikebuesch.com */
 .cs-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);
-  border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(20, 23, 26, 0.03), 0 4px 12px rgba(20, 23, 26, 0.02);
+  border-radius: 8px;
 }
 
 .cs-card-subtle {
   background-color: var(--bg-subtle);
   border: 1px solid var(--border-hairline);
-  border-radius: 10px;
+  border-radius: 8px;
 }
 
-/* Custom Executive Range Sliders */
+/* Signature charcoal editorial band echoing mikebuesch.com Google Ads section */
+.cs-dark-band {
+  background-color: #1f1f1f;
+  color: #fcfaf7;
+  border-radius: 8px;
+}
+
+/* Understated Charcoal Range Sliders */
 input[type="range"].cs-slider {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 6px;
+  height: 4px;
   border-radius: 999px;
-  background: #e5e4df;
+  background: #e3dcd3;
   outline: none;
   cursor: pointer;
 }
@@ -89,34 +101,31 @@ input[type="range"].cs-slider {
 input[type="range"].cs-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
-  background: #ffffff;
-  border: 2px solid var(--accent-primary);
-  box-shadow: 0 1px 3px rgba(15, 76, 92, 0.25);
-  transition: transform 0.14s ease, border-color 0.14s ease;
+  background: #1f1f1f;
+  border: 2px solid #fcfaf7;
+  box-shadow: 0 1px 3px rgba(31, 31, 31, 0.25);
+  transition: transform 0.14s ease;
 }
 
 input[type="range"].cs-slider::-webkit-slider-thumb:hover {
   transform: scale(1.12);
-  border-color: var(--accent-hover);
 }
 
 input[type="range"].cs-slider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   border-radius: 50%;
-  background: #ffffff;
-  border: 2px solid var(--accent-primary);
-  box-shadow: 0 1px 3px rgba(15, 76, 92, 0.25);
-  transition: transform 0.14s ease;
+  background: #1f1f1f;
+  border: 2px solid #fcfaf7;
+  box-shadow: 0 1px 3px rgba(31, 31, 31, 0.25);
 }
 
-/* Subtle transition when a slider causes an account health band to flip */
 @keyframes bandPulse {
   0% {
-    background-color: rgba(15, 76, 92, 0.1);
+    background-color: rgba(31, 31, 31, 0.06);
   }
   100% {
     background-color: transparent;
@@ -127,7 +136,6 @@ input[type="range"].cs-slider::-moz-range-thumb {
   animation: bandPulse 0.9s ease-out;
 }
 
-/* Clean Print / PDF Export Styles for EBR Studio */
 @media print {
   @page {
     size: landscape;
@@ -136,7 +144,7 @@ input[type="range"].cs-slider::-moz-range-thumb {
 
   body {
     background: #ffffff !important;
-    color: #14171a !important;
+    color: #1f1f1f !important;
   }
 
   .no-print {
@@ -150,7 +158,7 @@ input[type="range"].cs-slider::-moz-range-thumb {
   .ebr-print-slide {
     page-break-after: always;
     break-after: page;
-    border: 1px solid #d3d1c9 !important;
+    border: 1px solid #ebe6e0 !important;
     box-shadow: none !important;
     padding: 24px !important;
     margin-bottom: 0 !important;

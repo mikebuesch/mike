@@ -595,10 +595,10 @@ export function PortfolioCommandView({
                   {waterfallChartData.map((entry, idx) => {
                     const color =
                       entry.type === "start" || entry.type === "end"
-                        ? "#0f4c5c"
+                        ? "#1f1f1f"
                         : entry.type === "negative"
-                          ? "#b9382c"
-                          : "#157f56";
+                          ? "#b33a3a"
+                          : "#246a48";
                     return <Cell key={idx} fill={color} />;
                   })}
                 </Bar>

@@ -62,13 +62,16 @@ export function RealTrackRecordView({
         ))}
       </section>
 
-      {/* Why Built Callout */}
-      <section className="cs-card flex flex-col justify-between gap-4 border-l-4 border-l-[var(--accent-primary)] p-5 sm:flex-row sm:items-center">
-        <div className="max-w-3xl">
-          <h2 className="text-base font-semibold text-[var(--ink-primary)]">
+      {/* Signature Charcoal Editorial Band echoing mikebuesch.com */}
+      <section className="cs-dark-band flex flex-col justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
+        <div className="max-w-2xl">
+          <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#a8a29c]">
+            {lang === "de" ? "CUSTOMER SUCCESS SYSTEM" : "CUSTOMER SUCCESS SYSTEM"}
+          </div>
+          <h2 className="mt-2 text-2xl font-semibold text-[#fcfaf7]">
             {copy.whyBuiltTitle}
           </h2>
-          <p className="mt-1 text-sm leading-relaxed text-[var(--ink-secondary)]">
+          <p className="mt-2 text-sm leading-relaxed text-[#d4cfc9]">
             {copy.whyBuiltBody}
           </p>
         </div>
@@ -76,7 +79,7 @@ export function RealTrackRecordView({
           id="proof-test-scanner-btn"
           type="button"
           onClick={onJumpToScanner}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--accent-primary)] bg-[var(--accent-soft)] px-4 py-2 text-sm font-medium text-[var(--accent-primary)] transition hover:bg-[var(--accent-primary)] hover:text-white"
+          className="inline-flex shrink-0 items-center gap-2 rounded-md bg-white px-5 py-2.5 text-sm font-medium text-[#1f1f1f] transition hover:bg-[#f2ede7]"
         >
           {lang === "de" ? "Live-Scanner testen" : "Test Live Scanner"}
           <ArrowUpRight className="h-4 w-4" />

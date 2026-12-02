@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, Lora } from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({
@@ -8,36 +8,29 @@ const inter = Inter({
   display: "swap",
 });
 
-const plusJakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+const lora = Lora({
+  variable: "--font-lora",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "DACH Customer Success Command Center — Mike Buesch",
+  title: "Mike Buesch — DACH Customer Success Command Center",
   description:
     "Interactive DACH Customer Success OS & Live MarTech/GDPR Pre-Call Intelligence Agent by Mike Buesch. Analyze any public domain for GA4, GTM, CMPs & Consent Mode v2, simulate a €2.42M ARR portfolio, and launch board-ready DE/EN EBRs.",
   metadataBase: new URL("https://cs.mikebuesch.com"),
   openGraph: {
-    title: "DACH Customer Success Command Center + Live Pre-Call Agent",
+    title: "Mike Buesch — DACH Customer Success Command Center",
     description:
-      "Test the live MarTech & GDPR domain scanner, explore the €2.42M ARR DACH portfolio & What-If NRR Simulator, and generate bilingual DE/EN SPICED Pre-Call Briefs.",
+      "Live MarTech & GDPR domain scanner, €2.42M ARR DACH portfolio & NRR Simulator, Signals Over Statements playbooks, and EBR Studio.",
     url: "https://cs.mikebuesch.com",
-    siteName: "Mike Buesch — DACH CS OS",
+    siteName: "Mike Buesch",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "DACH CS Command Center + Live Pre-Call Agent | Mike Buesch",
+    title: "Mike Buesch — DACH CS Command Center",
     description:
       "Live GA4/GTM/CMP website scanner, €2.42M ARR/NRR portfolio engine, Signals Over Statements playbooks, and EBR Studio.",
   },
@@ -50,9 +43,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${inter.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} antialiased`}
-      >
+      <body className={`${inter.variable} ${lora.variable} antialiased`}>
         {children}
       </body>
     </html>
