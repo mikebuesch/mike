@@ -268,7 +268,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       generatingBrief: "Synthesizing SPICED brief...",
       copyEmail: "Copy Outreach Email",
       engineLabels: {
-        "gemini-2.5-flash": "Live Gemini 2.5 Flash",
+        "gemini-2.5-flash": "Live Gemini Flash",
         deterministic: "Scan-Backed Deterministic Engine",
         preset: "Curated DACH Preset",
       },
@@ -465,7 +465,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       generatingBrief: "Erstelle SPICED-Brief...",
       copyEmail: "E-Mail kopieren",
       engineLabels: {
-        "gemini-2.5-flash": "Live Gemini 2.5 Flash",
+        "gemini-2.5-flash": "Live Gemini Flash",
         deterministic: "Scan-basierte Regel-Engine",
         preset: "Kuratiertes DACH-Preset",
       },

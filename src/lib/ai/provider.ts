@@ -16,20 +16,24 @@ function extractJsonObject(raw: string): string {
   return cleaned;
 }
 
-async function callGeminiFlash(
+const FALLBACK_GEMINI_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-flash-latest",
+  "gemini-3.5-flash",
+];
+
+async function requestGeminiModel(
+  apiKey: string,
+  model: string,
   scan: ScanResult,
   lang: Lang
-): Promise<SpicedBriefPayload | null> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return null;
-
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+): Promise<{ status: number; payload: SpicedBriefPayload | null }> {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 16000);
+  const timer = setTimeout(() => controller.abort(), 18000);
 
   try {
     const response = await fetch(endpoint, {
@@ -53,27 +57,58 @@ async function callGeminiFlash(
       }),
     });
 
-    if (!response.ok) return null;
+    if (!response.ok) {
+      return { status: response.status, payload: null };
+    }
 
     const json = (await response.json()) as {
       candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
+        content?: { parts?: Array<{ text?: string; thought?: boolean }> };
       }>;
     };
 
-    const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) return null;
+    const parts = json.candidates?.[0]?.content?.parts || [];
+    const rawText = parts
+      .filter((p) => typeof p.text === "string" && !p.thought)
+      .map((p) => p.text)
+      .join("")
+      .trim();
+    if (!rawText) return { status: 200, payload: null };
 
     const parsedJson = JSON.parse(extractJsonObject(rawText));
     const validated = SpicedBriefPayloadSchema.safeParse(parsedJson);
-    if (!validated.success) return null;
+    if (!validated.success) return { status: 200, payload: null };
 
-    return validated.data;
+    return { status: 200, payload: validated.data };
   } catch {
-    return null;
+    return { status: 0, payload: null };
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function callGeminiFlash(
+  scan: ScanResult,
+  lang: Lang
+): Promise<SpicedBriefPayload | null> {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
+
+  const preferred = process.env.GEMINI_MODEL?.trim();
+  const candidates = Array.from(
+    new Set([...(preferred ? [preferred] : []), ...FALLBACK_GEMINI_MODELS])
+  );
+
+  for (const model of candidates) {
+    const res = await requestGeminiModel(apiKey, model, scan, lang);
+    if (res.payload) return res.payload;
+    // Stop early on auth/quota errors; retry next model on 404/503/500/parse issues
+    if (res.status === 401 || res.status === 403 || res.status === 429) {
+      break;
+    }
+  }
+
+  return null;
 }
 
 /**
