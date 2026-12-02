@@ -14,6 +14,7 @@ import {
   Square,
   Users,
 } from "lucide-react";
+import { ProvenanceBadge } from "@/components/shared/ProvenanceBadge";
 import { UI_COPY } from "@/data/i18n";
 import { formatEurCompact } from "@/lib/format";
 import type {
@@ -242,6 +243,12 @@ export function PlaybooksSignalsView({
                   <span className="rounded-md bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--ink-secondary)]">
                     {activeAccount.segment}
                   </span>
+                  <ProvenanceBadge
+                    provenance={activeAccount.provenance ?? "simulated_demo"}
+                    lang={lang}
+                    timestamp={activeAccount.sourceTimestamp}
+                    compact
+                  />
                   <span className="font-numeric text-xs text-[var(--ink-muted)]">
                     Renewal in {activeAccount.daysToRenewal}d ({activeAccount.renewalDate})
                   </span>

@@ -18,6 +18,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { ProvenanceBadge } from "@/components/shared/ProvenanceBadge";
 import { UI_COPY } from "@/data/i18n";
 import { formatEurFull } from "@/lib/format";
 import type { EvaluatedAccount, Lang } from "@/types/cs";
@@ -71,8 +72,15 @@ function SlideCanvas({
               </div>
             </div>
           </div>
-          <div className="font-numeric text-xs font-medium text-[var(--ink-muted)]">
-            {account.city}, {account.country} · {account.segment}
+          <div className="flex flex-wrap items-center gap-2">
+            <ProvenanceBadge
+              provenance={account.provenance ?? "simulated_demo"}
+              lang={lang}
+              compact
+            />
+            <span className="font-numeric text-xs font-medium text-[var(--ink-muted)]">
+              {account.city}, {account.country} · {account.segment}
+            </span>
           </div>
         </div>
 

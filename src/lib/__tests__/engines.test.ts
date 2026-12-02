@@ -290,4 +290,24 @@ describe("SSRF Guard & Live HTML MarTech Analyzer", () => {
     expect(briefEn.confirmedFindings.some((f) => f.includes("GTM-AAA1111"))).toBe(true);
     expect(briefEn.hypothesesToValidate.some((h) => h.includes("sgtm.alpenshop.de"))).toBe(true);
   });
+
+  it("orders Conservative < Base < Upside attribution estimates and exposes transparent assumptions", () => {
+    const common = {
+      monthlyAdSpendEur: 100000,
+      blendedRoas: 4.0,
+      consentOptOutRatePct: 44,
+      hasConsentModeV2: false,
+      hasServerSideGtm: false,
+    };
+    const conservative = calculateAttributionImpact({ ...common, scenario: "conservative" });
+    const base = calculateAttributionImpact({ ...common, scenario: "base" });
+    const upside = calculateAttributionImpact({ ...common, scenario: "upside" });
+
+    expect(conservative.recoverableAnnualValueEur).toBeLessThan(base.recoverableAnnualValueEur);
+    expect(base.recoverableAnnualValueEur).toBeLessThan(upside.recoverableAnnualValueEur);
+    expect(base.assumptions.scenario).toBe("base");
+    expect(base.assumptions.clientSideBrowserLossPct).toBe(12);
+    expect(base.assumptions.consentModeRecoveryFactorPct).toBe(62);
+    expect(conservative.assumptions.consentModeRecoveryFactorPct).toBe(45);
+  });
 });

@@ -1,3 +1,4 @@
+import { buildEvidenceSplitFromScan } from "@/lib/intelligence/signal-synthesizer";
 import type { Lang, ScanResult, SpicedBrief } from "@/types/cs";
 import { buildSpicedSystemPrompt, buildSpicedUserPrompt } from "./prompts";
 import { SpicedBriefPayloadSchema, type SpicedBriefPayload } from "./spiced-schema";
@@ -139,41 +140,7 @@ export function generateDeterministicSpicedBrief(
       ? scan.businessContext.dachMarkets.join(" / ")
       : "DACH";
 
-  const consentGatedSignals = scan.signals.filter((s) => s.confidence === "consent_gated");
-  const confirmedFindingsDe =
-    confirmed.length > 0
-      ? confirmed.slice(0, 5).map((s) => `${s.name} direkt im statischen Pre-Consent-HTML/Header bestätigt (${s.evidence}).`)
-      : [`Statischer Pre-Consent-Scan auf ${scan.domain} lieferte HTTP ${scan.httpStatus} ohne direkt exponierte Marketing-Tags.`];
-
-  const hypothesesDe: string[] = [];
-  if (consentGatedSignals.length > 0) {
-    hypothesesDe.push(
-      `Consent-Gated / CSP-/Preconnect-Signale im Live-Call verifizieren: ${consentGatedSignals
-        .slice(0, 4)
-        .map((s) => `${s.name} (${s.evidence})`)
-        .join("; ")}.`
-    );
-  }
-  if (!scan.hasConsentModeV2Hint) {
-    hypothesesDe.push(
-      "Im GTM-Preview prüfen, ob Google Consent Mode v2 (ad_user_data / ad_personalization) dynamisch durch die CMP im Basic- oder Advanced-Modus initialisiert wird."
-    );
-  }
-  if (!scan.hasServerSideHint) {
-    hypothesesDe.push(
-      "Klären, ob First-Party Server-Side-Tracking (sGTM) geplant ist, um Safari-ITP- und Ad-Blocker-Verluste zu reduzieren."
-    );
-  }
-  if (scan.businessContext.inferredModel === "E-Commerce" && !scan.businessContext.productSchema?.detected) {
-    hypothesesDe.push(
-      "Produktdetailseiten (PDPs) auf vollständiges JSON-LD Product-Schema (Preis, Verfügbarkeit, GTIN/MPN) für saubere Google-Merchant-Center-Parität prüfen."
-    );
-  }
-  if (hypothesesDe.length < 2) {
-    hypothesesDe.push(
-      "Abgleich zwischen Plattform-ROAS und realem ERP-/CRM-Deckungsbeitrag als Entscheidungsgrundlage für kommende Quartalsbudgets validieren."
-    );
-  }
+  const evidenceSplit = buildEvidenceSplitFromScan(scan, lang);
 
   if (lang === "de") {
     const pains: string[] = [];
@@ -210,8 +177,8 @@ export function generateDeterministicSpicedBrief(
       engine: "deterministic",
       cached: false,
       executiveSummary: `${scan.domain} (${scan.businessContext.inferredModel}, Fokus ${markets}) erreicht im technischen Schnell-Audit einen Reifegrad von ${scan.maturityScore}/100 (${confirmedNames}). Der größte kommerzielle Gesprächshebel liegt in der Verbindung aus sauberer DSGVO-Signalqualität, verlässlicher Attribution und klarer Executive-KPI-Steuerung.`,
-      confirmedFindings: confirmedFindingsDe,
-      hypothesesToValidate: hypothesesDe.slice(0, 4),
+      confirmedFindings: evidenceSplit.confirmedFindings,
+      hypothesesToValidate: evidenceSplit.hypothesesToValidate,
       spiced: {
         situation: `Öffentliche Analyse von ${scan.domain} zeigt ein ${cmsName}-Umfeld im ${markets}-Raum mit folgendem beobachtetem Stack: ${confirmedNames}. CMP-Status: ${cmpName}.`,
         painAndRiskSignals: pains.slice(0, 4),
@@ -314,41 +281,6 @@ export function generateDeterministicSpicedBrief(
   }
 
   // English deterministic brief
-  const confirmedFindingsEn =
-    confirmed.length > 0
-      ? confirmed.slice(0, 5).map((s) => `${s.name} confirmed directly in static pre-consent HTML/headers (${s.evidence}).`)
-      : [`Static pre-consent fetch of ${scan.domain} returned HTTP ${scan.httpStatus} with no marketing tags exposed directly in initial HTML.`];
-
-  const hypothesesEn: string[] = [];
-  if (consentGatedSignals.length > 0) {
-    hypothesesEn.push(
-      `Validate Consent-Gated / CSP / preconnect signals on the live call: ${consentGatedSignals
-        .slice(0, 4)
-        .map((s) => `${s.name} (${s.evidence})`)
-        .join("; ")}.`
-    );
-  }
-  if (!scan.hasConsentModeV2Hint) {
-    hypothesesEn.push(
-      "Verify in GTM Preview whether Google Consent Mode v2 (ad_user_data / ad_personalization) is initialized dynamically by the CMP in Basic or Advanced mode."
-    );
-  }
-  if (!scan.hasServerSideHint) {
-    hypothesesEn.push(
-      "Validate whether a first-party server-side GTM endpoint (sGTM) is planned to mitigate Safari ITP and ad-blocker signal loss."
-    );
-  }
-  if (scan.businessContext.inferredModel === "E-Commerce" && !scan.businessContext.productSchema?.detected) {
-    hypothesesEn.push(
-      "Inspect product detail pages (PDPs) for complete JSON-LD Product schema (price, availability, GTIN/MPN) to protect Google Merchant Center feed parity."
-    );
-  }
-  if (hypothesesEn.length < 2) {
-    hypothesesEn.push(
-      "Verify alignment between platform-reported ROAS and finance-trusted ERP/CRM contribution margin ahead of upcoming budget reviews."
-    );
-  }
-
   const painsEn: string[] = [];
   if (scan.hasPaidMediaTags && !scan.hasCmp) {
     painsEn.push(
@@ -383,8 +315,8 @@ export function generateDeterministicSpicedBrief(
     engine: "deterministic",
     cached: false,
     executiveSummary: `${scan.domain} (${scan.businessContext.inferredModel}, ${markets} footprint) scores ${scan.maturityScore}/100 on our public tracking & GDPR maturity inspection (${confirmedNames}). The sharpest commercial CS hook connects measurement resilience directly to bidding efficiency, attribution trust, and executive KPI alignment.`,
-    confirmedFindings: confirmedFindingsEn,
-    hypothesesToValidate: hypothesesEn.slice(0, 4),
+    confirmedFindings: evidenceSplit.confirmedFindings,
+    hypothesesToValidate: evidenceSplit.hypothesesToValidate,
     spiced: {
       situation: `Public inspection of ${scan.domain} indicates a ${cmsName} stack serving ${markets} with observed technologies: ${confirmedNames}. Consent layer: ${cmpName}.`,
       painAndRiskSignals: painsEn.slice(0, 4),

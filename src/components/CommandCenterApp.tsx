@@ -30,9 +30,34 @@ import {
   type NewAccountInput,
 } from "./portfolio/PortfolioCommandView";
 import { RealTrackRecordView } from "./proof/RealTrackRecordView";
+import { resolveScanProvenance } from "@/lib/intelligence/signal-synthesizer";
 import { PreCallAgentView } from "./scanner/PreCallAgentView";
 
 const DEFAULT_PRESET = SCAN_PRESETS[0];
+const WORKSPACE_STORAGE_KEY = "csos:workspace:v1";
+
+const DEFAULT_SIM_CONFIG: NrrSimulationConfig = {
+  mode: "accounts",
+  savedAccountIds: [
+    "alpenwerk-gmbh",
+    "bergmann-industrial",
+    "klangwerk-audio",
+    "nordlicht-commerce",
+    "rheinpeak-agency",
+    "spree-logistics",
+    "geneva-lux-dtc",
+  ],
+  expandedAccountIds: [
+    "helvetiamed-ag",
+    "limmat-cloud",
+    "donau-fintech",
+    "elbtal-saas",
+    "zuerich-partner-labs",
+    "ruhr-mobility",
+  ],
+  macroSaveRatePct: 65,
+  macroExpansionRatePct: 70,
+};
 
 function buildPortfolioAccountFromInput(input: NewAccountInput): PortfolioAccount {
   const id = `custom-${input.domain.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-${Date.now().toString(36)}`;
@@ -188,6 +213,8 @@ function buildPortfolioAccountFromInput(input: NewAccountInput): PortfolioAccoun
       },
       projectedPaybackMonths: 3,
     },
+    provenance: "manual_input",
+    sourceTimestamp: new Date().toISOString(),
   };
 }
 
@@ -222,26 +249,7 @@ export function CommandCenterApp() {
     ...DEFAULT_HEALTH_WEIGHTS,
   });
   const [simConfig, setSimConfig] = useState<NrrSimulationConfig>({
-    mode: "accounts",
-    savedAccountIds: [
-      "alpenwerk-gmbh",
-      "bergmann-industrial",
-      "klangwerk-audio",
-      "nordlicht-commerce",
-      "rheinpeak-agency",
-      "spree-logistics",
-      "geneva-lux-dtc",
-    ],
-    expandedAccountIds: [
-      "helvetiamed-ag",
-      "limmat-cloud",
-      "donau-fintech",
-      "elbtal-saas",
-      "zuerich-partner-labs",
-      "ruhr-mobility",
-    ],
-    macroSaveRatePct: 65,
-    macroExpansionRatePct: 70,
+    ...DEFAULT_SIM_CONFIG,
   });
   const [selectedAccountId, setSelectedAccountId] = useState<string>(
     PORTFOLIO_ACCOUNTS[0].id
@@ -249,11 +257,91 @@ export function CommandCenterApp() {
   const [completedActionIds, setCompletedActionIds] = useState<
     Record<string, boolean>
   >({});
+  const [hasPersistedEdits, setHasPersistedEdits] = useState(false);
+  const storageHydrated = useRef(false);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage((cur) => (cur === msg ? null : cur)), 3200);
   }, []);
+
+  // Hydrate persisted workspace customizations once on mount
+  useEffect(() => {
+    if (storageHydrated.current) return;
+    storageHydrated.current = true;
+    try {
+      const raw = window.localStorage.getItem(WORKSPACE_STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as {
+        portfolioAccounts?: PortfolioAccount[];
+        healthWeights?: HealthWeights;
+        simConfig?: NrrSimulationConfig;
+        completedActionIds?: Record<string, boolean>;
+      };
+      if (Array.isArray(saved.portfolioAccounts) && saved.portfolioAccounts.length > 0) {
+        setPortfolioAccounts(saved.portfolioAccounts);
+        setHasPersistedEdits(true);
+      }
+      if (saved.healthWeights) {
+        setHealthWeights(saved.healthWeights);
+      }
+      if (saved.simConfig) {
+        setSimConfig(saved.simConfig);
+      }
+      if (saved.completedActionIds) {
+        setCompletedActionIds(saved.completedActionIds);
+      }
+    } catch {
+      // Ignore malformed localStorage state
+    }
+  }, []);
+
+  // Persist workspace state whenever user modifies portfolio, weights, simulator, or action plan
+  useEffect(() => {
+    if (!storageHydrated.current) return;
+    try {
+      const isModified =
+        portfolioAccounts.length !== PORTFOLIO_ACCOUNTS.length ||
+        Object.keys(completedActionIds).length > 0 ||
+        JSON.stringify(healthWeights) !== JSON.stringify(DEFAULT_HEALTH_WEIGHTS) ||
+        JSON.stringify(simConfig) !== JSON.stringify(DEFAULT_SIM_CONFIG);
+      setHasPersistedEdits(isModified);
+      if (isModified) {
+        window.localStorage.setItem(
+          WORKSPACE_STORAGE_KEY,
+          JSON.stringify({
+            portfolioAccounts,
+            healthWeights,
+            simConfig,
+            completedActionIds,
+          })
+        );
+      } else {
+        window.localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage quota errors in private browsing
+    }
+  }, [portfolioAccounts, healthWeights, simConfig, completedActionIds]);
+
+  const handleResetWorkspace = useCallback(() => {
+    setPortfolioAccounts(PORTFOLIO_ACCOUNTS);
+    setHealthWeights({ ...DEFAULT_HEALTH_WEIGHTS });
+    setSimConfig({ ...DEFAULT_SIM_CONFIG });
+    setCompletedActionIds({});
+    setSelectedAccountId(PORTFOLIO_ACCOUNTS[0].id);
+    setHasPersistedEdits(false);
+    try {
+      window.localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+    showToast(
+      lang === "de"
+        ? "Demo-Workspace auf Ausgangszustand zurückgesetzt"
+        : "Demo workspace reset to default baseline"
+    );
+  }, [lang, showToast]);
 
   const evaluatedAccounts = useMemo(
     () =>
@@ -460,7 +548,9 @@ export function CommandCenterApp() {
         },
       });
 
-      // Attach real SPICED executive summary & outreach email from the live scan!
+      // Attach real SPICED executive summary, outreach email & explicit provenance from the scan!
+      account.provenance = resolveScanProvenance(scan);
+      account.sourceTimestamp = scan.scannedAt;
       account.rootCauseSummary = {
         en: brief.executiveSummary,
         de: brief.executiveSummary,
@@ -817,7 +907,25 @@ export function CommandCenterApp() {
           <div className="font-display text-sm font-medium text-[var(--ink-primary)]">
             Mike Buesch
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <button
+              id="footer-about-btn"
+              type="button"
+              onClick={() => setAboutOpen(true)}
+              className="transition hover:text-[var(--ink-primary)] hover:underline"
+            >
+              {lang === "de" ? "Methodik & Über Mike" : "Methodology & About"}
+            </button>
+            {hasPersistedEdits && (
+              <button
+                id="footer-reset-demo-btn"
+                type="button"
+                onClick={handleResetWorkspace}
+                className="transition hover:text-[var(--ink-primary)] hover:underline"
+              >
+                {lang === "de" ? "Demo zurücksetzen" : "Reset Demo"}
+              </button>
+            )}
             <a
               href="https://mikebuesch.com/"
               target="_blank"

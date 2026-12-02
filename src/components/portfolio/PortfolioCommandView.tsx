@@ -25,6 +25,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { ProvenanceBadge } from "@/components/shared/ProvenanceBadge";
 import { UI_COPY } from "@/data/i18n";
 import { formatEurCompact, formatPct } from "@/lib/format";
 import {
@@ -235,10 +236,24 @@ export function PortfolioCommandView({
       {/* Header */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <span className="inline-block rounded-md bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)]">
-            {copy.simulatedBadge} · {accounts.length}{" "}
-            {lang === "de" ? "Accounts" : "Accounts"}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <ProvenanceBadge
+              provenance="simulated_demo"
+              lang={lang}
+              customLabel={`${copy.simulatedBadge} · ${accounts.length} Accounts`}
+            />
+            {accounts.some((a) => a.provenance && a.provenance !== "simulated_demo") && (
+              <ProvenanceBadge
+                provenance="public_scan"
+                lang={lang}
+                customLabel={
+                  lang === "de"
+                    ? `${accounts.filter((a) => a.provenance && a.provenance !== "simulated_demo").length} Eigene/Gescannte`
+                    : `${accounts.filter((a) => a.provenance && a.provenance !== "simulated_demo").length} Scanned / Custom`
+                }
+              />
+            )}
+          </div>
           <h1 className="mt-2 text-2xl font-semibold text-[var(--ink-primary)] sm:text-[26px]">
             {copy.title}
           </h1>
@@ -868,8 +883,17 @@ export function PortfolioCommandView({
                   }`}
                 >
                   <td className="px-4 py-3">
-                    <div className="font-semibold text-[var(--ink-primary)]">
-                      {acc.name}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-semibold text-[var(--ink-primary)]">
+                        {acc.name}
+                      </span>
+                      {acc.provenance && acc.provenance !== "simulated_demo" && (
+                        <ProvenanceBadge
+                          provenance={acc.provenance}
+                          lang={lang}
+                          compact
+                        />
+                      )}
                     </div>
                     <div className="text-xs text-[var(--ink-muted)]">
                       {acc.city}, {acc.country} · {acc.segment}

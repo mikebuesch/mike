@@ -7,10 +7,12 @@ import {
   Calculator,
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   FileText,
   FolderPlus,
   Globe,
+  Info,
   Link2,
   Loader2,
   Mail,
@@ -21,10 +23,15 @@ import {
   Sparkles,
   Wrench,
 } from "lucide-react";
+import { ProvenanceBadge } from "@/components/shared/ProvenanceBadge";
 import { UI_COPY } from "@/data/i18n";
 import { SCAN_PRESETS } from "@/data/scan-presets";
-import { calculateAttributionImpact } from "@/lib/attribution-model";
+import {
+  calculateAttributionImpact,
+  type AttributionScenario,
+} from "@/lib/attribution-model";
 import { formatEurCompact, formatEurFull, formatPct } from "@/lib/format";
+import { resolveScanProvenance } from "@/lib/intelligence/signal-synthesizer";
 import { MANUAL_SELECTABLE_TOOLS } from "@/lib/scanner/signatures";
 import type {
   Lang,
@@ -137,6 +144,8 @@ export function PreCallAgentView({
   const [optOutRate, setOptOutRate] = useState(44);
   const [calcCmV2, setCalcCmV2] = useState(activeScan.hasConsentModeV2Hint);
   const [calcSgtm, setCalcSgtm] = useState(activeScan.hasServerSideHint);
+  const [calcScenario, setCalcScenario] = useState<AttributionScenario>("base");
+  const [showAssumptions, setShowAssumptions] = useState(false);
 
   useEffect(() => {
     setCalcCmV2(activeScan.hasConsentModeV2Hint);
@@ -157,8 +166,9 @@ export function PreCallAgentView({
         consentOptOutRatePct: optOutRate,
         hasConsentModeV2: calcCmV2,
         hasServerSideGtm: calcSgtm,
+        scenario: calcScenario,
       }),
-    [monthlySpend, blendedRoas, optOutRate, calcCmV2, calcSgtm]
+    [monthlySpend, blendedRoas, optOutRate, calcCmV2, calcSgtm, calcScenario]
   );
 
   const signalsByCategory = useMemo(() => {
@@ -545,13 +555,18 @@ export function PreCallAgentView({
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-primary)]">
-                    {activeScan.source === "live"
-                      ? copy.liveModeBadge
-                      : activeScan.source === "manual"
-                        ? copy.manualModeBadge
-                        : copy.presetModeBadge}
-                  </span>
+                  <ProvenanceBadge
+                    provenance={resolveScanProvenance(activeScan)}
+                    lang={lang}
+                    timestamp={activeScan.source === "preset" ? undefined : activeScan.scannedAt}
+                    customLabel={
+                      activeScan.source === "live"
+                        ? copy.liveModeBadge
+                        : activeScan.source === "manual"
+                          ? copy.manualModeBadge
+                          : copy.presetModeBadge
+                    }
+                  />
                   <span className="rounded bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]">
                     {activeScan.businessContext.inferredModel}
                   </span>
@@ -701,15 +716,52 @@ export function PreCallAgentView({
 
           {/* Integrated Conversion Signal-Loss & ROAS Impact Calculator */}
           <section className="cs-card p-5">
-            <div className="flex items-center gap-2">
-              <Calculator className="h-4 w-4 text-[var(--accent-primary)]" />
-              <h2 className="text-base font-semibold text-[var(--ink-primary)]">
-                {copy.roiCalcTitle}
-              </h2>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Calculator className="h-4 w-4 text-[var(--accent-primary)]" />
+                <h2 className="text-base font-semibold text-[var(--ink-primary)]">
+                  {copy.roiCalcTitle}
+                </h2>
+              </div>
+              <ProvenanceBadge
+                provenance="simulated_demo"
+                lang={lang}
+                compact
+                customLabel={
+                  lang === "de"
+                    ? "Modellschätzung · Kein Ist-Umsatz"
+                    : "Modeled Estimate · Not Actual Revenue"
+                }
+              />
             </div>
-            <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
+            <p className="mt-1 text-xs text-[var(--ink-secondary)]">
               {copy.roiCalcSubtitle}
             </p>
+
+            {/* Sensitivity Scenario Switcher: Conservative / Base / Upside */}
+            <div className="mt-3.5 flex items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1 text-xs">
+              {(
+                [
+                  ["conservative", lang === "de" ? "Konservativ" : "Conservative"],
+                  ["base", lang === "de" ? "Basis (DACH)" : "Base (DACH)"],
+                  ["upside", lang === "de" ? "Upside" : "Upside"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  id={`roi-scenario-${key}`}
+                  type="button"
+                  onClick={() => setCalcScenario(key)}
+                  className={`flex-1 rounded-md px-2 py-1 text-xs font-medium transition ${
+                    calcScenario === key
+                      ? "bg-[var(--accent-primary)] text-white"
+                      : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
 
             <div className="mt-4 space-y-3.5">
               <div>
@@ -853,6 +905,58 @@ export function PreCallAgentView({
                     {lang === "de" ? "Umsatz-Basis:" : "Attributed rev:"}{" "}
                     {formatEurCompact(roiModel.monthlyAttributedRevenueEur, lang)}/mo
                   </div>
+                </div>
+              )}
+            </div>
+
+            {/* Expandable Methodology & Financial Assumptions Drawer */}
+            <div className="mt-4 border-t border-[var(--border-hairline)] pt-3">
+              <button
+                id="toggle-roi-assumptions-btn"
+                type="button"
+                onClick={() => setShowAssumptions((prev) => !prev)}
+                className="flex w-full items-center justify-between text-xs font-medium text-[var(--ink-secondary)] transition hover:text-[var(--ink-primary)]"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Info className="h-3.5 w-3.5" />
+                  {lang === "de"
+                    ? "Methodik & Berechnungsannahmen anzeigen"
+                    : "Show Methodology & Financial Assumptions"}
+                </span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform ${
+                    showAssumptions ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {showAssumptions && (
+                <div className="mt-3 space-y-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
+                  <p className="font-medium text-[var(--ink-primary)]">
+                    {lang === "de"
+                      ? "Transparenz-Hinweis: Alle Euro-Werte sind modellierte Benchmark-Szenarien (kein tatsächlicher Kundenumsatz)."
+                      : "Transparency note: All Euro outputs are benchmark scenario estimates, not verified client revenue."}
+                  </p>
+                  <ul className="font-numeric space-y-1">
+                    <li>
+                      •{" "}
+                      {lang === "de"
+                        ? `Browser-/ITP-Verlust: ${roiModel.assumptions.clientSideBrowserLossPct}% Client-Side vs. ${roiModel.assumptions.serverSideBrowserLossPct}% mit First-Party sGTM.`
+                        : `Browser/ITP signal loss: ${roiModel.assumptions.clientSideBrowserLossPct}% client-side vs. ${roiModel.assumptions.serverSideBrowserLossPct}% with first-party sGTM.`}
+                    </li>
+                    <li>
+                      •{" "}
+                      {lang === "de"
+                        ? `Consent Mode v2 Modeling-Rückgewinnung: ${roiModel.assumptions.consentModeRecoveryFactorPct}% der Opt-out-Lücke.`
+                        : `Consent Mode v2 modeled recovery: ${roiModel.assumptions.consentModeRecoveryFactorPct}% of opt-out blindness.`}
+                    </li>
+                    <li>
+                      •{" "}
+                      {lang === "de"
+                        ? `Smart-Bidding-Drag: Unobserved Share × ${roiModel.assumptions.biddingDragSlope} (Cap ${roiModel.assumptions.biddingDragCapPct}%), inkrementeller Attributions-Hebel ${roiModel.assumptions.incrementalLiftFactorPct}%.`
+                        : `Smart Bidding drag: unobserved share × ${roiModel.assumptions.biddingDragSlope} (capped at ${roiModel.assumptions.biddingDragCapPct}%), incremental attribution lift ${roiModel.assumptions.incrementalLiftFactorPct}%.`}
+                    </li>
+                  </ul>
                 </div>
               )}
             </div>

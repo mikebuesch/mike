@@ -40,6 +40,13 @@ const BriefRequestSchema = z.object({
       language: z.string(),
       dachMarkets: z.array(z.string()),
       schemaTypes: z.array(z.string()),
+      productSchema: z
+        .object({
+          detected: z.boolean(),
+          observedFields: z.array(z.string()),
+          missingMerchantFields: z.array(z.string()),
+        })
+        .optional(),
       inferredModel: z.enum([
         "E-Commerce",
         "B2B SaaS",

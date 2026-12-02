@@ -82,6 +82,21 @@ export interface EbrMetrics {
   projectedPaybackMonths: number;
 }
 
+export type DataProvenance =
+  | "live_connected"
+  | "public_scan"
+  | "manual_input"
+  | "simulated_demo";
+
+export type LifecycleStage =
+  | "onboarding"
+  | "adoption"
+  | "value_realization"
+  | "renewal"
+  | "expansion";
+
+export type CoverageTier = "high_touch" | "mid_touch" | "digital_cs";
+
 export interface PortfolioAccount {
   id: string;
   name: string;
@@ -109,6 +124,12 @@ export interface PortfolioAccount {
     concise: { subject: BilingualText; body: BilingualText };
   };
   ebr: EbrMetrics;
+  /** Explicit data origin for transparency across simulated, scanned, manual, and live sources */
+  provenance?: DataProvenance;
+  sourceTimestamp?: string;
+  lifecycleStage?: LifecycleStage;
+  coverageTier?: CoverageTier;
+  onboardingProgressPct?: number;
 }
 
 export interface EvaluatedAccount extends PortfolioAccount {
@@ -267,4 +288,22 @@ export interface ScanPreset {
   };
   defaultSpendMonthly: number;
   defaultRoas: number;
+}
+
+/**
+ * Shared structured intelligence contract consumed by all specialized agents
+ * (Company Intelligence, Customer Health, Business Analyst, CS Strategist, Outreach)
+ * so agents share verified context rather than operating as isolated chatbots.
+ */
+export interface CustomerIntelligenceGraph {
+  schemaVersion: "1.0";
+  updatedAt: string;
+  activeDomain: string;
+  scanProvenance: DataProvenance;
+  portfolioProvenance: DataProvenance;
+  activeScan: ScanResult;
+  activeBrief: SpicedBrief;
+  accountCount: number;
+  healthWeights: HealthWeights;
+  simConfig: NrrSimulationConfig;
 }
