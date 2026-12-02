@@ -82,6 +82,9 @@ export interface UiCopy {
       preset: string;
     };
     cachedTag: string;
+    honestyNote: string;
+    confirmedFindingsHeading: string;
+    hypothesesHeading: string;
   };
   portfolio: {
     title: string;
@@ -270,6 +273,10 @@ export const UI_COPY: Record<Lang, UiCopy> = {
         preset: "Curated DACH Preset",
       },
       cachedTag: "24h Cache Hit",
+      honestyNote:
+        "Static pre-consent inspection — tags firing dynamically inside GTM or after CMP acceptance are marked Consent-Gated for live call verification.",
+      confirmedFindingsHeading: "Confirmed Technical Findings",
+      hypothesesHeading: "Hypotheses to Validate on the Call",
     },
     portfolio: {
       title: "DACH Mid-Market Portfolio & NRR Command Center",
@@ -463,6 +470,10 @@ export const UI_COPY: Record<Lang, UiCopy> = {
         preset: "Kuratiertes DACH-Preset",
       },
       cachedTag: "24h-Cache",
+      honestyNote:
+        "Statische Pre-Consent-Prüfung – Tags, die dynamisch im GTM oder erst nach CMP-Einwilligung feuern, werden zur Verifizierung im Live-Call als Consent-Gated markiert.",
+      confirmedFindingsHeading: "Bestätigte technische Befunde",
+      hypothesesHeading: "Hypothesen für den Live-Call",
     },
     portfolio: {
       title: "DACH Mid-Market Portfolio & NRR Command Center",

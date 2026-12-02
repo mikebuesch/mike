@@ -215,6 +215,12 @@ export function PreCallAgentView({
       `## Executive Summary`,
       activeBrief.executiveSummary,
       ``,
+      `## ${copy.confirmedFindingsHeading}`,
+      ...activeBrief.confirmedFindings.map((f) => `- ${f}`),
+      ``,
+      `## ${copy.hypothesesHeading}`,
+      ...activeBrief.hypothesesToValidate.map((h) => `- ${h}`),
+      ``,
       `## SPICED Diagnosis`,
       `- **Situation:** ${activeBrief.spiced.situation}`,
       `- **Pain & Technical Signals:**`,
@@ -686,6 +692,10 @@ export function PreCallAgentView({
                   );
                 })}
               </div>
+
+              <p className="mt-4 border-t border-[var(--border-hairline)] pt-3 text-[11px] leading-relaxed text-[var(--ink-muted)]">
+                {copy.honestyNote}
+              </p>
             </div>
           </section>
 
@@ -935,6 +945,37 @@ export function PreCallAgentView({
 
             {briefTab === "spiced" && (
               <div className="space-y-4">
+                {/* Explicit Evidence Separation: Confirmed Technical Findings vs. Call Hypotheses */}
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--status-healthy-ink)]">
+                      {copy.confirmedFindingsHeading}
+                    </div>
+                    <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-[var(--ink-primary)]">
+                      {activeBrief.confirmedFindings.map((item, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--status-healthy-ink)]" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="rounded-lg border border-[var(--border-hairline)] bg-white p-4">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--link-primary)]">
+                      {copy.hypothesesHeading}
+                    </div>
+                    <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-[var(--ink-primary)]">
+                      {activeBrief.hypothesesToValidate.map((item, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--link-primary)]" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
                 <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
                     S — Situation

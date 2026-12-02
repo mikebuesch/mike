@@ -162,6 +162,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
     category: "paid_media",
     patterns: [/connect\.facebook\.net\/.*\/fbevents\.js/i, /fbq\s*\(\s*['"]init['"]/i],
     cspPatterns: [/connect\.facebook\.net/i],
+    extractId: /fbq\s*\(\s*['"]init['"]\s*,\s*['"](\d{8,20})['"]/i,
     isPaidMedia: true,
   },
   {
@@ -170,6 +171,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
     category: "paid_media",
     patterns: [/snap\.licdn\.com\/li\.lms-analytics\/insight\.min\.js/i, /_linkedin_partner_id/i],
     cspPatterns: [/snap\.licdn\.com/i, /px\.ads\.linkedin\.com/i],
+    extractId: /_linkedin_partner_id\s*=\s*['"]?(\d{5,12})['"]?/i,
     isPaidMedia: true,
   },
   {

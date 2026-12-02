@@ -231,4 +231,63 @@ describe("SSRF Guard & Live HTML MarTech Analyzer", () => {
     expect(result.signals.some((s) => s.id === "hubspot_cmp")).toBe(false);
     expect(result.diagnostics.some((d) => d.id === "consent-mode-v1-only")).toBe(true);
   });
+
+  it("extracts multiple container/tag IDs, link rel=preconnect sGTM endpoints, JSON-LD Product schema, and strict Confirmed vs Hypotheses brief separation", () => {
+    const html = `
+      <!doctype html>
+      <html lang="de-DE">
+        <head>
+          <title>Bergsport Jacke Pro | AlpenShop</title>
+          <link rel="preconnect" href="https://sgtm.alpenshop.de" />
+          <script src="https://www.googletagmanager.com/gtm.js?id=GTM-AAA1111"></script>
+          <script src="https://www.googletagmanager.com/gtm.js?id=GTM-BBB2222"></script>
+          <script src="https://www.googletagmanager.com/gtag/js?id=G-99887766AA"></script>
+          <script>gtag('config', 'AW-1122334455');</script>
+          <script src="https://consent.cookiebot.com/uc.js" data-cbid="11111111-2222-3333-4444-555555555555"></script>
+          <script type="application/ld+json">
+            {
+              "@context": "https://schema.org",
+              "@type": "Product",
+              "name": "Bergsport Jacke Pro",
+              "sku": "BJ-PRO-42",
+              "offers": {
+                "@type": "Offer",
+                "price": "249.00",
+                "priceCurrency": "EUR"
+              }
+            }
+          </script>
+        </head>
+        <body><h1>Bergsport Jacke Pro</h1></body>
+      </html>
+    `;
+    const result = analyzePublicHtml({
+      domain: "alpenshop.de",
+      finalUrl: "https://alpenshop.de/produkt/jacke",
+      httpStatus: 200,
+      durationMs: 95,
+      headers: {},
+      html,
+    });
+
+    expect(result.signals.find((s) => s.id === "gtm")?.evidence).toContain("GTM-AAA1111");
+    expect(result.signals.find((s) => s.id === "gtm")?.evidence).toContain("GTM-BBB2222");
+    expect(result.signals.find((s) => s.id === "ga4")?.evidence).toContain("G-99887766AA");
+    expect(result.signals.find((s) => s.id === "google_ads")?.evidence).toContain("AW-1122334455");
+    expect(result.hasServerSideHint).toBe(true);
+    expect(result.signals.find((s) => s.id === "sgtm")?.evidence).toContain("Link preconnect");
+    expect(result.businessContext.productSchema?.detected).toBe(true);
+    expect(result.businessContext.productSchema?.observedFields).toContain("price");
+    expect(result.businessContext.productSchema?.missingMerchantFields).toContain("availability");
+    expect(result.businessContext.productSchema?.missingMerchantFields).toContain("gtin/mpn");
+    expect(result.signals.some((s) => s.id === "jsonld_product_schema")).toBe(true);
+    expect(result.diagnostics.some((d) => d.id === "merchant-schema-gaps")).toBe(true);
+
+    const briefEn = generateDeterministicSpicedBrief(result, "en");
+    const briefDe = generateDeterministicSpicedBrief(result, "de");
+    expect(SpicedBriefPayloadSchema.safeParse(briefEn).success).toBe(true);
+    expect(SpicedBriefPayloadSchema.safeParse(briefDe).success).toBe(true);
+    expect(briefEn.confirmedFindings.some((f) => f.includes("GTM-AAA1111"))).toBe(true);
+    expect(briefEn.hypothesesToValidate.some((h) => h.includes("sgtm.alpenshop.de"))).toBe(true);
+  });
 });

@@ -18,6 +18,8 @@ export const MspPhaseSchema = z.object({
 
 export const SpicedBriefPayloadSchema = z.object({
   executiveSummary: z.string().min(20).max(520),
+  confirmedFindings: z.array(z.string().min(10).max(280)).min(1).max(6),
+  hypothesesToValidate: z.array(z.string().min(10).max(280)).min(2).max(5),
   spiced: z.object({
     situation: z.string().min(20).max(520),
     painAndRiskSignals: z.array(z.string().min(12).max(280)).min(2).max(5),

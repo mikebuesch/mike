@@ -177,6 +177,12 @@ export interface DiagnosticFlag {
   csHook: BilingualText;
 }
 
+export interface ProductSchemaSummary {
+  detected: boolean;
+  observedFields: string[];
+  missingMerchantFields: string[];
+}
+
 export interface ScanBusinessContext {
   title: string;
   description: string;
@@ -184,6 +190,7 @@ export interface ScanBusinessContext {
   language: string;
   dachMarkets: string[];
   schemaTypes: string[];
+  productSchema?: ProductSchemaSummary;
   inferredModel: "E-Commerce" | "B2B SaaS" | "Agency / Services" | "Enterprise / Corporate";
 }
 
@@ -230,6 +237,8 @@ export interface SpicedBrief {
   engine: "gemini-2.5-flash" | "deterministic" | "preset";
   cached: boolean;
   executiveSummary: string;
+  confirmedFindings: string[];
+  hypothesesToValidate: string[];
   spiced: {
     situation: string;
     painAndRiskSignals: string[];

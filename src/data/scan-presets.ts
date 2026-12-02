@@ -1,6 +1,11 @@
-import type { ScanPreset } from "@/types/cs";
+import type { Lang, ScanPreset, ScanResult, SpicedBrief } from "@/types/cs";
 
-export const SCAN_PRESETS: ScanPreset[] = [
+type RawSpicedBrief = Omit<SpicedBrief, "confirmedFindings" | "hypothesesToValidate">;
+type RawScanPreset = Omit<ScanPreset, "briefs"> & {
+  briefs: { en: RawSpicedBrief; de: RawSpicedBrief };
+};
+
+const RAW_SCAN_PRESETS: RawScanPreset[] = [
   {
     id: "alpentrail-ecom",
     label: "AlpenTrail.de",
@@ -2226,3 +2231,108 @@ export const SCAN_PRESETS: ScanPreset[] = [
     },
   },
 ];
+
+function buildPresetEvidenceSplit(
+  scan: ScanResult,
+  lang: Lang
+): { confirmedFindings: string[]; hypothesesToValidate: string[] } {
+  const confirmed = scan.signals.filter((s) => s.confidence === "confirmed");
+  const gated = scan.signals.filter((s) => s.confidence === "consent_gated");
+
+  if (lang === "de") {
+    const confirmedFindings = confirmed
+      .slice(0, 5)
+      .map((s) => `${s.name} direkt im statischen Pre-Consent-HTML/Header beobachtet (${s.evidence}).`);
+    const hypothesesToValidate: string[] = [];
+    if (gated.length > 0) {
+      hypothesesToValidate.push(
+        `Consent-Gated-Signale im Live-Call prüfen: ${gated
+          .slice(0, 3)
+          .map((s) => `${s.name} (${s.evidence})`)
+          .join("; ")}.`
+      );
+    }
+    if (!scan.hasConsentModeV2Hint) {
+      hypothesesToValidate.push(
+        "In der GTM-Vorschau klären, ob Consent Mode v2 (ad_user_data / ad_personalization) dynamisch im Basic- oder Advanced-Modus gesetzt wird."
+      );
+    }
+    if (!scan.hasServerSideHint) {
+      hypothesesToValidate.push(
+        "Prüfen, ob ein First-Party-sGTM-Endpunkt zur Reduktion von Safari-ITP- und Ad-Blocker-Verlusten geplant ist."
+      );
+    }
+    if (scan.businessContext.inferredModel === "E-Commerce") {
+      hypothesesToValidate.push(
+        "JSON-LD Product-Schema (Preis, Verfügbarkeit, GTIN) auf Produktdetailseiten mit dem Google Merchant Center Feed abgleichen."
+      );
+    }
+    if (hypothesesToValidate.length < 2) {
+      hypothesesToValidate.push(
+        "Abweichung zwischen Plattform-ROAS und realem ERP-/CRM-Deckungsbeitrag für das kommende Quartals-Budget validieren."
+      );
+    }
+    return {
+      confirmedFindings:
+        confirmedFindings.length > 0
+          ? confirmedFindings
+          : [`Statischer Pre-Consent-Scan auf ${scan.domain} lieferte HTTP ${scan.httpStatus}.`],
+      hypothesesToValidate: hypothesesToValidate.slice(0, 4),
+    };
+  }
+
+  const confirmedFindings = confirmed
+    .slice(0, 5)
+    .map((s) => `${s.name} confirmed directly in static pre-consent HTML/headers (${s.evidence}).`);
+  const hypothesesToValidate: string[] = [];
+  if (gated.length > 0) {
+    hypothesesToValidate.push(
+      `Verify Consent-Gated signals on the live call: ${gated
+        .slice(0, 3)
+        .map((s) => `${s.name} (${s.evidence})`)
+        .join("; ")}.`
+    );
+  }
+  if (!scan.hasConsentModeV2Hint) {
+    hypothesesToValidate.push(
+      "Verify in GTM Preview whether Google Consent Mode v2 (ad_user_data / ad_personalization) initializes dynamically in Basic or Advanced mode."
+    );
+  }
+  if (!scan.hasServerSideHint) {
+    hypothesesToValidate.push(
+      "Validate whether a first-party server-side GTM endpoint (sGTM) is scoped to offset Safari ITP and ad-blocker signal loss."
+    );
+  }
+  if (scan.businessContext.inferredModel === "E-Commerce") {
+    hypothesesToValidate.push(
+      "Verify JSON-LD Product schema (price, availability, GTIN/MPN) on product detail pages against Google Merchant Center feed attributes."
+    );
+  }
+  if (hypothesesToValidate.length < 2) {
+    hypothesesToValidate.push(
+      "Validate variance between platform-reported ROAS and finance-trusted ERP/CRM contribution margin ahead of quarterly budget planning."
+    );
+  }
+
+  return {
+    confirmedFindings:
+      confirmedFindings.length > 0
+        ? confirmedFindings
+        : [`Static pre-consent inspection of ${scan.domain} returned HTTP ${scan.httpStatus}.`],
+    hypothesesToValidate: hypothesesToValidate.slice(0, 4),
+  };
+}
+
+export const SCAN_PRESETS: ScanPreset[] = RAW_SCAN_PRESETS.map((preset) => ({
+  ...preset,
+  briefs: {
+    en: {
+      ...preset.briefs.en,
+      ...buildPresetEvidenceSplit(preset.scan, "en"),
+    },
+    de: {
+      ...preset.briefs.de,
+      ...buildPresetEvidenceSplit(preset.scan, "de"),
+    },
+  },
+}));

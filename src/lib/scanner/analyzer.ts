@@ -118,10 +118,19 @@ function extractEvidence(
   extractId?: RegExp
 ): string | null {
   if (extractId) {
-    const idMatch = techSurface.match(extractId);
-    if (idMatch) {
-      const observed = idMatch[1] || idMatch[0];
-      return `ID observed: ${observed}`;
+    const flags = extractId.flags.includes("g") ? extractId.flags : `${extractId.flags}g`;
+    const globalRegex = new RegExp(extractId.source, flags);
+    const ids = new Set<string>();
+    for (const m of techSurface.matchAll(globalRegex)) {
+      const val = (m[1] || m[0] || "").trim();
+      if (val) ids.add(val);
+      if (ids.size >= 3) break;
+    }
+    if (ids.size > 0) {
+      const list = Array.from(ids);
+      return list.length === 1
+        ? `ID observed: ${list[0]}`
+        : `IDs observed: ${list.join(", ")}`;
     }
   }
 
@@ -145,21 +154,131 @@ function extractEvidence(
   return null;
 }
 
-function extractCspEvidence(
-  headers: Record<string, string>,
-  cspPatterns?: RegExp[]
-): string | null {
-  if (!cspPatterns || cspPatterns.length === 0) return null;
-  const csp = headers["content-security-policy"] || "";
-  if (!csp) return null;
+function extractPreconnectHosts(html: string): string[] {
+  if (!html) return [];
+  const $ = cheerio.load(html);
+  const hosts = new Set<string>();
+  $('link[rel="preconnect"], link[rel="dns-prefetch"]').each((_, el) => {
+    const href = ($(el).attr("href") || "").trim();
+    if (!href) return;
+    const normalized = href.startsWith("//") ? `https:${href}` : href;
+    hosts.add(normalized);
+  });
+  return Array.from(hosts);
+}
 
-  for (const regex of cspPatterns) {
-    const match = csp.match(regex);
-    if (match) {
-      return `HTTP CSP allowlist: ${match[0].trim()}`;
+function extractCspOrPreconnectEvidence(
+  headers: Record<string, string>,
+  preconnectHosts: string[],
+  sigId: string,
+  domain: string,
+  cspPatterns?: RegExp[]
+): { evidence: string; source: "csp" | "preconnect" } | null {
+  const csp = headers["content-security-policy"] || "";
+  const preconnectJoined = preconnectHosts.join(" ");
+
+  // Also inspect same-root-domain first-party tracking subdomains (e.g. metrics.shop.de, tags.shop.de)
+  const rootParts = domain.replace(/^www\./i, "").split(".");
+  const rootDomain =
+    rootParts.length >= 2 ? rootParts.slice(-2).join(".") : domain;
+  const escapedRoot = rootDomain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const sgtmFirstPartyRegex = new RegExp(
+    `https?:\\/\\/(?:sgtm|sst|metrics|track|tracking|tags|gtm|data|analytics)\\.${escapedRoot}`,
+    "i"
+  );
+
+  const patternsToTest =
+    sigId === "sgtm"
+      ? [...(cspPatterns || []), sgtmFirstPartyRegex]
+      : cspPatterns || [];
+
+  if (patternsToTest.length === 0) return null;
+
+  if (csp) {
+    for (const regex of patternsToTest) {
+      const match = csp.match(regex);
+      if (match) {
+        return {
+          evidence: `HTTP CSP allowlist: ${match[0].trim()}`,
+          source: "csp",
+        };
+      }
     }
   }
+
+  if (preconnectJoined) {
+    for (const regex of patternsToTest) {
+      const match = preconnectJoined.match(regex);
+      if (match) {
+        return {
+          evidence: `Link preconnect / dns-prefetch: ${match[0].trim()}`,
+          source: "preconnect",
+        };
+      }
+    }
+  }
+
   return null;
+}
+
+function inspectJsonLdProductNodes(nodes: Record<string, unknown>[]): {
+  detected: boolean;
+  observedFields: string[];
+  missingMerchantFields: string[];
+} | undefined {
+  const productNodes = nodes.filter((node) => {
+    const rawType = node?.["@type"];
+    const types = Array.isArray(rawType) ? rawType : [rawType];
+    return types.some(
+      (t) =>
+        typeof t === "string" &&
+        ["product", "productgroup"].includes(t.toLowerCase())
+    );
+  });
+
+  if (productNodes.length === 0) return undefined;
+
+  const observed = new Set<string>();
+  for (const prod of productNodes) {
+    if (prod.name) observed.add("name");
+    if (prod.sku) observed.add("sku");
+    if (prod.brand) observed.add("brand");
+    if (prod.image) observed.add("image");
+    if (prod.aggregateRating) observed.add("aggregateRating");
+    if (
+      prod.gtin ||
+      prod.gtin8 ||
+      prod.gtin12 ||
+      prod.gtin13 ||
+      prod.gtin14 ||
+      prod.mpn
+    ) {
+      observed.add("gtin/mpn");
+    }
+
+    const rawOffers = prod.offers;
+    const offerList = Array.isArray(rawOffers)
+      ? rawOffers
+      : rawOffers && typeof rawOffers === "object"
+        ? [rawOffers]
+        : [];
+    for (const offer of offerList as Record<string, unknown>[]) {
+      if (offer.price !== undefined || offer.lowPrice !== undefined) {
+        observed.add("price");
+      }
+      if (offer.priceCurrency) observed.add("priceCurrency");
+      if (offer.availability) observed.add("availability");
+    }
+  }
+
+  const requiredMerchant = ["price", "priceCurrency", "availability", "gtin/mpn"];
+  const missingMerchantFields = requiredMerchant.filter((f) => !observed.has(f));
+
+  return {
+    detected: true,
+    observedFields: Array.from(observed),
+    missingMerchantFields,
+  };
 }
 
 function extractBusinessContext(
@@ -199,6 +318,7 @@ function extractBusinessContext(
   if (language.toLowerCase().startsWith("de") && dachSet.size === 0) dachSet.add("DACH");
 
   const schemaTypes: string[] = [];
+  const allJsonLdNodes: Record<string, unknown>[] = [];
   $('script[type="application/ld+json"]').each((_, el) => {
     try {
       const raw = $(el).html();
@@ -210,15 +330,23 @@ function extractBusinessContext(
           ? parsed["@graph"]
           : [parsed];
       for (const node of list) {
-        const t = node?.["@type"];
-        if (typeof t === "string" && !schemaTypes.includes(t)) {
-          schemaTypes.push(t);
+        if (node && typeof node === "object") {
+          allJsonLdNodes.push(node as Record<string, unknown>);
+          const rawType = (node as Record<string, unknown>)["@type"];
+          const types = Array.isArray(rawType) ? rawType : [rawType];
+          for (const t of types) {
+            if (typeof t === "string" && !schemaTypes.includes(t)) {
+              schemaTypes.push(t);
+            }
+          }
         }
       }
     } catch {
       // Ignore malformed JSON-LD on third-party sites
     }
   });
+
+  const productSchema = inspectJsonLdProductNodes(allJsonLdNodes);
 
   // Classify strictly from clean editorial/semantic metadata (not raw <head> JS/URLs)
   const metaText = `${title} ${description} ${h1}`.toLowerCase();
@@ -233,6 +361,7 @@ function extractBusinessContext(
     );
   const isEcomSignal =
     hasShopPlatform ||
+    Boolean(productSchema?.detected) ||
     schemaTypes.includes("Product") ||
     schemaTypes.includes("Store") ||
     /(online-?shop|outdoor shop|warenkorb|versandkostenfrei|bekleidung|kaufen|storefront|checkout|shop now)/i.test(
@@ -261,6 +390,7 @@ function extractBusinessContext(
     language,
     dachMarkets: Array.from(dachSet),
     schemaTypes: schemaTypes.slice(0, 6),
+    productSchema,
     inferredModel,
   };
 }
@@ -410,6 +540,62 @@ function buildDiagnosticsAndScore(params: {
     });
   }
 
+  const prodSchema = params.context.productSchema;
+  if (prodSchema?.detected) {
+    if (prodSchema.missingMerchantFields.length > 0) {
+      diagnostics.push({
+        id: "merchant-schema-gaps",
+        severity: "warning",
+        title: {
+          en: "JSON-LD Product Schema Present — Merchant Center Field Gaps Observed",
+          de: "JSON-LD Product-Schema aktiv – Lücken für Merchant Center erkannt",
+        },
+        detail: {
+          en: `Observed Product schema (${prodSchema.observedFields.join(", ")}) without ${prodSchema.missingMerchantFields.join(", ")}. Missing price/availability or GTIN/MPN structured data weakens automated Merchant Center item updates and Shopping/PMax eligibility.`,
+          de: `Product-Schema erkannt (${prodSchema.observedFields.join(", ")}), jedoch ohne ${prodSchema.missingMerchantFields.join(", ")}. Fehlende Preis-, Verfügbarkeits- oder GTIN/MPN-Daten schwächen automatische Merchant-Center-Updates und Shopping-/PMax-Ausspielung.`,
+        },
+        csHook: {
+          en: "High-credibility Google Ads / Merchant Center hook: align on-page JSON-LD Product markup with Merchant Center feed attributes to prevent price/availability mismatches and account disapprovals.",
+          de: "Starker Google-Ads-/Merchant-Center-Hebel: On-Page-JSON-LD-Markup mit dem Merchant-Center-Feed synchronisieren, um Preis-/Verfügbarkeits-Abweichungen und Ablehnungen vorzubeugen.",
+        },
+      });
+    } else {
+      diagnostics.push({
+        id: "merchant-schema-healthy",
+        severity: "positive",
+        title: {
+          en: "Merchant-Center-Ready JSON-LD Product Schema Confirmed",
+          de: "Merchant-Center-fähiges JSON-LD Product-Schema bestätigt",
+        },
+        detail: {
+          en: `Structured Product markup includes ${prodSchema.observedFields.join(", ")}, supporting clean Google Merchant Center automatic item updates and Shopping feed parity.`,
+          de: `Strukturierte Produktdaten enthalten ${prodSchema.observedFields.join(", ")} – starke Basis für automatische Merchant-Center-Updates und saubere Shopping-Feed-Parität.`,
+        },
+        csHook: {
+          en: "Focus Shopping / PMax conversations on margin-tier custom labels and stockout bid protection rather than basic schema fixes.",
+          de: "Shopping-/PMax-Gespräche direkt auf Margen-Custom-Labels und Bestands-Steuerung statt Basis-Schema-Korrekturen lenken.",
+        },
+      });
+    }
+  } else if (params.context.inferredModel === "E-Commerce") {
+    diagnostics.push({
+      id: "merchant-schema-pdp-check",
+      severity: "opportunity",
+      title: {
+        en: "No JSON-LD Product Schema on Scanned URL — Verify Product Pages",
+        de: "Kein JSON-LD Product-Schema auf dieser URL – Produktseiten prüfen",
+      },
+      detail: {
+        en: "E-Commerce storefront detected without JSON-LD Product markup on the scanned URL (normal on homepages, but critical to verify on PDPs for Google Merchant Center price/availability crawls).",
+        de: "E-Commerce-Storefront ohne Product-JSON-LD auf der gescannten URL erkannt (auf Startseiten normal, auf Produktdetailseiten jedoch entscheidend für Merchant-Center-Crawls).",
+      },
+      csHook: {
+        en: "Run a product detail URL through the scanner or inspect PDP structured data on the call to confirm Merchant Center feed parity.",
+        de: "Im Gespräch gezielt eine Produktdetailseite prüfen, um saubere Preis-/Verfügbarkeits-Parität mit dem Google Merchant Center sicherzustellen.",
+      },
+    });
+  }
+
   if (diagnostics.length === 0) {
     diagnostics.push({
       id: "minimal-signals",
@@ -445,6 +631,7 @@ export function analyzePublicHtml(params: {
 }): ScanResult {
   const { domain, finalUrl, httpStatus, durationMs, headers, html, wafBlocked, wafReason } = params;
   const techSurface = extractTechnicalSurface(html);
+  const preconnectHosts = extractPreconnectHosts(html);
   const cmInspection = inspectConsentModeParams(techSurface);
   const confirmed: DetectedTechSignal[] = [];
   const cspGated: DetectedTechSignal[] = [];
@@ -493,21 +680,50 @@ export function analyzePublicHtml(params: {
     }
 
     // Secondary pass: inspect real HTTP Content-Security-Policy header allowlists
-    // to surface consent-gated or GTM-loaded vendors transparently.
-    const cspEvidence = extractCspEvidence(headers, sig.cspPatterns);
-    if (cspEvidence) {
+    // and <link rel="preconnect" / "dns-prefetch"> hosts to surface consent-gated
+    // or hidden sGTM/MarTech endpoints transparently.
+    const secondary = extractCspOrPreconnectEvidence(
+      headers,
+      preconnectHosts,
+      sig.id,
+      domain,
+      sig.cspPatterns
+    );
+    if (secondary) {
       cspGated.push({
         id: sig.id,
         name: sig.name,
         category: sig.category,
         confidence: "consent_gated",
-        evidence: cspEvidence,
-        note: {
-          en: "Whitelisted in HTTP Content-Security-Policy header — typically loaded via GTM or post-consent.",
-          de: "Im HTTP Content-Security-Policy-Header freigegeben – wird typischerweise über GTM oder nach Consent geladen.",
-        },
+        evidence: secondary.evidence,
+        note:
+          secondary.source === "csp"
+            ? {
+                en: "Whitelisted in HTTP Content-Security-Policy header — typically loaded via GTM or post-consent.",
+                de: "Im HTTP Content-Security-Policy-Header freigegeben – wird typischerweise über GTM oder nach Consent geladen.",
+              }
+            : {
+                en: "Observed in <link rel=\"preconnect\" / \"dns-prefetch\"> — indicates endpoint prepared for GTM or post-consent execution.",
+                de: "In <link rel=\"preconnect\" / \"dns-prefetch\"> erkannt – weist auf vorbereiteten GTM- oder Post-Consent-Endpunkt hin.",
+              },
       });
     }
+  }
+
+  const businessContext = extractBusinessContext(html, domain, confirmed);
+  if (businessContext.productSchema?.detected) {
+    const ps = businessContext.productSchema;
+    const missingSuffix =
+      ps.missingMerchantFields.length > 0
+        ? ` · missing: ${ps.missingMerchantFields.join(", ")}`
+        : " · Merchant Center fields complete";
+    confirmed.push({
+      id: "jsonld_product_schema",
+      name: "JSON-LD Product Schema (Merchant Center)",
+      category: "cms_commerce",
+      confidence: "confirmed",
+      evidence: `Fields: ${ps.observedFields.join(", ")}${missingSuffix}`,
+    });
   }
 
   const hasConfirmedCmp = confirmed.some((s) =>
@@ -599,7 +815,6 @@ export function analyzePublicHtml(params: {
     });
   }
 
-  const businessContext = extractBusinessContext(html, domain, confirmed);
   const { maturityScore, diagnostics } = buildDiagnosticsAndScore({
     signals,
     hasCmp,
