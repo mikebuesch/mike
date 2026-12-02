@@ -37,6 +37,7 @@ import {
 import { calculateNrrWaterfall } from "@/lib/nrr-engine";
 import type {
   AccountSegment,
+  BilingualText,
   CountryCode,
   EvaluatedAccount,
   HealthBand,
@@ -45,6 +46,12 @@ import type {
   Lang,
   NrrSimulationConfig,
 } from "@/types/cs";
+
+export interface SimulatedPortfolioMeta {
+  sourceDomain: string;
+  companyDisplayName: string;
+  archetypeLabel: BilingualText;
+}
 
 export interface NewAccountInput {
   name: string;
@@ -68,6 +75,8 @@ interface PortfolioCommandViewProps {
   onAddAccount: (input: NewAccountInput) => void;
   onOpenPlaybook: (accountId: string) => void;
   onOpenEbr: (accountId: string) => void;
+  simulatedPortfolioMeta?: SimulatedPortfolioMeta | null;
+  onSwitchToBenchmarkPortfolio?: () => void;
   lang: Lang;
 }
 
@@ -86,6 +95,8 @@ export function PortfolioCommandView({
   onAddAccount,
   onOpenPlaybook,
   onOpenEbr,
+  simulatedPortfolioMeta,
+  onSwitchToBenchmarkPortfolio,
   lang,
 }: PortfolioCommandViewProps) {
   const copy = UI_COPY[lang].portfolio;
@@ -240,7 +251,13 @@ export function PortfolioCommandView({
             <ProvenanceBadge
               provenance="simulated_demo"
               lang={lang}
-              customLabel={`${copy.simulatedBadge} · ${accounts.length} Accounts`}
+              customLabel={
+                simulatedPortfolioMeta
+                  ? lang === "de"
+                    ? `Simulierte Kunden für ${simulatedPortfolioMeta.sourceDomain} · ${accounts.length} Accounts`
+                    : `Simulated Fictional Customers for ${simulatedPortfolioMeta.sourceDomain} · ${accounts.length} Accounts`
+                  : `${copy.simulatedBadge} · ${accounts.length} Accounts`
+              }
             />
             {accounts.some((a) => a.provenance && a.provenance !== "simulated_demo") && (
               <ProvenanceBadge
@@ -255,22 +272,45 @@ export function PortfolioCommandView({
             )}
           </div>
           <h1 className="mt-2 text-2xl font-semibold text-[var(--ink-primary)] sm:text-[26px]">
-            {copy.title}
+            {simulatedPortfolioMeta
+              ? lang === "de"
+                ? `${simulatedPortfolioMeta.companyDisplayName} — Simuliertes CS-Portfolio & NRR`
+                : `${simulatedPortfolioMeta.companyDisplayName} — Simulated Customer Portfolio & NRR`
+              : copy.title}
           </h1>
           <p className="mt-1 max-w-3xl text-sm text-[var(--ink-secondary)]">
-            {copy.subtitle}
+            {simulatedPortfolioMeta
+              ? lang === "de"
+                ? `Fiktives Demo-Portfolio (${simulatedPortfolioMeta.archetypeLabel.de}), modelliert auf Basis des Live-Scans von ${simulatedPortfolioMeta.sourceDomain}. Alle ARR-, Health- und NRR-Werte sind klar markierte Simulationen.`
+                : `Fictional demo customer book (${simulatedPortfolioMeta.archetypeLabel.en}) tailored to the live scan of ${simulatedPortfolioMeta.sourceDomain}. All ARR, health, and NRR outcomes shown are clearly labeled simulations.`
+              : copy.subtitle}
           </p>
         </div>
 
-        <button
-          id="open-add-account-modal-btn"
-          type="button"
-          onClick={() => setShowAddModal(true)}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-sm font-medium text-white transition hover:bg-[var(--accent-hover)]"
-        >
-          <Plus className="h-4 w-4" />
-          {lang === "de" ? "Account hinzufügen" : "Add Account"}
-        </button>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {simulatedPortfolioMeta && onSwitchToBenchmarkPortfolio && (
+            <button
+              id="switch-benchmark-portfolio-btn"
+              type="button"
+              onClick={onSwitchToBenchmarkPortfolio}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-white px-3.5 py-2 text-xs font-medium text-[var(--ink-primary)] transition hover:bg-[var(--bg-subtle)]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              {lang === "de"
+                ? "DACH-Benchmark (24 Accounts)"
+                : "DACH Benchmark (24 Accounts)"}
+            </button>
+          )}
+          <button
+            id="open-add-account-modal-btn"
+            type="button"
+            onClick={() => setShowAddModal(true)}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-4 py-2 text-sm font-medium text-white transition hover:bg-[var(--accent-hover)]"
+          >
+            <Plus className="h-4 w-4" />
+            {lang === "de" ? "Account hinzufügen" : "Add Account"}
+          </button>
+        </div>
       </div>
 
       {/* 4 Executive KPI Cards */}

@@ -10,6 +10,11 @@ import {
   evaluatePortfolio,
   normalizeWeights,
 } from "@/lib/health-engine";
+import {
+  detectVerticalArchetype,
+  generateSimulatedPortfolioForScan,
+  inferCompanyDisplayName,
+} from "@/lib/intelligence/icp-portfolio-generator";
 import { calculateNrrWaterfall } from "@/lib/nrr-engine";
 import { analyzePublicHtml } from "@/lib/scanner/analyzer";
 import { isPrivateIpAddress, normalizeTargetUrl } from "@/lib/scanner/ssrf-guard";
@@ -311,3 +316,98 @@ describe("SSRF Guard & Live HTML MarTech Analyzer", () => {
     expect(conservative.assumptions.consentModeRecoveryFactorPct).toBe(45);
   });
 });
+
+describe("ICP Simulated Portfolio Generator (WOW Flow)", () => {
+  it("classifies vertical archetypes accurately across privacy CMP, commerce/AdTech, E-Commerce, and B2B SaaS scans", () => {
+    const cmpScan = analyzePublicHtml({
+      domain: "usercentrics.com",
+      finalUrl: "https://usercentrics.com",
+      httpStatus: 200,
+      durationMs: 110,
+      headers: {},
+      html: `<html lang="en"><head><title>Usercentrics Consent Management Platform</title></head><body><h1>Enterprise GDPR CMP</h1></body></html>`,
+    });
+    expect(detectVerticalArchetype(cmpScan).archetype).toBe("privacy_cmp");
+    expect(inferCompanyDisplayName("https://www.usercentrics.com/de")).toBe("Usercentrics");
+
+    const commerceSaasScan = analyzePublicHtml({
+      domain: "shopware.com",
+      finalUrl: "https://www.shopware.com",
+      httpStatus: 200,
+      durationMs: 120,
+      headers: {},
+      html: `<html lang="de-DE"><head><title>Shopware E-Commerce Platform</title></head><body><h1>Open Commerce Platform</h1></body></html>`,
+    });
+    expect(detectVerticalArchetype(commerceSaasScan).archetype).toBe("commerce_adtech");
+
+    const dtcScan = analyzePublicHtml({
+      domain: "bergfreunde.de",
+      finalUrl: "https://www.bergfreunde.de",
+      httpStatus: 200,
+      durationMs: 120,
+      headers: {},
+      html: `<html lang="de-DE"><head><title>Bergfreunde Outdoor Shop</title></head><body><h1>Outdoor Shop</h1><a href="/warenkorb">Warenkorb</a></body></html>`,
+    });
+    expect(detectVerticalArchetype(dtcScan).archetype).toBe("ecommerce_dtc");
+  });
+
+  it("generates a deterministic 12-account simulated portfolio stamped as simulated_demo with valid health bands and positive NRR intervention lift", () => {
+    const scan = analyzePublicHtml({
+      domain: "usercentrics.com",
+      finalUrl: "https://usercentrics.com",
+      httpStatus: 200,
+      durationMs: 110,
+      headers: {},
+      html: `<html lang="en"><head><title>Usercentrics CMP</title><script src="https://www.googletagmanager.com/gtm.js?id=GTM-DEMO1"></script></head><body><h1>Consent Management Platform</h1></body></html>`,
+    });
+    const brief = generateDeterministicSpicedBrief(scan, "en");
+
+    const bundleA = generateSimulatedPortfolioForScan(scan, brief);
+    const bundleB = generateSimulatedPortfolioForScan(scan, brief);
+
+    expect(bundleA.accounts).toHaveLength(12);
+    expect(bundleA.archetype).toBe("privacy_cmp");
+    expect(bundleA.sourceDomain).toBe("usercentrics.com");
+    // Deterministic IDs & ARRs across invocations
+    expect(bundleA.accounts.map((a) => ({ id: a.id, arr: a.arr }))).toEqual(
+      bundleB.accounts.map((a) => ({ id: a.id, arr: a.arr }))
+    );
+
+    // Every generated account must be transparently labeled simulated_demo and include lifecycle metadata
+    for (const account of bundleA.accounts) {
+      expect(account.provenance).toBe("simulated_demo");
+      expect(account.sourceTimestamp).toBeTruthy();
+      expect(account.lifecycleStage).toBeTruthy();
+      expect(account.coverageTier).toBeTruthy();
+      expect(account.onboardingProgressPct).toBeGreaterThanOrEqual(0);
+      expect(account.onboardingProgressPct).toBeLessThanOrEqual(100);
+      expect(account.actionPlan.length).toBeGreaterThanOrEqual(2);
+    }
+
+    // Health evaluation spans Risk, Watch, and Healthy accounts and yields positive NRR uplift when interventions run
+    const evaluated = evaluatePortfolio(bundleA.accounts, DEFAULT_HEALTH_WEIGHTS);
+    const bands = new Set(evaluated.map((a) => a.healthBand));
+    expect(bands.has("risk")).toBe(true);
+    expect(bands.has("watch")).toBe(true);
+    expect(bands.has("healthy")).toBe(true);
+
+    const baseline = calculateNrrWaterfall(evaluated, {
+      mode: "accounts",
+      savedAccountIds: [],
+      expandedAccountIds: [],
+      macroSaveRatePct: 0,
+      macroExpansionRatePct: 0,
+    });
+    const intervened = calculateNrrWaterfall(evaluated, {
+      mode: "accounts",
+      savedAccountIds: bundleA.defaultSavedIds,
+      expandedAccountIds: bundleA.defaultExpandedIds,
+      macroSaveRatePct: 100,
+      macroExpansionRatePct: 100,
+    });
+
+    expect(intervened.projectedNrrPct).toBeGreaterThan(baseline.projectedNrrPct);
+    expect(intervened.projectedGrrPct).toBeLessThanOrEqual(100);
+  });
+});
+

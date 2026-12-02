@@ -9,6 +9,9 @@ import {
   DEFAULT_HEALTH_WEIGHTS,
   evaluatePortfolio,
 } from "@/lib/health-engine";
+import { generateSimulatedPortfolioForScan } from "@/lib/intelligence/icp-portfolio-generator";
+import { resolveScanProvenance } from "@/lib/intelligence/signal-synthesizer";
+import { calculateNrrWaterfall } from "@/lib/nrr-engine";
 import type {
   AccountSegment,
   CountryCode,
@@ -24,13 +27,14 @@ import type {
 } from "@/types/cs";
 import { EbrStudioView } from "./ebr/EbrStudioView";
 import { AboutMikeModal } from "./layout/AboutMikeModal";
+import { WowJourneyStrip } from "./layout/WowJourneyStrip";
 import { PlaybooksSignalsView } from "./playbooks/PlaybooksSignalsView";
 import {
   PortfolioCommandView,
   type NewAccountInput,
+  type SimulatedPortfolioMeta,
 } from "./portfolio/PortfolioCommandView";
 import { RealTrackRecordView } from "./proof/RealTrackRecordView";
-import { resolveScanProvenance } from "@/lib/intelligence/signal-synthesizer";
 import { PreCallAgentView } from "./scanner/PreCallAgentView";
 
 const DEFAULT_PRESET = SCAN_PRESETS[0];
@@ -257,6 +261,8 @@ export function CommandCenterApp() {
   const [completedActionIds, setCompletedActionIds] = useState<
     Record<string, boolean>
   >({});
+  const [simulatedPortfolioMeta, setSimulatedPortfolioMeta] =
+    useState<SimulatedPortfolioMeta | null>(null);
   const [hasPersistedEdits, setHasPersistedEdits] = useState(false);
   const storageHydrated = useRef(false);
 
@@ -277,6 +283,7 @@ export function CommandCenterApp() {
         healthWeights?: HealthWeights;
         simConfig?: NrrSimulationConfig;
         completedActionIds?: Record<string, boolean>;
+        simulatedPortfolioMeta?: SimulatedPortfolioMeta | null;
       };
       if (Array.isArray(saved.portfolioAccounts) && saved.portfolioAccounts.length > 0) {
         setPortfolioAccounts(saved.portfolioAccounts);
@@ -291,6 +298,9 @@ export function CommandCenterApp() {
       if (saved.completedActionIds) {
         setCompletedActionIds(saved.completedActionIds);
       }
+      if (saved.simulatedPortfolioMeta) {
+        setSimulatedPortfolioMeta(saved.simulatedPortfolioMeta);
+      }
     } catch {
       // Ignore malformed localStorage state
     }
@@ -301,6 +311,7 @@ export function CommandCenterApp() {
     if (!storageHydrated.current) return;
     try {
       const isModified =
+        Boolean(simulatedPortfolioMeta) ||
         portfolioAccounts.length !== PORTFOLIO_ACCOUNTS.length ||
         Object.keys(completedActionIds).length > 0 ||
         JSON.stringify(healthWeights) !== JSON.stringify(DEFAULT_HEALTH_WEIGHTS) ||
@@ -314,6 +325,7 @@ export function CommandCenterApp() {
             healthWeights,
             simConfig,
             completedActionIds,
+            simulatedPortfolioMeta,
           })
         );
       } else {
@@ -322,13 +334,20 @@ export function CommandCenterApp() {
     } catch {
       // Ignore storage quota errors in private browsing
     }
-  }, [portfolioAccounts, healthWeights, simConfig, completedActionIds]);
+  }, [
+    portfolioAccounts,
+    healthWeights,
+    simConfig,
+    completedActionIds,
+    simulatedPortfolioMeta,
+  ]);
 
   const handleResetWorkspace = useCallback(() => {
     setPortfolioAccounts(PORTFOLIO_ACCOUNTS);
     setHealthWeights({ ...DEFAULT_HEALTH_WEIGHTS });
     setSimConfig({ ...DEFAULT_SIM_CONFIG });
     setCompletedActionIds({});
+    setSimulatedPortfolioMeta(null);
     setSelectedAccountId(PORTFOLIO_ACCOUNTS[0].id);
     setHasPersistedEdits(false);
     try {
@@ -343,6 +362,43 @@ export function CommandCenterApp() {
     );
   }, [lang, showToast]);
 
+  const handleSimulatePortfolioForScan = useCallback(() => {
+    const bundle = generateSimulatedPortfolioForScan(activeScan, activeBrief);
+    setPortfolioAccounts(bundle.accounts);
+    setSimulatedPortfolioMeta({
+      sourceDomain: bundle.sourceDomain,
+      companyDisplayName: bundle.companyDisplayName,
+      archetypeLabel: bundle.archetypeLabel,
+    });
+    setSimConfig({
+      mode: "accounts",
+      savedAccountIds: bundle.defaultSavedIds,
+      expandedAccountIds: bundle.defaultExpandedIds,
+      macroSaveRatePct: 65,
+      macroExpansionRatePct: 70,
+    });
+    setCompletedActionIds({});
+    setSelectedAccountId(bundle.accounts[0].id);
+    setActiveTab("portfolio");
+    showToast(
+      lang === "de"
+        ? `Simuliertes Kunden-Portfolio (${bundle.accounts.length} Accounts) für ${bundle.sourceDomain} erstellt`
+        : `Simulated ${bundle.accounts.length}-account customer portfolio for ${bundle.sourceDomain}`
+    );
+  }, [activeScan, activeBrief, lang, showToast]);
+
+  const handleSwitchToBenchmarkPortfolio = useCallback(() => {
+    setPortfolioAccounts(PORTFOLIO_ACCOUNTS);
+    setSimulatedPortfolioMeta(null);
+    setSimConfig({ ...DEFAULT_SIM_CONFIG });
+    setSelectedAccountId(PORTFOLIO_ACCOUNTS[0].id);
+    showToast(
+      lang === "de"
+        ? "Zurück zum 2,42 Mio. € DACH-Benchmark-Portfolio (24 Accounts)"
+        : "Switched back to €2.42M DACH Benchmark Portfolio (24 Accounts)"
+    );
+  }, [lang, showToast]);
+
   const evaluatedAccounts = useMemo(
     () =>
       evaluatePortfolio(
@@ -352,6 +408,20 @@ export function CommandCenterApp() {
       ),
     [portfolioAccounts, healthWeights]
   );
+
+  const liveWaterfall = useMemo(
+    () => calculateNrrWaterfall(evaluatedAccounts, simConfig),
+    [evaluatedAccounts, simConfig]
+  );
+
+  const topPriorityAccount = useMemo(() => {
+    const sorted = [...evaluatedAccounts].sort((a, b) => {
+      const aUrgency = (100 - a.healthScore) * (a.arr / 100000);
+      const bUrgency = (100 - b.healthScore) * (b.arr / 100000);
+      return bUrgency - aUrgency;
+    });
+    return sorted[0] ?? evaluatedAccounts[0];
+  }, [evaluatedAccounts]);
 
   const fetchBriefForScan = useCallback(
     async (scan: ScanResult, targetLang: Lang) => {
@@ -826,6 +896,30 @@ export function CommandCenterApp() {
 
       {/* Editorial Main Container */}
       <main className="mx-auto w-full max-w-[1200px] flex-1 px-5 py-8 sm:px-8 sm:py-10">
+          {activeTab !== "proof" && topPriorityAccount && (
+            <WowJourneyStrip
+              lang={lang}
+              activeTab={activeTab}
+              scannedDomain={activeScan.domain}
+              isLiveScan={activeScan.source === "live"}
+              simulatedForDomain={simulatedPortfolioMeta?.sourceDomain ?? null}
+              atRiskCount={atRiskCount}
+              projectedNrrPct={liveWaterfall.projectedNrrPct}
+              baselineNrrPct={liveWaterfall.baselineNrrPct}
+              topPriorityAccountName={topPriorityAccount.name}
+              onJumpToTab={setActiveTab}
+              onSimulatePortfolioForScan={handleSimulatePortfolioForScan}
+              onOpenTopPriorityPlaybook={() => {
+                setSelectedAccountId(topPriorityAccount.id);
+                setActiveTab("playbooks");
+              }}
+              onOpenTopPriorityEbr={() => {
+                setSelectedAccountId(topPriorityAccount.id);
+                setActiveTab("ebr");
+              }}
+            />
+          )}
+
           {activeTab === "scanner" && (
             <PreCallAgentView
               lang={lang}
@@ -843,6 +937,7 @@ export function CommandCenterApp() {
               onRunManualScan={(p) => void runManualScan(p)}
               onRegenerateBrief={() => void fetchBriefForScan(activeScan, lang)}
               onImportScanToPortfolio={handleImportScanToPortfolio}
+              onSimulatePortfolioForScan={handleSimulatePortfolioForScan}
             />
           )}
 
@@ -862,6 +957,8 @@ export function CommandCenterApp() {
                 setSelectedAccountId(id);
                 setActiveTab("ebr");
               }}
+              simulatedPortfolioMeta={simulatedPortfolioMeta}
+              onSwitchToBenchmarkPortfolio={handleSwitchToBenchmarkPortfolio}
               lang={lang}
             />
           )}
