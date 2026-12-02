@@ -19,6 +19,7 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  LabelList,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -212,13 +213,18 @@ export function PortfolioCommandView({
     setShowAddModal(false);
   };
 
-  const waterfallChartData = waterfall.waterfallSteps.map((step) => ({
-    name: step.label[lang],
-    base: step.base,
-    value: step.value,
-    displayValue: step.displayValue,
-    type: step.type,
-  }));
+  const waterfallChartData = waterfall.waterfallSteps.map((step) => {
+    const prefix =
+      step.displayValue > 0 && step.type === "positive" ? "+" : "";
+    return {
+      key: step.key,
+      name: step.label[lang],
+      value: step.value,
+      displayValue: step.displayValue,
+      formattedLabel: `${prefix}${formatEurCompact(step.displayValue, lang)}`,
+      type: step.type,
+    };
+  });
 
   const countDe = accounts.filter((a) => a.country === "DE").length;
   const countCh = accounts.filter((a) => a.country === "CH").length;
@@ -564,15 +570,27 @@ export function PortfolioCommandView({
             </div>
           </div>
 
-          {/* Waterfall Chart */}
-          <div className="mt-4 h-[215px] w-full">
+          {/* Bottom-Aligned ARR Renewal & NRR Bar Chart */}
+          <div className="mt-4 h-[230px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={waterfallChartData} barSize={38}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e5e4df" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#525b65" }} />
+              <BarChart
+                data={waterfallChartData}
+                barSize={40}
+                margin={{ top: 22, right: 8, left: 0, bottom: 2 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#ebe6e0" vertical={false} />
+                <XAxis
+                  dataKey="name"
+                  tick={{ fontSize: 11, fill: "#666666" }}
+                  axisLine={{ stroke: "#ebe6e0" }}
+                  tickLine={false}
+                />
                 <YAxis
+                  domain={[0, (dataMax: number) => Math.ceil((dataMax * 1.15) / 100000) * 100000]}
                   tickFormatter={(v) => formatEurCompact(Number(v), lang)}
-                  tick={{ fontSize: 11, fill: "#7c8691" }}
+                  tick={{ fontSize: 11, fill: "#8a857f" }}
+                  axisLine={false}
+                  tickLine={false}
                   width={68}
                 />
                 <Tooltip
@@ -585,22 +603,28 @@ export function PortfolioCommandView({
                   }}
                   contentStyle={{
                     backgroundColor: "#ffffff",
-                    borderColor: "#e5e4df",
+                    borderColor: "#ebe6e0",
                     borderRadius: 8,
                     fontSize: 12,
                   }}
                 />
-                <Bar dataKey="base" stackId="wf" fill="transparent" isAnimationActive={false} />
-                <Bar dataKey="value" stackId="wf" radius={[4, 4, 0, 0]}>
+                <Bar dataKey="value" radius={[4, 4, 0, 0]}>
                   {waterfallChartData.map((entry, idx) => {
                     const color =
                       entry.type === "start" || entry.type === "end"
                         ? "#1f1f1f"
                         : entry.type === "negative"
                           ? "#b33a3a"
-                          : "#246a48";
+                          : entry.key === "expansion"
+                            ? "#3b62ca"
+                            : "#246a48";
                     return <Cell key={idx} fill={color} />;
                   })}
+                  <LabelList
+                    dataKey="formattedLabel"
+                    position="top"
+                    style={{ fontSize: 11, fontWeight: 600, fill: "#1f1f1f" }}
+                  />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
