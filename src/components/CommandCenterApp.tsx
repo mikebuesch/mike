@@ -284,7 +284,8 @@ export function CommandCenterApp() {
       setIsGeneratingBrief(true);
       setQuotaNotice(null);
       try {
-        const res = await fetch("/api/brief", {
+        const briefUrl = new URL("api/brief", window.location.href).toString();
+        const res = await fetch(briefUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ scan, lang: targetLang }),
@@ -315,7 +316,8 @@ export function CommandCenterApp() {
       setIsScanning(true);
 
       try {
-        const res = await fetch("/api/scan", {
+        const scanUrl = new URL("api/scan", window.location.href).toString();
+        const res = await fetch(scanUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ mode: "live", domain: rawDomain }),
@@ -363,7 +365,8 @@ export function CommandCenterApp() {
       setScanError(null);
       setIsScanning(true);
       try {
-        const res = await fetch("/api/scan", {
+        const scanUrl = new URL("api/scan", window.location.href).toString();
+        const res = await fetch(scanUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ mode: "manual", ...params }),
