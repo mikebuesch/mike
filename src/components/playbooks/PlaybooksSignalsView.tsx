@@ -10,6 +10,7 @@ import {
   Plus,
   Presentation,
   Radio,
+  ShieldCheck,
   Sliders,
   Square,
   Users,
@@ -17,13 +18,18 @@ import {
 import { ProvenanceBadge } from "@/components/shared/ProvenanceBadge";
 import { UI_COPY } from "@/data/i18n";
 import { formatEurCompact } from "@/lib/format";
+import type { PostInterventionInput } from "@/lib/intelligence/action-ledger";
 import type {
   EvaluatedAccount,
   HealthBand,
   HealthPillars,
   Lang,
   MutualActionItem,
+  QueuedActionItem,
 } from "@/types/cs";
+import { ActionMeasurementCenter } from "./ActionMeasurementCenter";
+
+export type PlaybooksSubView = "playbook" | "actions";
 
 interface PlaybooksSignalsViewProps {
   accounts: EvaluatedAccount[];
@@ -34,6 +40,21 @@ interface PlaybooksSignalsViewProps {
   onUpdateAccountPillars: (accountId: string, pillars: HealthPillars) => void;
   onAddMilestone: (accountId: string, item: Omit<MutualActionItem, "id" | "completed">) => void;
   onLaunchEbr: (accountId: string) => void;
+  subView?: PlaybooksSubView;
+  onChangeSubView?: (next: PlaybooksSubView) => void;
+  queuedActions: QueuedActionItem[];
+  onQueueAccountEmail: (account: EvaluatedAccount, tone: "pragmatic" | "concise") => void;
+  onUpdateActionDraft: (
+    actionId: string,
+    updates: Partial<Pick<QueuedActionItem, "draftSubject" | "draftBody" | "owner" | "dueDate">>
+  ) => void;
+  onApproveAction: (actionId: string) => void;
+  onExecuteAction: (
+    actionId: string,
+    measurement: PostInterventionInput,
+    applyToAccount: boolean
+  ) => void;
+  onRemoveAction: (actionId: string) => void;
   lang: Lang;
 }
 
@@ -61,6 +82,14 @@ export function PlaybooksSignalsView({
   onUpdateAccountPillars,
   onAddMilestone,
   onLaunchEbr,
+  subView = "playbook",
+  onChangeSubView,
+  queuedActions,
+  onQueueAccountEmail,
+  onUpdateActionDraft,
+  onApproveAction,
+  onExecuteAction,
+  onRemoveAction,
   lang,
 }: PlaybooksSignalsViewProps) {
   const copy = UI_COPY[lang].playbooks;
@@ -68,6 +97,11 @@ export function PlaybooksSignalsView({
   const [filterPriority, setFilterPriority] = useState(true);
   const [emailTone, setEmailTone] = useState<"pragmatic" | "concise">("pragmatic");
   const [copied, setCopied] = useState(false);
+
+  const pendingApprovalsCount = useMemo(
+    () => queuedActions.filter((a) => a.approvalStatus === "draft").length,
+    [queuedActions]
+  );
 
   // Live pillar editor toggle
   const [editingPillars, setEditingPillars] = useState(false);
@@ -137,41 +171,112 @@ export function PlaybooksSignalsView({
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
           <h1 className="text-2xl font-semibold text-[var(--ink-primary)] sm:text-[26px]">
-            {copy.title}
+            {subView === "actions"
+              ? lang === "de"
+                ? "Action & Measurement Center"
+                : "Action & Measurement Center"
+              : copy.title}
           </h1>
           <p className="mt-1 max-w-3xl text-sm text-[var(--ink-secondary)]">
-            {copy.subtitle}
+            {subView === "actions"
+              ? lang === "de"
+                ? "Human-in-the-Loop Freigabe-Gate für KI-Entwürfe und Vorher/Nachher-KPI-Messung mit direktem Feedback ins Account-EBR."
+                : "Human-in-the-loop approval gate for AI-drafted actions and a timestamped Before/After KPI ledger syncing straight into Account EBRs."
+              : copy.subtitle}
           </p>
         </div>
 
-        <div className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-white p-1">
-          <button
-            id="playbook-filter-priority"
-            type="button"
-            onClick={() => setFilterPriority(true)}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
-              filterPriority
-                ? "bg-[var(--accent-primary)] text-white"
-                : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-            }`}
-          >
-            {copy.filterAtRiskWatch}
-          </button>
-          <button
-            id="playbook-filter-all"
-            type="button"
-            onClick={() => setFilterPriority(false)}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
-              !filterPriority
-                ? "bg-[var(--accent-primary)] text-white"
-                : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-            }`}
-          >
-            {lang === "de" ? `Alle ${accounts.length} Accounts` : `All ${accounts.length} Accounts`}
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {onChangeSubView && (
+            <div className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-white p-1">
+              <button
+                id="playbooks-subview-playbook"
+                type="button"
+                onClick={() => onChangeSubView("playbook")}
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                  subView === "playbook"
+                    ? "bg-[var(--ink-primary)] text-[#fcfaf7]"
+                    : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                }`}
+              >
+                {lang === "de" ? "Account-Playbooks" : "Account Playbooks"}
+              </button>
+              <button
+                id="playbooks-subview-actions"
+                type="button"
+                onClick={() => onChangeSubView("actions")}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                  subView === "actions"
+                    ? "bg-[var(--ink-primary)] text-[#fcfaf7]"
+                    : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                }`}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>
+                  {lang === "de" ? "Aktionen & Ledger" : "Action Queue & Ledger"}
+                </span>
+                {pendingApprovalsCount > 0 && (
+                  <span
+                    className={`font-numeric rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                      subView === "actions"
+                        ? "bg-white/20 text-white"
+                        : "bg-[var(--status-watch-bg)] text-[var(--status-watch-ink)]"
+                    }`}
+                  >
+                    {pendingApprovalsCount}
+                  </span>
+                )}
+              </button>
+            </div>
+          )}
+
+          {subView === "playbook" && (
+            <div className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-white p-1">
+              <button
+                id="playbook-filter-priority"
+                type="button"
+                onClick={() => setFilterPriority(true)}
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                  filterPriority
+                    ? "bg-[var(--accent-primary)] text-white"
+                    : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                }`}
+              >
+                {copy.filterAtRiskWatch}
+              </button>
+              <button
+                id="playbook-filter-all"
+                type="button"
+                onClick={() => setFilterPriority(false)}
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                  !filterPriority
+                    ? "bg-[var(--accent-primary)] text-white"
+                    : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                }`}
+              >
+                {lang === "de" ? `Alle ${accounts.length} Accounts` : `All ${accounts.length} Accounts`}
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
+      {subView === "actions" ? (
+        <ActionMeasurementCenter
+          actions={queuedActions}
+          accounts={accounts}
+          lang={lang}
+          onUpdateDraft={onUpdateActionDraft}
+          onApproveAction={onApproveAction}
+          onExecuteAction={onExecuteAction}
+          onRemoveAction={onRemoveAction}
+          onOpenAccountEbr={onLaunchEbr}
+          onOpenAccountPlaybook={(id) => {
+            onSelectAccount(id);
+            onChangeSubView?.("playbook");
+          }}
+        />
+      ) : (
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Queue */}
         <aside className="cs-card overflow-hidden lg:col-span-4">
@@ -630,6 +735,16 @@ export function PlaybooksSignalsView({
                 </div>
 
                 <button
+                  id="queue-playbook-email-btn"
+                  type="button"
+                  onClick={() => onQueueAccountEmail(activeAccount, emailTone)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[var(--accent-hover)]"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  {lang === "de" ? "Zur Freigabe einreihen" : "Queue for Approval"}
+                </button>
+
+                <button
                   id="copy-playbook-email-btn"
                   type="button"
                   onClick={handleCopyEmail}
@@ -664,6 +779,7 @@ export function PlaybooksSignalsView({
           </div>
         </section>
       </div>
+      )}
     </div>
   );
 }

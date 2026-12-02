@@ -11,6 +11,16 @@ import {
   normalizeWeights,
 } from "@/lib/health-engine";
 import {
+  approveQueuedAction,
+  buildMailtoUrl,
+  computeActionDelta,
+  createDraftActionFromAccount,
+  createDraftActionFromScan,
+  createSeedActionQueue,
+  executeQueuedAction,
+  summarizeActionLedger,
+} from "@/lib/intelligence/action-ledger";
+import {
   detectVerticalArchetype,
   generateSimulatedPortfolioForScan,
   inferCompanyDisplayName,
@@ -490,5 +500,80 @@ describe("Scaled CS Operating Model (120 Accounts) & AI Priority Queue", () => {
     expect(flaggedMissing[0].missingDataNote?.en).toContain("Limited telemetry");
   });
 });
+
+describe("Action & Measurement Center (Human Approval Gate & Impact Ledger)", () => {
+  it("enforces the Human Approval Gate before execution and computes accurate Before/After KPI deltas", () => {
+    const evaluated = evaluatePortfolio(PORTFOLIO_ACCOUNTS, DEFAULT_HEALTH_WEIGHTS);
+    const alpen = evaluated.find((a) => a.id === "alpenwerk-gmbh")!;
+
+    const draft = createDraftActionFromAccount({
+      account: alpen,
+      source: "priority_queue",
+      channel: "email",
+      lang: "en",
+    });
+
+    expect(draft.approvalStatus).toBe("draft");
+    expect(draft.requiresHumanApproval).toBe(true);
+    expect(draft.baselineSnapshot.arrAtRiskEur).toBe(alpen.arr);
+
+    // Must refuse execution before explicit human approval
+    expect(() =>
+      executeQueuedAction(draft, {
+        healthScore: 72,
+        technicalHealth: 78,
+        productAdoption: 65,
+        onboardingProgressPct: 100,
+        arrAtRiskEur: 0,
+        expansionEur: 0,
+      })
+    ).toThrow(/Human approval is required/);
+
+    const approved = approveQueuedAction(draft, "Mike Buesch");
+    expect(approved.approvalStatus).toBe("approved");
+    expect(approved.approvedBy).toBe("Mike Buesch");
+    expect(approved.approvedAt).toBeTruthy();
+
+    const executed = executeQueuedAction(approved, {
+      healthScore: 74,
+      technicalHealth: 80,
+      productAdoption: 66,
+      onboardingProgressPct: 100,
+      arrAtRiskEur: 0,
+      expansionEur: 0,
+      impactNote: "Cookiebot Consent Mode v2 fixed; ERP parity restored.",
+    });
+
+    expect(executed.approvalStatus).toBe("executed");
+    const delta = computeActionDelta(executed)!;
+    expect(delta.healthDelta).toBe(74 - alpen.healthScore);
+    expect(delta.arrDefendedEur).toBe(alpen.arr);
+
+    const summary = summarizeActionLedger([draft, approved, executed]);
+    expect(summary.draftCount).toBe(1);
+    expect(summary.approvedCount).toBe(1);
+    expect(summary.executedCount).toBe(1);
+    expect(summary.totalArrDefendedEur).toBe(alpen.arr);
+
+    const mailto = buildMailtoUrl("Test Subject", "Hello Mike");
+    expect(mailto).toContain("mailto:?subject=Test%20Subject");
+    expect(mailto).toContain("body=Hello%20Mike");
+  });
+
+  it("queues Scanner outreach drafts cleanly and seeds valid starter ledger entries", () => {
+    const evaluated = evaluatePortfolio(PORTFOLIO_ACCOUNTS, DEFAULT_HEALTH_WEIGHTS);
+    const seed = createSeedActionQueue(evaluated, "en");
+    expect(seed).toHaveLength(2);
+    expect(seed.some((a) => a.approvalStatus === "draft")).toBe(true);
+    expect(seed.some((a) => a.approvalStatus === "executed")).toBe(true);
+
+    const preset = SCAN_PRESETS[0];
+    const scanDraft = createDraftActionFromScan(preset.scan, preset.briefs.en, "en");
+    expect(scanDraft.source).toBe("scanner");
+    expect(scanDraft.approvalStatus).toBe("draft");
+    expect(scanDraft.draftSubject).toBe(preset.briefs.en.outreachDraft.subject);
+  });
+});
+
 
 

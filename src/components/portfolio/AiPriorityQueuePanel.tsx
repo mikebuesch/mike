@@ -12,6 +12,7 @@ import {
   Presentation,
   Rocket,
   ShieldAlert,
+  ShieldCheck,
   TrendingUp,
 } from "lucide-react";
 import { formatEurCompact } from "@/lib/format";
@@ -28,6 +29,7 @@ interface AiPriorityQueuePanelProps {
   lang: Lang;
   onOpenPlaybook: (accountId: string) => void;
   onOpenEbr: (accountId: string) => void;
+  onQueuePriorityAction?: (item: PriorityQueueItem) => void;
 }
 
 const LANE_STYLE: Record<
@@ -60,6 +62,7 @@ export function AiPriorityQueuePanel({
   lang,
   onOpenPlaybook,
   onOpenEbr,
+  onQueuePriorityAction,
 }: AiPriorityQueuePanelProps) {
   const [laneFilter, setLaneFilter] = useState<"all" | PriorityLane>("all");
   const [showAllTop, setShowAllTop] = useState(false);
@@ -299,7 +302,17 @@ export function AiPriorityQueuePanel({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {onQueuePriorityAction && (
+                      <button
+                        type="button"
+                        onClick={() => onQueuePriorityAction(item)}
+                        className="inline-flex items-center gap-1 rounded-md bg-[var(--accent-primary)] px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-[var(--accent-hover)]"
+                      >
+                        <ShieldCheck className="h-3 w-3" />
+                        {lang === "de" ? "Aktion planen" : "Queue Action"}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => onOpenPlaybook(item.account.id)}

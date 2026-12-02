@@ -62,6 +62,7 @@ interface PreCallAgentViewProps {
   onRegenerateBrief: () => void;
   onImportScanToPortfolio: (scan: ScanResult, brief: SpicedBrief) => void;
   onSimulatePortfolioForScan: () => void;
+  onQueueScanOutreach?: (scan: ScanResult, brief: SpicedBrief) => void;
 }
 
 const CATEGORY_ORDER: TechCategory[] = [
@@ -116,6 +117,7 @@ export function PreCallAgentView({
   onRegenerateBrief,
   onImportScanToPortfolio,
   onSimulatePortfolioForScan,
+  onQueueScanOutreach,
 }: PreCallAgentViewProps) {
   const copy = UI_COPY[lang].scanner;
   const [domainInput, setDomainInput] = useState(
@@ -1256,24 +1258,37 @@ export function PreCallAgentView({
                         : "Ready-to-send executive pre-call or value-first outreach note"}
                     </span>
                   </div>
-                  <button
-                    id="copy-scanner-outreach-btn"
-                    type="button"
-                    onClick={handleCopyOutreach}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-[var(--accent-hover)]"
-                  >
-                    {copiedEmail ? (
-                      <>
-                        <Check className="h-3.5 w-3.5" />
-                        {copy.copied}
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" />
-                        {copy.copyEmail}
-                      </>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {onQueueScanOutreach && (
+                      <button
+                        id="queue-scanner-outreach-btn"
+                        type="button"
+                        onClick={() => onQueueScanOutreach(activeScan, activeBrief)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                        {lang === "de" ? "Zur Freigabe einreihen" : "Queue for Approval"}
+                      </button>
                     )}
-                  </button>
+                    <button
+                      id="copy-scanner-outreach-btn"
+                      type="button"
+                      onClick={handleCopyOutreach}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-[var(--accent-hover)]"
+                    >
+                      {copiedEmail ? (
+                        <>
+                          <Check className="h-3.5 w-3.5" />
+                          {copy.copied}
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          {copy.copyEmail}
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-5">

@@ -20,14 +20,16 @@ import {
 } from "recharts";
 import { ProvenanceBadge } from "@/components/shared/ProvenanceBadge";
 import { UI_COPY } from "@/data/i18n";
-import { formatEurFull } from "@/lib/format";
-import type { EvaluatedAccount, Lang } from "@/types/cs";
+import { formatEurCompact, formatEurFull } from "@/lib/format";
+import { computeActionDelta } from "@/lib/intelligence/action-ledger";
+import type { EvaluatedAccount, Lang, QueuedActionItem } from "@/types/cs";
 
 interface EbrStudioViewProps {
   accounts: EvaluatedAccount[];
   selectedAccountId: string;
   onSelectAccount: (id: string) => void;
   completedActionIds: Record<string, boolean>;
+  executedActions?: QueuedActionItem[];
   lang: Lang;
   onChangeLang: (lang: Lang) => void;
 }
@@ -37,11 +39,13 @@ function SlideCanvas({
   account,
   lang,
   completedActionIds,
+  executedActions = [],
 }: {
   slideIndex: number;
   account: EvaluatedAccount;
   lang: Lang;
   completedActionIds: Record<string, boolean>;
+  executedActions?: QueuedActionItem[];
 }) {
   const copy = UI_COPY[lang].ebr;
   const pillarsCopy = UI_COPY[lang].portfolio.pillars;
@@ -209,6 +213,41 @@ function SlideCanvas({
             </div>
           </div>
         </div>
+
+        {executedActions.length > 0 && (
+          <div className="mt-5 rounded-lg border border-[var(--status-healthy-ink)]/25 bg-[var(--status-healthy-bg)]/45 p-3.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--status-healthy-ink)]">
+              {lang === "de"
+                ? `Verifizierte Interventionen aus dem Impact-Ledger (${executedActions.length})`
+                : `Verified Interventions from Impact Measurement Ledger (${executedActions.length})`}
+            </div>
+            <div className="mt-2 space-y-1.5">
+              {executedActions.slice(0, 2).map((act) => {
+                const delta = computeActionDelta(act);
+                return (
+                  <div
+                    key={act.id}
+                    className="flex flex-wrap items-center justify-between gap-2 text-xs"
+                  >
+                    <span className="font-medium text-[var(--ink-primary)]">
+                      {act.title}
+                    </span>
+                    <span className="font-numeric text-[var(--status-healthy-ink)]">
+                      Health {act.baselineSnapshot.healthScore} →{" "}
+                      {act.postInterventionSnapshot?.healthScore ?? account.healthScore}
+                      {delta ? ` (${delta.healthDelta >= 0 ? "+" : ""}${delta.healthDelta})` : ""}
+                      {delta && delta.arrDefendedEur > 0
+                        ? ` · ${formatEurCompact(delta.arrDefendedEur, lang)} ${
+                            lang === "de" ? "gesichert" : "defended"
+                          }`
+                        : ""}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -353,6 +392,35 @@ function SlideCanvas({
                   </tr>
                 );
               })}
+              {executedActions.map((act) => {
+                const delta = computeActionDelta(act);
+                return (
+                  <tr key={act.id} className="bg-[var(--status-healthy-bg)]/25">
+                    <td className="font-numeric py-3 pr-3 text-xs font-semibold text-[var(--status-healthy-ink)]">
+                      {act.executedAt?.slice(0, 10) ?? "Logged"}
+                    </td>
+                    <td className="py-3 pr-3">
+                      <span className="rounded bg-[var(--status-healthy-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-healthy-ink)]">
+                        {act.approvedBy ?? act.owner}
+                      </span>
+                    </td>
+                    <td className="py-3 pr-3 text-xs font-medium text-[var(--ink-primary)]">
+                      {act.title}
+                    </td>
+                    <td className="py-3 pr-3 text-xs text-[var(--ink-secondary)]">
+                      {act.impactNote ??
+                        (delta
+                          ? `Health ${act.baselineSnapshot.healthScore} → ${act.postInterventionSnapshot?.healthScore ?? account.healthScore} (${delta.healthDelta >= 0 ? "+" : ""}${delta.healthDelta})`
+                          : "Verified via Human Approval Gate")}
+                    </td>
+                    <td className="py-3 text-right">
+                      <span className="inline-block rounded bg-[var(--status-healthy-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-healthy-ink)]">
+                        {lang === "de" ? "Gemessen" : "Measured"}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -430,6 +498,7 @@ export function EbrStudioView({
   selectedAccountId,
   onSelectAccount,
   completedActionIds,
+  executedActions = [],
   lang,
   onChangeLang,
 }: EbrStudioViewProps) {
@@ -439,6 +508,12 @@ export function EbrStudioView({
 
   const activeAccount =
     accounts.find((a) => a.id === selectedAccountId) || accounts[0];
+  const accountExecutedActions = executedActions.filter(
+    (act) =>
+      act.approvalStatus === "executed" &&
+      (act.accountId === activeAccount.id ||
+        act.domain.toLowerCase() === activeAccount.domain.toLowerCase())
+  );
 
   useEffect(() => {
     if (!isFullscreen) return;
@@ -548,6 +623,7 @@ export function EbrStudioView({
           account={activeAccount}
           lang={lang}
           completedActionIds={completedActionIds}
+          executedActions={accountExecutedActions}
         />
 
         <div className="mt-4 flex items-center justify-between">
@@ -586,6 +662,7 @@ export function EbrStudioView({
               account={activeAccount}
               lang={lang}
               completedActionIds={completedActionIds}
+          executedActions={accountExecutedActions}
             />
           </div>
         ))}
@@ -656,6 +733,7 @@ export function EbrStudioView({
                 account={activeAccount}
                 lang={lang}
                 completedActionIds={completedActionIds}
+          executedActions={accountExecutedActions}
               />
             </div>
           </div>

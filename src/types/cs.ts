@@ -307,3 +307,49 @@ export interface CustomerIntelligenceGraph {
   healthWeights: HealthWeights;
   simConfig: NrrSimulationConfig;
 }
+
+export type ActionApprovalStatus = "draft" | "approved" | "executed";
+
+export type ActionChannel =
+  | "email"
+  | "playbook"
+  | "technical_ticket"
+  | "ebr_proposal";
+
+export type ActionSource = "scanner" | "priority_queue" | "playbook";
+
+export interface ActionKpiSnapshot {
+  healthScore: number;
+  technicalHealth: number;
+  productAdoption: number;
+  onboardingProgressPct: number;
+  arrAtRiskEur: number;
+  expansionEur: number;
+  capturedAt: string;
+}
+
+export interface QueuedActionItem {
+  id: string;
+  accountId: string | null;
+  accountName: string;
+  domain: string;
+  source: ActionSource;
+  channel: ActionChannel;
+  title: string;
+  owner: string;
+  dueDate: string;
+  draftSubject: string;
+  draftBody: string;
+  rationale: string;
+  approvalStatus: ActionApprovalStatus;
+  requiresHumanApproval: boolean;
+  provenance: DataProvenance;
+  createdAt: string;
+  approvedAt?: string;
+  approvedBy?: string;
+  executedAt?: string;
+  baselineSnapshot: ActionKpiSnapshot;
+  postInterventionSnapshot?: ActionKpiSnapshot;
+  impactNote?: string;
+}
+

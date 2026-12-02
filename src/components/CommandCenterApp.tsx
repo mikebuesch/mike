@@ -9,20 +9,34 @@ import {
   DEFAULT_HEALTH_WEIGHTS,
   evaluatePortfolio,
 } from "@/lib/health-engine";
+import {
+  approveQueuedAction,
+  createDraftActionFromAccount,
+  createDraftActionFromScan,
+  createSeedActionQueue,
+  executeQueuedAction,
+  updateActionDraft,
+  type PostInterventionInput,
+} from "@/lib/intelligence/action-ledger";
 import { generateSimulatedPortfolioForScan } from "@/lib/intelligence/icp-portfolio-generator";
-import { buildPriorityQueue } from "@/lib/intelligence/priority-engine";
+import {
+  buildPriorityQueue,
+  type PriorityQueueItem,
+} from "@/lib/intelligence/priority-engine";
 import { buildScaledPortfolio120 } from "@/lib/intelligence/scaled-portfolio";
 import { resolveScanProvenance } from "@/lib/intelligence/signal-synthesizer";
 import { calculateNrrWaterfall } from "@/lib/nrr-engine";
 import type {
   AccountSegment,
   CountryCode,
+  EvaluatedAccount,
   HealthPillars,
   HealthWeights,
   Lang,
   MutualActionItem,
   NrrSimulationConfig,
   PortfolioAccount,
+  QueuedActionItem,
   ScanResult,
   SpicedBrief,
   WorkspaceTab,
@@ -30,7 +44,10 @@ import type {
 import { EbrStudioView } from "./ebr/EbrStudioView";
 import { AboutMikeModal } from "./layout/AboutMikeModal";
 import { WowJourneyStrip } from "./layout/WowJourneyStrip";
-import { PlaybooksSignalsView } from "./playbooks/PlaybooksSignalsView";
+import {
+  PlaybooksSignalsView,
+  type PlaybooksSubView,
+} from "./playbooks/PlaybooksSignalsView";
 import {
   PortfolioCommandView,
   type NewAccountInput,
@@ -264,6 +281,15 @@ export function CommandCenterApp() {
   const [completedActionIds, setCompletedActionIds] = useState<
     Record<string, boolean>
   >({});
+  const [playbooksSubView, setPlaybooksSubView] =
+    useState<PlaybooksSubView>("playbook");
+  const [queuedActions, setQueuedActions] = useState<QueuedActionItem[]>(() =>
+    createSeedActionQueue(
+      evaluatePortfolio(PORTFOLIO_ACCOUNTS, DEFAULT_HEALTH_WEIGHTS),
+      "en"
+    )
+  );
+  const [actionsModified, setActionsModified] = useState(false);
   const [portfolioMode, setPortfolioMode] =
     useState<PortfolioScaleMode>("benchmark_24");
   const [simulatedPortfolioMeta, setSimulatedPortfolioMeta] =
@@ -290,6 +316,7 @@ export function CommandCenterApp() {
         simConfig?: NrrSimulationConfig;
         completedActionIds?: Record<string, boolean>;
         simulatedPortfolioMeta?: SimulatedPortfolioMeta | null;
+        queuedActions?: QueuedActionItem[];
       };
       if (saved.portfolioMode === "scaled_120") {
         const scaled = buildScaledPortfolio120();
@@ -320,6 +347,10 @@ export function CommandCenterApp() {
       if (saved.simulatedPortfolioMeta) {
         setSimulatedPortfolioMeta(saved.simulatedPortfolioMeta);
       }
+      if (Array.isArray(saved.queuedActions)) {
+        setQueuedActions(saved.queuedActions);
+        setActionsModified(true);
+      }
     } catch {
       // Ignore malformed localStorage state
     }
@@ -330,6 +361,7 @@ export function CommandCenterApp() {
     if (!storageHydrated.current) return;
     try {
       const isModified =
+        actionsModified ||
         portfolioMode !== "benchmark_24" ||
         Boolean(simulatedPortfolioMeta) ||
         portfolioAccounts.length !== PORTFOLIO_ACCOUNTS.length ||
@@ -349,6 +381,7 @@ export function CommandCenterApp() {
             simConfig,
             completedActionIds,
             simulatedPortfolioMeta,
+            queuedActions: actionsModified ? queuedActions : undefined,
           })
         );
       } else {
@@ -358,6 +391,8 @@ export function CommandCenterApp() {
       // Ignore storage quota errors in private browsing
     }
   }, [
+    actionsModified,
+    queuedActions,
     portfolioMode,
     portfolioAccounts,
     healthWeights,
@@ -373,6 +408,14 @@ export function CommandCenterApp() {
     setSimConfig({ ...DEFAULT_SIM_CONFIG });
     setCompletedActionIds({});
     setSimulatedPortfolioMeta(null);
+    setQueuedActions(
+      createSeedActionQueue(
+        evaluatePortfolio(PORTFOLIO_ACCOUNTS, DEFAULT_HEALTH_WEIGHTS),
+        lang
+      )
+    );
+    setActionsModified(false);
+    setPlaybooksSubView("playbook");
     setSelectedAccountId(PORTFOLIO_ACCOUNTS[0].id);
     setHasPersistedEdits(false);
     try {
@@ -386,6 +429,154 @@ export function CommandCenterApp() {
         : "Demo workspace reset to default baseline"
     );
   }, [lang, showToast]);
+
+  const handleQueueScanOutreach = useCallback(
+    (scan: ScanResult, brief: SpicedBrief) => {
+      const draft = createDraftActionFromScan(scan, brief, lang);
+      setQueuedActions((prev) => [draft, ...prev]);
+      setActionsModified(true);
+      setPlaybooksSubView("actions");
+      setActiveTab("playbooks");
+      showToast(
+        lang === "de"
+          ? `Outreach-Entwurf für ${scan.domain} in die Freigabe-Warteschlange eingereiht`
+          : `Queued outreach draft for ${scan.domain} in Human Approval Gate`
+      );
+    },
+    [lang, showToast]
+  );
+
+  const handleQueuePriorityAction = useCallback(
+    (item: PriorityQueueItem) => {
+      const channel =
+        item.lane === "unblock_onboarding"
+          ? "technical_ticket"
+          : item.lane === "expand_now"
+            ? "ebr_proposal"
+            : "email";
+      const draft = createDraftActionFromAccount({
+        account: item.account,
+        source: "priority_queue",
+        channel,
+        lang,
+        customRationale: `${item.headlineReason[lang]} ${item.recommendedPlay[lang]}`,
+      });
+      setQueuedActions((prev) => [draft, ...prev]);
+      setActionsModified(true);
+      setSelectedAccountId(item.account.id);
+      setPlaybooksSubView("actions");
+      setActiveTab("playbooks");
+      showToast(
+        lang === "de"
+          ? `Prioritäts-Aktion für ${item.account.name} zur Freigabe eingereiht`
+          : `Queued priority action for ${item.account.name} for Human Approval`
+      );
+    },
+    [lang, showToast]
+  );
+
+  const handleQueueAccountEmail = useCallback(
+    (account: EvaluatedAccount, tone: "pragmatic" | "concise") => {
+      const draft = createDraftActionFromAccount({
+        account,
+        source: "playbook",
+        channel: "email",
+        lang,
+        tone,
+      });
+      setQueuedActions((prev) => [draft, ...prev]);
+      setActionsModified(true);
+      setPlaybooksSubView("actions");
+      showToast(
+        lang === "de"
+          ? `E-Mail-Entwurf für ${account.name} im Freigabe-Gate eingereiht`
+          : `Queued email draft for ${account.name} in Human Approval Gate`
+      );
+    },
+    [lang, showToast]
+  );
+
+  const handleUpdateActionDraft = useCallback(
+    (
+      actionId: string,
+      updates: Partial<Pick<QueuedActionItem, "draftSubject" | "draftBody" | "owner" | "dueDate">>
+    ) => {
+      setQueuedActions((prev) =>
+        prev.map((a) => (a.id === actionId ? updateActionDraft(a, updates) : a))
+      );
+      setActionsModified(true);
+    },
+    []
+  );
+
+  const handleApproveAction = useCallback(
+    (actionId: string) => {
+      setQueuedActions((prev) =>
+        prev.map((a) => (a.id === actionId ? approveQueuedAction(a, "Mike Buesch") : a))
+      );
+      setActionsModified(true);
+      showToast(
+        lang === "de"
+          ? "Entwurf freigegeben — jetzt bereit zum Kopieren / Ausführen & Messen"
+          : "Draft approved — ready to copy, send, and measure KPIs"
+      );
+    },
+    [lang, showToast]
+  );
+
+  const handleExecuteAction = useCallback(
+    (actionId: string, measurement: PostInterventionInput, applyToAccount: boolean) => {
+      const target = queuedActions.find((a) => a.id === actionId);
+      if (!target || target.approvalStatus !== "approved") return;
+
+      const executed = executeQueuedAction(target, measurement);
+      setQueuedActions((prev) =>
+        prev.map((a) => (a.id === actionId ? executed : a))
+      );
+      setActionsModified(true);
+
+      // Optionally sync measured KPIs straight onto the live account & NRR simulator
+      if (applyToAccount && executed.accountId) {
+        const accountId = executed.accountId;
+        setPortfolioAccounts((prev) =>
+          prev.map((acc) => {
+            if (acc.id !== accountId) return acc;
+            const targetHealth = measurement.healthScore;
+            return {
+              ...acc,
+              onboardingProgressPct: measurement.onboardingProgressPct,
+              pillars: {
+                ...acc.pillars,
+                technicalHealth: measurement.technicalHealth,
+                productAdoption: measurement.productAdoption,
+                businessRoi: Math.max(acc.pillars.businessRoi, targetHealth),
+                execEngagement: Math.max(acc.pillars.execEngagement, targetHealth),
+              },
+            };
+          })
+        );
+        if (measurement.arrAtRiskEur === 0) {
+          setSimConfig((prev) =>
+            prev.savedAccountIds.includes(accountId)
+              ? prev
+              : { ...prev, savedAccountIds: [...prev.savedAccountIds, accountId] }
+          );
+        }
+      }
+
+      showToast(
+        lang === "de"
+          ? `Intervention für ${executed.accountName} im Impact-Ledger & EBR gespeichert`
+          : `Logged Before/After impact for ${executed.accountName} to Ledger & EBR`
+      );
+    },
+    [queuedActions, lang, showToast]
+  );
+
+  const handleRemoveAction = useCallback((actionId: string) => {
+    setQueuedActions((prev) => prev.filter((a) => a.id !== actionId));
+    setActionsModified(true);
+  }, []);
 
   const handleSimulatePortfolioForScan = useCallback(() => {
     const bundle = generateSimulatedPortfolioForScan(activeScan, activeBrief);
@@ -961,6 +1152,7 @@ export function CommandCenterApp() {
               onSimulatePortfolioForScan={handleSimulatePortfolioForScan}
               onOpenTopPriorityPlaybook={() => {
                 setSelectedAccountId(topPriorityAccount.id);
+                setPlaybooksSubView("playbook");
                 setActiveTab("playbooks");
               }}
               onOpenTopPriorityEbr={() => {
@@ -988,6 +1180,7 @@ export function CommandCenterApp() {
               onRegenerateBrief={() => void fetchBriefForScan(activeScan, lang)}
               onImportScanToPortfolio={handleImportScanToPortfolio}
               onSimulatePortfolioForScan={handleSimulatePortfolioForScan}
+              onQueueScanOutreach={handleQueueScanOutreach}
             />
           )}
 
@@ -1001,12 +1194,14 @@ export function CommandCenterApp() {
               onAddAccount={handleAddAccount}
               onOpenPlaybook={(id) => {
                 setSelectedAccountId(id);
+                setPlaybooksSubView("playbook");
                 setActiveTab("playbooks");
               }}
               onOpenEbr={(id) => {
                 setSelectedAccountId(id);
                 setActiveTab("ebr");
               }}
+              onQueuePriorityAction={handleQueuePriorityAction}
               portfolioMode={portfolioMode}
               onSwitchPortfolioMode={handleSwitchPortfolioMode}
               simulatedPortfolioMeta={simulatedPortfolioMeta}
@@ -1028,6 +1223,14 @@ export function CommandCenterApp() {
                 setSelectedAccountId(id);
                 setActiveTab("ebr");
               }}
+              subView={playbooksSubView}
+              onChangeSubView={setPlaybooksSubView}
+              queuedActions={queuedActions}
+              onQueueAccountEmail={handleQueueAccountEmail}
+              onUpdateActionDraft={handleUpdateActionDraft}
+              onApproveAction={handleApproveAction}
+              onExecuteAction={handleExecuteAction}
+              onRemoveAction={handleRemoveAction}
               lang={lang}
             />
           )}
@@ -1038,6 +1241,7 @@ export function CommandCenterApp() {
               selectedAccountId={selectedAccountId}
               onSelectAccount={setSelectedAccountId}
               completedActionIds={completedActionIds}
+              executedActions={queuedActions}
               lang={lang}
               onChangeLang={handleChangeLang}
             />

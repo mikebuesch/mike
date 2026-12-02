@@ -42,6 +42,7 @@ import {
   buildPriorityQueue,
   resolveAccountLifecycle,
   summarizeLifecycleAndCoverage,
+  type PriorityQueueItem,
 } from "@/lib/intelligence/priority-engine";
 import { calculateNrrWaterfall } from "@/lib/nrr-engine";
 import type {
@@ -90,6 +91,7 @@ interface PortfolioCommandViewProps {
   onAddAccount: (input: NewAccountInput) => void;
   onOpenPlaybook: (accountId: string) => void;
   onOpenEbr: (accountId: string) => void;
+  onQueuePriorityAction?: (item: PriorityQueueItem) => void;
   portfolioMode?: PortfolioScaleMode;
   onSwitchPortfolioMode?: (mode: "benchmark_24" | "scaled_120") => void;
   simulatedPortfolioMeta?: SimulatedPortfolioMeta | null;
@@ -112,6 +114,7 @@ export function PortfolioCommandView({
   onAddAccount,
   onOpenPlaybook,
   onOpenEbr,
+  onQueuePriorityAction,
   portfolioMode = "benchmark_24",
   onSwitchPortfolioMode,
   simulatedPortfolioMeta,
@@ -936,6 +939,7 @@ export function PortfolioCommandView({
         lang={lang}
         onOpenPlaybook={onOpenPlaybook}
         onOpenEbr={onOpenEbr}
+        onQueuePriorityAction={onQueuePriorityAction}
       />
 
       {/* Lifecycle Pipeline & Coverage Tier Scale Model */}
