@@ -10,6 +10,8 @@ import {
   evaluatePortfolio,
 } from "@/lib/health-engine";
 import { generateSimulatedPortfolioForScan } from "@/lib/intelligence/icp-portfolio-generator";
+import { buildPriorityQueue } from "@/lib/intelligence/priority-engine";
+import { buildScaledPortfolio120 } from "@/lib/intelligence/scaled-portfolio";
 import { resolveScanProvenance } from "@/lib/intelligence/signal-synthesizer";
 import { calculateNrrWaterfall } from "@/lib/nrr-engine";
 import type {
@@ -32,6 +34,7 @@ import { PlaybooksSignalsView } from "./playbooks/PlaybooksSignalsView";
 import {
   PortfolioCommandView,
   type NewAccountInput,
+  type PortfolioScaleMode,
   type SimulatedPortfolioMeta,
 } from "./portfolio/PortfolioCommandView";
 import { RealTrackRecordView } from "./proof/RealTrackRecordView";
@@ -261,6 +264,8 @@ export function CommandCenterApp() {
   const [completedActionIds, setCompletedActionIds] = useState<
     Record<string, boolean>
   >({});
+  const [portfolioMode, setPortfolioMode] =
+    useState<PortfolioScaleMode>("benchmark_24");
   const [simulatedPortfolioMeta, setSimulatedPortfolioMeta] =
     useState<SimulatedPortfolioMeta | null>(null);
   const [hasPersistedEdits, setHasPersistedEdits] = useState(false);
@@ -279,14 +284,28 @@ export function CommandCenterApp() {
       const raw = window.localStorage.getItem(WORKSPACE_STORAGE_KEY);
       if (!raw) return;
       const saved = JSON.parse(raw) as {
+        portfolioMode?: PortfolioScaleMode;
         portfolioAccounts?: PortfolioAccount[];
         healthWeights?: HealthWeights;
         simConfig?: NrrSimulationConfig;
         completedActionIds?: Record<string, boolean>;
         simulatedPortfolioMeta?: SimulatedPortfolioMeta | null;
       };
-      if (Array.isArray(saved.portfolioAccounts) && saved.portfolioAccounts.length > 0) {
+      if (saved.portfolioMode === "scaled_120") {
+        const scaled = buildScaledPortfolio120();
+        setPortfolioAccounts(scaled.accounts);
+        setPortfolioMode("scaled_120");
+        setHasPersistedEdits(true);
+      } else if (
+        Array.isArray(saved.portfolioAccounts) &&
+        saved.portfolioAccounts.length > 0
+      ) {
         setPortfolioAccounts(saved.portfolioAccounts);
+        if (saved.portfolioMode) {
+          setPortfolioMode(saved.portfolioMode);
+        } else if (saved.simulatedPortfolioMeta) {
+          setPortfolioMode("simulated_icp");
+        }
         setHasPersistedEdits(true);
       }
       if (saved.healthWeights) {
@@ -311,6 +330,7 @@ export function CommandCenterApp() {
     if (!storageHydrated.current) return;
     try {
       const isModified =
+        portfolioMode !== "benchmark_24" ||
         Boolean(simulatedPortfolioMeta) ||
         portfolioAccounts.length !== PORTFOLIO_ACCOUNTS.length ||
         Object.keys(completedActionIds).length > 0 ||
@@ -321,7 +341,10 @@ export function CommandCenterApp() {
         window.localStorage.setItem(
           WORKSPACE_STORAGE_KEY,
           JSON.stringify({
-            portfolioAccounts,
+            portfolioMode,
+            // Avoid serializing all 120 generated accounts into localStorage; rebuild deterministically on load
+            portfolioAccounts:
+              portfolioMode === "scaled_120" ? undefined : portfolioAccounts,
             healthWeights,
             simConfig,
             completedActionIds,
@@ -335,6 +358,7 @@ export function CommandCenterApp() {
       // Ignore storage quota errors in private browsing
     }
   }, [
+    portfolioMode,
     portfolioAccounts,
     healthWeights,
     simConfig,
@@ -344,6 +368,7 @@ export function CommandCenterApp() {
 
   const handleResetWorkspace = useCallback(() => {
     setPortfolioAccounts(PORTFOLIO_ACCOUNTS);
+    setPortfolioMode("benchmark_24");
     setHealthWeights({ ...DEFAULT_HEALTH_WEIGHTS });
     setSimConfig({ ...DEFAULT_SIM_CONFIG });
     setCompletedActionIds({});
@@ -365,6 +390,7 @@ export function CommandCenterApp() {
   const handleSimulatePortfolioForScan = useCallback(() => {
     const bundle = generateSimulatedPortfolioForScan(activeScan, activeBrief);
     setPortfolioAccounts(bundle.accounts);
+    setPortfolioMode("simulated_icp");
     setSimulatedPortfolioMeta({
       sourceDomain: bundle.sourceDomain,
       companyDisplayName: bundle.companyDisplayName,
@@ -389,6 +415,7 @@ export function CommandCenterApp() {
 
   const handleSwitchToBenchmarkPortfolio = useCallback(() => {
     setPortfolioAccounts(PORTFOLIO_ACCOUNTS);
+    setPortfolioMode("benchmark_24");
     setSimulatedPortfolioMeta(null);
     setSimConfig({ ...DEFAULT_SIM_CONFIG });
     setSelectedAccountId(PORTFOLIO_ACCOUNTS[0].id);
@@ -398,6 +425,33 @@ export function CommandCenterApp() {
         : "Switched back to €2.42M DACH Benchmark Portfolio (24 Accounts)"
     );
   }, [lang, showToast]);
+
+  const handleSwitchPortfolioMode = useCallback(
+    (mode: "benchmark_24" | "scaled_120") => {
+      if (mode === "benchmark_24") {
+        handleSwitchToBenchmarkPortfolio();
+        return;
+      }
+      const scaled = buildScaledPortfolio120();
+      setPortfolioAccounts(scaled.accounts);
+      setPortfolioMode("scaled_120");
+      setSimulatedPortfolioMeta(null);
+      setSimConfig({
+        mode: "macro",
+        savedAccountIds: scaled.defaultSavedIds,
+        expandedAccountIds: scaled.defaultExpandedIds,
+        macroSaveRatePct: 68,
+        macroExpansionRatePct: 72,
+      });
+      setSelectedAccountId(scaled.accounts[0].id);
+      showToast(
+        lang === "de"
+          ? "Skaliertes DACH-CS-Modell geladen: 120 Accounts (~8,4 Mio. € ARR)"
+          : "Loaded Scaled DACH CS Operating Model: 120 Accounts (~€8.4M ARR)"
+      );
+    },
+    [handleSwitchToBenchmarkPortfolio, lang, showToast]
+  );
 
   const evaluatedAccounts = useMemo(
     () =>
@@ -415,12 +469,8 @@ export function CommandCenterApp() {
   );
 
   const topPriorityAccount = useMemo(() => {
-    const sorted = [...evaluatedAccounts].sort((a, b) => {
-      const aUrgency = (100 - a.healthScore) * (a.arr / 100000);
-      const bUrgency = (100 - b.healthScore) * (b.arr / 100000);
-      return bUrgency - aUrgency;
-    });
-    return sorted[0] ?? evaluatedAccounts[0];
+    const ranked = buildPriorityQueue(evaluatedAccounts);
+    return ranked[0]?.account ?? evaluatedAccounts[0];
   }, [evaluatedAccounts]);
 
   const fetchBriefForScan = useCallback(
@@ -957,6 +1007,8 @@ export function CommandCenterApp() {
                 setSelectedAccountId(id);
                 setActiveTab("ebr");
               }}
+              portfolioMode={portfolioMode}
+              onSwitchPortfolioMode={handleSwitchPortfolioMode}
               simulatedPortfolioMeta={simulatedPortfolioMeta}
               onSwitchToBenchmarkPortfolio={handleSwitchToBenchmarkPortfolio}
               lang={lang}

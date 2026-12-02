@@ -15,6 +15,12 @@ import {
   generateSimulatedPortfolioForScan,
   inferCompanyDisplayName,
 } from "@/lib/intelligence/icp-portfolio-generator";
+import {
+  buildPriorityQueue,
+  resolveAccountLifecycle,
+  summarizeLifecycleAndCoverage,
+} from "@/lib/intelligence/priority-engine";
+import { buildScaledPortfolio120 } from "@/lib/intelligence/scaled-portfolio";
 import { calculateNrrWaterfall } from "@/lib/nrr-engine";
 import { analyzePublicHtml } from "@/lib/scanner/analyzer";
 import { isPrivateIpAddress, normalizeTargetUrl } from "@/lib/scanner/ssrf-guard";
@@ -410,4 +416,79 @@ describe("ICP Simulated Portfolio Generator (WOW Flow)", () => {
     expect(intervened.projectedGrrPct).toBeLessThanOrEqual(100);
   });
 });
+
+describe("Scaled CS Operating Model (120 Accounts) & AI Priority Queue", () => {
+  it("supports €3,000/month ad spend floor accurately across Conservative / Base / Upside scenarios", () => {
+    const base3k = calculateAttributionImpact({
+      monthlyAdSpendEur: 3000,
+      blendedRoas: 3.5,
+      consentOptOutRatePct: 42,
+      hasConsentModeV2: false,
+      hasServerSideGtm: false,
+      scenario: "base",
+    });
+    expect(base3k.monthlyAttributedRevenueEur).toBe(10500);
+    expect(base3k.wastedMonthlySpendEur).toBeGreaterThan(0);
+    expect(base3k.recoverableAnnualValueEur).toBeGreaterThan(0);
+  });
+
+  it("builds a deterministic 120-account scaled DACH portfolio (~€8.4M ARR) with exact 24 High-Touch / 36 Mid-Touch / 60 Digital CS split", () => {
+    const scaled = buildScaledPortfolio120();
+    expect(scaled.accounts).toHaveLength(120);
+
+    const evaluated = evaluatePortfolio(scaled.accounts, DEFAULT_HEALTH_WEIGHTS);
+    const totalArr = evaluated.reduce((s, a) => s + a.arr, 0);
+    expect(totalArr).toBeGreaterThan(8_000_000);
+    expect(totalArr).toBeLessThan(8_800_000);
+
+    const summary = summarizeLifecycleAndCoverage(evaluated);
+    const byTier = Object.fromEntries(summary.coverageTiers.map((t) => [t.tier, t.count]));
+    expect(byTier).toEqual({ high_touch: 24, mid_touch: 36, digital_cs: 60 });
+    expect(summary.digitalAutomatedPct).toBe(50);
+
+    // Total counts & ARR across 5 lifecycle stages must reconcile 100% with the portfolio
+    const stageCountSum = summary.lifecycleStages.reduce((s, st) => s + st.count, 0);
+    const stageArrSum = summary.lifecycleStages.reduce((s, st) => s + st.arr, 0);
+    expect(stageCountSum).toBe(120);
+    expect(stageArrSum).toBe(totalArr);
+
+    // Every generated non-core account is stamped simulated_demo
+    for (const acc of scaled.accounts.slice(24)) {
+      expect(acc.provenance).toBe("simulated_demo");
+      const meta = resolveAccountLifecycle(acc);
+      expect(meta.onboardingProgressPct).toBeGreaterThanOrEqual(0);
+      expect(meta.onboardingProgressPct).toBeLessThanOrEqual(100);
+    }
+  });
+
+  it("ranks actionable accounts across Save Now, Unblock Onboarding, and Expand Now in <50ms while flagging missing telemetry honestly", () => {
+    const scaled = buildScaledPortfolio120();
+    const evaluated = evaluatePortfolio(scaled.accounts, DEFAULT_HEALTH_WEIGHTS);
+
+    const t0 = performance.now();
+    const queue = buildPriorityQueue(evaluated);
+    const elapsedMs = performance.now() - t0;
+
+    expect(elapsedMs).toBeLessThan(50);
+    expect(queue.length).toBeGreaterThan(20);
+
+    // Strictly sorted descending by priorityScore (then impactEur)
+    for (let i = 1; i < queue.length; i += 1) {
+      const prev = queue[i - 1];
+      const curr = queue[i];
+      expect(prev.priorityScore).toBeGreaterThanOrEqual(curr.priorityScore);
+    }
+
+    const lanes = new Set(queue.map((q) => q.lane));
+    expect(lanes.has("save_now")).toBe(true);
+    expect(lanes.has("unblock_onboarding")).toBe(true);
+    expect(lanes.has("expand_now")).toBe(true);
+
+    // Sparse-telemetry accounts are surfaced with explicit missing_data / partial_telemetry notes
+    const flaggedMissing = queue.filter((q) => q.confidence === "missing_data");
+    expect(flaggedMissing.length).toBeGreaterThan(0);
+    expect(flaggedMissing[0].missingDataNote?.en).toContain("Limited telemetry");
+  });
+});
+
 

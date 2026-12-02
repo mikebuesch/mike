@@ -34,18 +34,33 @@ import {
   normalizeWeights,
   summarizeHealthDistribution,
 } from "@/lib/health-engine";
+import {
+  COVERAGE_LABELS,
+  COVERAGE_TIER_ORDER,
+  LIFECYCLE_LABELS,
+  LIFECYCLE_STAGE_ORDER,
+  buildPriorityQueue,
+  resolveAccountLifecycle,
+  summarizeLifecycleAndCoverage,
+} from "@/lib/intelligence/priority-engine";
 import { calculateNrrWaterfall } from "@/lib/nrr-engine";
 import type {
   AccountSegment,
   BilingualText,
   CountryCode,
+  CoverageTier,
   EvaluatedAccount,
   HealthBand,
   HealthPillars,
   HealthWeights,
   Lang,
+  LifecycleStage,
   NrrSimulationConfig,
 } from "@/types/cs";
+import { AiPriorityQueuePanel } from "./AiPriorityQueuePanel";
+import { LifecycleCoverageStrip } from "./LifecycleCoverageStrip";
+
+export type PortfolioScaleMode = "benchmark_24" | "scaled_120" | "simulated_icp";
 
 export interface SimulatedPortfolioMeta {
   sourceDomain: string;
@@ -75,6 +90,8 @@ interface PortfolioCommandViewProps {
   onAddAccount: (input: NewAccountInput) => void;
   onOpenPlaybook: (accountId: string) => void;
   onOpenEbr: (accountId: string) => void;
+  portfolioMode?: PortfolioScaleMode;
+  onSwitchPortfolioMode?: (mode: "benchmark_24" | "scaled_120") => void;
   simulatedPortfolioMeta?: SimulatedPortfolioMeta | null;
   onSwitchToBenchmarkPortfolio?: () => void;
   lang: Lang;
@@ -95,6 +112,8 @@ export function PortfolioCommandView({
   onAddAccount,
   onOpenPlaybook,
   onOpenEbr,
+  portfolioMode = "benchmark_24",
+  onSwitchPortfolioMode,
   simulatedPortfolioMeta,
   onSwitchToBenchmarkPortfolio,
   lang,
@@ -103,8 +122,12 @@ export function PortfolioCommandView({
   const [search, setSearch] = useState("");
   const [bandFilter, setBandFilter] = useState<"all" | HealthBand>("all");
   const [regionFilter, setRegionFilter] = useState<"all" | CountryCode>("all");
+  const [stageFilter, setStageFilter] = useState<"all" | LifecycleStage>("all");
+  const [tierFilter, setTierFilter] = useState<"all" | CoverageTier>("all");
   const [sortBy, setSortBy] = useState<"health" | "arr" | "renewal">("health");
   const [sortAsc, setSortAsc] = useState(true);
+  const [pageSize, setPageSize] = useState<number>(25);
+  const [pageIndex, setPageIndex] = useState<number>(0);
 
   // Add Custom Account Modal State
   const [showAddModal, setShowAddModal] = useState(false);
@@ -130,6 +153,11 @@ export function PortfolioCommandView({
     [accounts, simConfig]
   );
   const normWeights = useMemo(() => normalizeWeights(weights), [weights]);
+  const priorityQueue = useMemo(() => buildPriorityQueue(accounts), [accounts]);
+  const lifecycleSummary = useMemo(
+    () => summarizeLifecycleAndCoverage(accounts),
+    [accounts]
+  );
 
   const shiftedAccounts = useMemo(
     () => accounts.filter((a) => a.bandChanged !== null),
@@ -162,6 +190,9 @@ export function PortfolioCommandView({
       .filter((a) => {
         if (bandFilter !== "all" && a.healthBand !== bandFilter) return false;
         if (regionFilter !== "all" && a.country !== regionFilter) return false;
+        const meta = resolveAccountLifecycle(a);
+        if (stageFilter !== "all" && meta.lifecycleStage !== stageFilter) return false;
+        if (tierFilter !== "all" && meta.coverageTier !== tierFilter) return false;
         if (q) {
           const hay =
             `${a.name} ${a.city} ${a.segment} ${a.techStack.join(" ")}`.toLowerCase();
@@ -175,7 +206,18 @@ export function PortfolioCommandView({
         if (sortBy === "renewal") return (a.daysToRenewal - b.daysToRenewal) * mult;
         return (a.healthScore - b.healthScore) * mult;
       });
-  }, [accounts, search, bandFilter, regionFilter, sortBy, sortAsc]);
+  }, [accounts, search, bandFilter, regionFilter, stageFilter, tierFilter, sortBy, sortAsc]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredAccounts.length / pageSize));
+  const safePageIndex = Math.min(pageIndex, totalPages - 1);
+  const paginatedAccounts = useMemo(
+    () =>
+      filteredAccounts.slice(
+        safePageIndex * pageSize,
+        safePageIndex * pageSize + pageSize
+      ),
+    [filteredAccounts, safePageIndex, pageSize]
+  );
 
   const toggleSort = (col: "health" | "arr" | "renewal") => {
     if (sortBy === col) {
@@ -184,6 +226,7 @@ export function PortfolioCommandView({
       setSortBy(col);
       setSortAsc(col !== "arr");
     }
+    setPageIndex(0);
   };
 
   const toggleSavedAccount = (id: string) => {
@@ -256,7 +299,11 @@ export function PortfolioCommandView({
                   ? lang === "de"
                     ? `Simulierte Kunden für ${simulatedPortfolioMeta.sourceDomain} · ${accounts.length} Accounts`
                     : `Simulated Fictional Customers for ${simulatedPortfolioMeta.sourceDomain} · ${accounts.length} Accounts`
-                  : `${copy.simulatedBadge} · ${accounts.length} Accounts`
+                  : portfolioMode === "scaled_120"
+                    ? lang === "de"
+                      ? `Skaliertes DACH-Betriebsmodell (Simuliert) · ${accounts.length} Accounts`
+                      : `Scaled DACH CS Operating Model (Simulated) · ${accounts.length} Accounts`
+                    : `${copy.simulatedBadge} · ${accounts.length} Accounts`
               }
             />
             {accounts.some((a) => a.provenance && a.provenance !== "simulated_demo") && (
@@ -276,19 +323,75 @@ export function PortfolioCommandView({
               ? lang === "de"
                 ? `${simulatedPortfolioMeta.companyDisplayName} — Simuliertes CS-Portfolio & NRR`
                 : `${simulatedPortfolioMeta.companyDisplayName} — Simulated Customer Portfolio & NRR`
-              : copy.title}
+              : portfolioMode === "scaled_120"
+                ? lang === "de"
+                  ? "Skaliertes DACH-CS-Portfolio (120 Accounts · High-Touch bis Digital CS)"
+                  : "Scaled DACH CS Operating Model (120 Accounts · High-Touch to Digital CS)"
+                : copy.title}
           </h1>
           <p className="mt-1 max-w-3xl text-sm text-[var(--ink-secondary)]">
             {simulatedPortfolioMeta
               ? lang === "de"
                 ? `Fiktives Demo-Portfolio (${simulatedPortfolioMeta.archetypeLabel.de}), modelliert auf Basis des Live-Scans von ${simulatedPortfolioMeta.sourceDomain}. Alle ARR-, Health- und NRR-Werte sind klar markierte Simulationen.`
                 : `Fictional demo customer book (${simulatedPortfolioMeta.archetypeLabel.en}) tailored to the live scan of ${simulatedPortfolioMeta.sourceDomain}. All ARR, health, and NRR outcomes shown are clearly labeled simulations.`
-              : copy.subtitle}
+              : portfolioMode === "scaled_120"
+                ? lang === "de"
+                  ? "Demonstrationsmodell für 100+ Kunden: 24 High-Touch Strategic Accounts + 36 Mid-Touch Pod Accounts + 60 automatisierte Digital-CS-Accounts (~8,4 Mio. € ARR) mit KI-Prioritätenliste."
+                  : "100+ account CS operating model: 24 High-Touch Strategic + 36 Mid-Touch Pod + 60 automated Digital CS accounts (~€8.4M ARR) prioritized by the Customer Health Agent."
+                : copy.subtitle}
           </p>
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {simulatedPortfolioMeta && onSwitchToBenchmarkPortfolio && (
+          {onSwitchPortfolioMode && (
+            <div
+              className="inline-flex items-center rounded-lg border border-[var(--border-hairline)] bg-white p-0.5 text-xs"
+              role="group"
+              aria-label={lang === "de" ? "Portfolio-Skalierung" : "Portfolio Operating Scale"}
+            >
+              {portfolioMode === "simulated_icp" && simulatedPortfolioMeta && (
+                <span className="rounded-md bg-[var(--ink-primary)] px-2.5 py-1.5 font-medium text-[#fcfaf7]">
+                  {simulatedPortfolioMeta.companyDisplayName} ({accounts.length})
+                </span>
+              )}
+              <button
+                id="portfolio-mode-24"
+                type="button"
+                onClick={() => {
+                  setStageFilter("all");
+                  setTierFilter("all");
+                  setPageIndex(0);
+                  onSwitchPortfolioMode("benchmark_24");
+                }}
+                className={`rounded-md px-2.5 py-1.5 font-medium transition ${
+                  portfolioMode === "benchmark_24"
+                    ? "bg-[var(--ink-primary)] text-[#fcfaf7]"
+                    : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                }`}
+              >
+                {lang === "de" ? "DACH Kern (24)" : "DACH Core (24)"}
+              </button>
+              <button
+                id="portfolio-mode-120"
+                type="button"
+                onClick={() => {
+                  setStageFilter("all");
+                  setTierFilter("all");
+                  setPageIndex(0);
+                  onSwitchPortfolioMode("scaled_120");
+                }}
+                className={`rounded-md px-2.5 py-1.5 font-medium transition ${
+                  portfolioMode === "scaled_120"
+                    ? "bg-[var(--ink-primary)] text-[#fcfaf7]"
+                    : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                }`}
+              >
+                {lang === "de" ? "Skaliert (120 · 8,4 Mio. €)" : "Scaled CS (120 · €8.4M)"}
+              </button>
+            </div>
+          )}
+
+          {simulatedPortfolioMeta && onSwitchToBenchmarkPortfolio && !onSwitchPortfolioMode && (
             <button
               id="switch-benchmark-portfolio-btn"
               type="button"
@@ -827,14 +930,61 @@ export function PortfolioCommandView({
         </div>
       </section>
 
+      {/* Customer Health Agent — AI Priority Queue */}
+      <AiPriorityQueuePanel
+        items={priorityQueue}
+        lang={lang}
+        onOpenPlaybook={onOpenPlaybook}
+        onOpenEbr={onOpenEbr}
+      />
+
+      {/* Lifecycle Pipeline & Coverage Tier Scale Model */}
+      <LifecycleCoverageStrip
+        lang={lang}
+        lifecycleStages={lifecycleSummary.lifecycleStages}
+        coverageTiers={lifecycleSummary.coverageTiers}
+        digitalAutomatedPct={lifecycleSummary.digitalAutomatedPct}
+        avgOnboardingPct={lifecycleSummary.avgOnboardingPct}
+        onboardingCount={lifecycleSummary.onboardingCount}
+        selectedStage={stageFilter}
+        selectedTier={tierFilter}
+        onSelectStage={(next) => {
+          setStageFilter(next);
+          setPageIndex(0);
+        }}
+        onSelectTier={(next) => {
+          setTierFilter(next);
+          setPageIndex(0);
+        }}
+      />
+
       {/* Interactive Account Book */}
       <section className="cs-card overflow-hidden">
         <div className="flex flex-col justify-between gap-3 border-b border-[var(--border-hairline)] p-4 sm:flex-row sm:items-center">
-          <h2 className="text-base font-semibold text-[var(--ink-primary)]">
-            {lang === "de"
-              ? `DACH-Kundenportfolio (${accounts.length} Accounts)`
-              : `DACH Account Book (${accounts.length} Accounts)`}
-          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-base font-semibold text-[var(--ink-primary)]">
+              {lang === "de"
+                ? `DACH-Kundenportfolio (${filteredAccounts.length} / ${accounts.length} Accounts)`
+                : `DACH Account Book (${filteredAccounts.length} / ${accounts.length} Accounts)`}
+            </h2>
+            {(stageFilter !== "all" || tierFilter !== "all" || bandFilter !== "all" || regionFilter !== "all" || search.trim() !== "") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setBandFilter("all");
+                  setRegionFilter("all");
+                  setStageFilter("all");
+                  setTierFilter("all");
+                  setPageIndex(0);
+                }}
+                className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-primary)] hover:bg-white"
+              >
+                <X className="h-3 w-3" />
+                {lang === "de" ? "Filter zurücksetzen" : "Clear filters"}
+              </button>
+            )}
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
@@ -843,16 +993,60 @@ export function PortfolioCommandView({
                 id="portfolio-search-input"
                 type="text"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPageIndex(0);
+                }}
                 placeholder={copy.searchPlaceholder}
-                className="w-52 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-1.5 pl-8 pr-3 text-xs text-[var(--ink-primary)] outline-none focus:border-[var(--accent-primary)]"
+                className="w-48 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-1.5 pl-8 pr-3 text-xs text-[var(--ink-primary)] outline-none focus:border-[var(--accent-primary)]"
               />
             </div>
 
             <select
+              id="portfolio-stage-filter"
+              value={stageFilter}
+              onChange={(e) => {
+                setStageFilter(e.target.value as "all" | LifecycleStage);
+                setPageIndex(0);
+              }}
+              className="rounded-lg border border-[var(--border-hairline)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--ink-primary)] outline-none focus:border-[var(--accent-primary)]"
+            >
+              <option value="all">
+                {lang === "de" ? "Alle Phasen" : "All Stages"}
+              </option>
+              {LIFECYCLE_STAGE_ORDER.map((stage) => (
+                <option key={stage} value={stage}>
+                  {LIFECYCLE_LABELS[stage][lang]}
+                </option>
+              ))}
+            </select>
+
+            <select
+              id="portfolio-tier-filter"
+              value={tierFilter}
+              onChange={(e) => {
+                setTierFilter(e.target.value as "all" | CoverageTier);
+                setPageIndex(0);
+              }}
+              className="rounded-lg border border-[var(--border-hairline)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--ink-primary)] outline-none focus:border-[var(--accent-primary)]"
+            >
+              <option value="all">
+                {lang === "de" ? "Alle Tiers" : "All Coverage"}
+              </option>
+              {COVERAGE_TIER_ORDER.map((tier) => (
+                <option key={tier} value={tier}>
+                  {COVERAGE_LABELS[tier][lang]}
+                </option>
+              ))}
+            </select>
+
+            <select
               id="portfolio-band-filter"
               value={bandFilter}
-              onChange={(e) => setBandFilter(e.target.value as "all" | HealthBand)}
+              onChange={(e) => {
+                setBandFilter(e.target.value as "all" | HealthBand);
+                setPageIndex(0);
+              }}
               className="rounded-lg border border-[var(--border-hairline)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--ink-primary)] outline-none focus:border-[var(--accent-primary)]"
             >
               <option value="all">{copy.allBands}</option>
@@ -864,7 +1058,10 @@ export function PortfolioCommandView({
             <select
               id="portfolio-region-filter"
               value={regionFilter}
-              onChange={(e) => setRegionFilter(e.target.value as "all" | CountryCode)}
+              onChange={(e) => {
+                setRegionFilter(e.target.value as "all" | CountryCode);
+                setPageIndex(0);
+              }}
               className="rounded-lg border border-[var(--border-hairline)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--ink-primary)] outline-none focus:border-[var(--accent-primary)]"
             >
               <option value="all">{copy.allRegions}</option>
@@ -880,6 +1077,9 @@ export function PortfolioCommandView({
             <thead>
               <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/70 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                 <th className="px-4 py-3">{copy.columns.account}</th>
+                <th className="hidden px-3 py-3 lg:table-cell">
+                  {lang === "de" ? "Lifecycle & Tier" : "Lifecycle & Tier"}
+                </th>
                 <th className="px-3 py-3">
                   <button
                     type="button"
@@ -915,128 +1115,195 @@ export function PortfolioCommandView({
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-hairline)]">
-              {filteredAccounts.map((acc) => (
-                <tr
-                  key={acc.id}
-                  className={`transition hover:bg-[var(--bg-canvas)]/70 ${
-                    acc.bandChanged ? "animate-band-shift" : ""
-                  }`}
-                >
-                  <td className="px-4 py-3">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-semibold text-[var(--ink-primary)]">
-                        {acc.name}
-                      </span>
-                      {acc.provenance && acc.provenance !== "simulated_demo" && (
-                        <ProvenanceBadge
-                          provenance={acc.provenance}
-                          lang={lang}
-                          compact
-                        />
-                      )}
-                    </div>
-                    <div className="text-xs text-[var(--ink-muted)]">
-                      {acc.city}, {acc.country} · {acc.segment}
-                    </div>
-                  </td>
-
-                  <td className="px-3 py-3">
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className={`font-numeric inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ${BAND_PILL[acc.healthBand]}`}
-                      >
-                        {acc.healthScore}
-                      </span>
-                      {acc.bandChanged === "improved" && (
-                        <span
-                          className="font-numeric inline-flex items-center text-[11px] font-medium text-[var(--status-healthy-ink)]"
-                          title={`Shifted from ${acc.previousScore}`}
-                        >
-                          <ArrowUpRight className="h-3 w-3" />
-                          {acc.previousScore}→{acc.healthScore}
+              {paginatedAccounts.map((acc) => {
+                const meta = resolveAccountLifecycle(acc);
+                return (
+                  <tr
+                    key={acc.id}
+                    className={`transition hover:bg-[var(--bg-canvas)]/70 ${
+                      acc.bandChanged ? "animate-band-shift" : ""
+                    }`}
+                  >
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-semibold text-[var(--ink-primary)]">
+                          {acc.name}
                         </span>
-                      )}
-                      {acc.bandChanged === "declined" && (
-                        <span
-                          className="font-numeric inline-flex items-center text-[11px] font-medium text-[var(--status-risk-ink)]"
-                          title={`Shifted from ${acc.previousScore}`}
-                        >
-                          <ArrowDownRight className="h-3 w-3" />
-                          {acc.previousScore}→{acc.healthScore}
-                        </span>
-                      )}
-                    </div>
-                  </td>
-
-                  <td className="px-3 py-3">
-                    <div className="font-numeric font-semibold text-[var(--ink-primary)]">
-                      {formatEurCompact(acc.arr, lang)}
-                    </div>
-                    {acc.expansionPotential > 0 && (
-                      <div className="font-numeric text-[11px] font-medium text-[var(--status-expansion-ink)]">
-                        +{formatEurCompact(acc.expansionPotential, lang)}
+                        {acc.provenance && acc.provenance !== "simulated_demo" && (
+                          <ProvenanceBadge
+                            provenance={acc.provenance}
+                            lang={lang}
+                            compact
+                          />
+                        )}
                       </div>
-                    )}
-                  </td>
+                      <div className="text-xs text-[var(--ink-muted)]">
+                        {acc.city}, {acc.country} · {acc.segment}
+                      </div>
+                    </td>
 
-                  <td className="px-3 py-3">
-                    <span
-                      className={`font-numeric text-xs font-medium ${
-                        acc.daysToRenewal <= 90
-                          ? "font-semibold text-[var(--status-risk-ink)]"
-                          : "text-[var(--ink-secondary)]"
-                      }`}
-                    >
-                      {acc.daysToRenewal}d
-                    </span>
-                    <div className="font-numeric text-[11px] text-[var(--ink-muted)]">
-                      {acc.renewalDate}
-                    </div>
-                  </td>
+                    <td className="hidden px-3 py-3 lg:table-cell">
+                      <div className="flex items-center gap-1.5">
+                        <span className="rounded border border-[var(--border-hairline)] bg-white px-2 py-0.5 text-[11px] font-medium text-[var(--ink-primary)]">
+                          {LIFECYCLE_LABELS[meta.lifecycleStage][lang]}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex items-center gap-2 text-[11px] text-[var(--ink-muted)]">
+                        <span>{COVERAGE_LABELS[meta.coverageTier][lang]}</span>
+                        {meta.lifecycleStage === "onboarding" && (
+                          <span className="font-numeric font-medium text-[var(--accent-primary)]">
+                            · {meta.onboardingProgressPct}%
+                          </span>
+                        )}
+                      </div>
+                    </td>
 
-                  <td className="hidden px-3 py-3 md:table-cell">
-                    <div className="flex flex-wrap gap-1">
-                      {acc.techStack.slice(0, 3).map((tag) => (
+                    <td className="px-3 py-3">
+                      <div className="flex items-center gap-1.5">
                         <span
-                          key={tag}
-                          className="rounded bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]"
+                          className={`font-numeric inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ${BAND_PILL[acc.healthBand]}`}
                         >
-                          {tag}
+                          {acc.healthScore}
                         </span>
-                      ))}
-                      {acc.techStack.length > 3 && (
-                        <span className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--ink-muted)]">
-                          +{acc.techStack.length - 3}
-                        </span>
-                      )}
-                    </div>
-                  </td>
+                        {acc.bandChanged === "improved" && (
+                          <span
+                            className="font-numeric inline-flex items-center text-[11px] font-medium text-[var(--status-healthy-ink)]"
+                            title={`Shifted from ${acc.previousScore}`}
+                          >
+                            <ArrowUpRight className="h-3 w-3" />
+                            {acc.previousScore}→{acc.healthScore}
+                          </span>
+                        )}
+                        {acc.bandChanged === "declined" && (
+                          <span
+                            className="font-numeric inline-flex items-center text-[11px] font-medium text-[var(--status-risk-ink)]"
+                            title={`Shifted from ${acc.previousScore}`}
+                          >
+                            <ArrowDownRight className="h-3 w-3" />
+                            {acc.previousScore}→{acc.healthScore}
+                          </span>
+                        )}
+                      </div>
+                    </td>
 
-                  <td className="px-4 py-3 text-right">
-                    <div className="inline-flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => onOpenPlaybook(acc.id)}
-                        className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-white px-2.5 py-1 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
+                    <td className="px-3 py-3">
+                      <div className="font-numeric font-semibold text-[var(--ink-primary)]">
+                        {formatEurCompact(acc.arr, lang)}
+                      </div>
+                      {acc.expansionPotential > 0 && (
+                        <div className="font-numeric text-[11px] font-medium text-[var(--status-expansion-ink)]">
+                          +{formatEurCompact(acc.expansionPotential, lang)}
+                        </div>
+                      )}
+                    </td>
+
+                    <td className="px-3 py-3">
+                      <span
+                        className={`font-numeric text-xs font-medium ${
+                          acc.daysToRenewal <= 90
+                            ? "font-semibold text-[var(--status-risk-ink)]"
+                            : "text-[var(--ink-secondary)]"
+                        }`}
                       >
-                        <BookOpen className="h-3 w-3" />
-                        {copy.openPlaybook}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onOpenEbr(acc.id)}
-                        className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--accent-primary)]"
-                      >
-                        <Presentation className="h-3 w-3" />
-                        {copy.presentEbr}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        {acc.daysToRenewal}d
+                      </span>
+                      <div className="font-numeric text-[11px] text-[var(--ink-muted)]">
+                        {acc.renewalDate}
+                      </div>
+                    </td>
+
+                    <td className="hidden px-3 py-3 md:table-cell">
+                      <div className="flex flex-wrap gap-1">
+                        {acc.techStack.slice(0, 3).map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                        {acc.techStack.length > 3 && (
+                          <span className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--ink-muted)]">
+                            +{acc.techStack.length - 3}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => onOpenPlaybook(acc.id)}
+                          className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-white px-2.5 py-1 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
+                        >
+                          <BookOpen className="h-3 w-3" />
+                          {copy.openPlaybook}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onOpenEbr(acc.id)}
+                          className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-medium text-[var(--ink-secondary)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--accent-primary)]"
+                        >
+                          <Presentation className="h-3 w-3" />
+                          {copy.presentEbr}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
+
+        {/* Fast Client Pagination when >25 rows */}
+        {filteredAccounts.length > 25 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]/50 px-4 py-3 text-xs text-[var(--ink-secondary)]">
+            <span className="font-numeric">
+              {lang === "de" ? "Zeige" : "Showing"}{" "}
+              {safePageIndex * pageSize + 1}–
+              {Math.min((safePageIndex + 1) * pageSize, filteredAccounts.length)}{" "}
+              {lang === "de" ? "von" : "of"} {filteredAccounts.length}
+            </span>
+
+            <div className="flex items-center gap-2">
+              <select
+                aria-label={lang === "de" ? "Zeilen pro Seite" : "Rows per page"}
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPageIndex(0);
+                }}
+                className="rounded-md border border-[var(--border-hairline)] bg-white px-2 py-1 text-xs text-[var(--ink-primary)]"
+              >
+                <option value={25}>25 / {lang === "de" ? "Seite" : "page"}</option>
+                <option value={50}>50 / {lang === "de" ? "Seite" : "page"}</option>
+                <option value={200}>{lang === "de" ? "Alle" : "All"}</option>
+              </select>
+
+              <button
+                type="button"
+                disabled={safePageIndex <= 0}
+                onClick={() => setPageIndex((p) => Math.max(0, p - 1))}
+                className="rounded-md border border-[var(--border-hairline)] bg-white px-2.5 py-1 text-xs font-medium text-[var(--ink-primary)] disabled:opacity-40"
+              >
+                {lang === "de" ? "Zurück" : "Prev"}
+              </button>
+              <span className="font-numeric text-xs">
+                {safePageIndex + 1} / {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={safePageIndex >= totalPages - 1}
+                onClick={() => setPageIndex((p) => Math.min(totalPages - 1, p + 1))}
+                className="rounded-md border border-[var(--border-hairline)] bg-white px-2.5 py-1 text-xs font-medium text-[var(--ink-primary)] disabled:opacity-40"
+              >
+                {lang === "de" ? "Weiter" : "Next"}
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Add Custom Account Modal */}

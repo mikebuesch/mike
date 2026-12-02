@@ -790,9 +790,9 @@ export function PreCallAgentView({
                 <input
                   id="calc-spend"
                   type="range"
-                  min={10000}
+                  min={3000}
                   max={400000}
-                  step={5000}
+                  step={1000}
                   value={monthlySpend}
                   onChange={(e) => setMonthlySpend(Number(e.target.value))}
                   className="cs-slider"
