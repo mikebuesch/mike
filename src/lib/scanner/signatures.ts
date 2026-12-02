@@ -6,6 +6,8 @@ export interface TechSignature {
   category: TechCategory;
   patterns: RegExp[];
   headerPatterns?: Array<{ header: string; pattern: RegExp }>;
+  /** Matches domains explicitly whitelisted in HTTP Content-Security-Policy (signals consent-gated or GTM-loaded tags) */
+  cspPatterns?: RegExp[];
   extractId?: RegExp;
   isCmp?: boolean;
   isTagManager?: boolean;
@@ -14,7 +16,7 @@ export interface TechSignature {
 
 /**
  * Signatures are evaluated strictly against technical DOM surfaces
- * (<script src>, inline <script>, <link>, <meta>, <iframe>, root attributes, HTTP headers)
+ * (<script src/data-src>, inline <script>, <link>, <meta>, <iframe>, root attributes, HTTP headers)
  * so marketing prose mentioning competitor/partner names never causes false positives.
  */
 export const TECH_SIGNATURES: TechSignature[] = [
@@ -24,6 +26,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
     name: "Google Tag Manager",
     category: "tag_management",
     patterns: [/googletagmanager\.com\/gtm\.js/i, /\bGTM-[A-Z0-9]{5,10}\b/],
+    cspPatterns: [/(?:https?:\/\/)?(?:\*\.)?googletagmanager\.com/i],
     extractId: /\bGTM-[A-Z0-9]{5,10}\b/,
     isTagManager: true,
   },
@@ -36,6 +39,9 @@ export const TECH_SIGNATURES: TechSignature[] = [
       /https?:\/\/(sgtm|sst|metrics|track|tracking|tags|gtm|data)\.[a-z0-9.-]+\/g\/collect/i,
       /transport_url['"]?\s*[:=]\s*['"]https?:\/\//i,
       /server_container_url/i,
+    ],
+    cspPatterns: [
+      /https?:\/\/(sgtm|sst)\.[a-z0-9.-]+/i,
     ],
     isTagManager: true,
   },
@@ -70,6 +76,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
       /googletagmanager\.com\/gtag\/js\?id=G-/i,
       /['"]G-[A-Z0-9]{8,12}['"]/,
     ],
+    cspPatterns: [/(?:https?:\/\/)?(?:\*\.)?google-analytics\.com/i, /analytics\.google\.com/i],
     extractId: /\bG-[A-Z0-9]{8,12}\b/,
   },
   {
@@ -83,48 +90,56 @@ export const TECH_SIGNATURES: TechSignature[] = [
     name: "Plausible Analytics",
     category: "analytics",
     patterns: [/plausible\.io\/js\//i],
+    cspPatterns: [/plausible\.io/i],
   },
   {
     id: "contentsquare",
     name: "Contentsquare",
     category: "analytics",
     patterns: [/t\.contentsquare\.net/i, /_uxa\.push/i],
+    cspPatterns: [/(?:\*\.)?contentsquare\.net/i],
   },
   {
     id: "hotjar",
     name: "Hotjar",
     category: "analytics",
     patterns: [/static\.hotjar\.com/i, /_hjSettings/i],
+    cspPatterns: [/(?:\*\.)?hotjar\.com/i],
   },
   {
     id: "clarity",
     name: "Microsoft Clarity",
     category: "analytics",
     patterns: [/clarity\.ms\/tag\//i],
+    cspPatterns: [/(?:\*\.)?clarity\.ms/i],
   },
   {
     id: "segment",
     name: "Twilio Segment",
     category: "analytics",
     patterns: [/cdn\.segment\.com\/analytics\.js/i],
+    cspPatterns: [/cdn\.segment\.com/i, /api\.segment\.io/i],
   },
   {
     id: "amplitude",
     name: "Amplitude",
     category: "analytics",
     patterns: [/cdn\.amplitude\.com/i],
+    cspPatterns: [/(?:\*\.)?amplitude\.com/i],
   },
   {
     id: "mixpanel",
     name: "Mixpanel",
     category: "analytics",
     patterns: [/cdn\.mxpnl\.com/i, /mixpanel\.init/i],
+    cspPatterns: [/(?:\*\.)?mxpnl\.com/i, /api(?:-eu)?\.mixpanel\.com/i],
   },
   {
     id: "posthog",
     name: "PostHog",
     category: "analytics",
     patterns: [/posthog\.com\/static\/array\.js/i, /posthog\.init/i],
+    cspPatterns: [/(?:\*\.)?posthog\.com/i],
   },
 
   // 3. Paid Media & Attribution
@@ -137,6 +152,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
       /['"]AW-[0-9]{7,12}['"]/,
       /gtag\/js\?id=AW-/i,
     ],
+    cspPatterns: [/(?:\*\.)?googleadservices\.com/i, /googleads\.g\.doubleclick\.net/i],
     extractId: /\bAW-[0-9]{7,12}\b/,
     isPaidMedia: true,
   },
@@ -145,6 +161,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
     name: "Meta Pixel (Facebook / Instagram)",
     category: "paid_media",
     patterns: [/connect\.facebook\.net\/.*\/fbevents\.js/i, /fbq\s*\(\s*['"]init['"]/i],
+    cspPatterns: [/connect\.facebook\.net/i],
     isPaidMedia: true,
   },
   {
@@ -152,6 +169,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
     name: "LinkedIn Insight Tag",
     category: "paid_media",
     patterns: [/snap\.licdn\.com\/li\.lms-analytics\/insight\.min\.js/i, /_linkedin_partner_id/i],
+    cspPatterns: [/snap\.licdn\.com/i, /px\.ads\.linkedin\.com/i],
     isPaidMedia: true,
   },
   {
@@ -159,6 +177,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
     name: "TikTok Pixel",
     category: "paid_media",
     patterns: [/analytics\.tiktok\.com\/i18n\/pixel\/events\.js/i, /ttq\.load/i],
+    cspPatterns: [/analytics\.tiktok\.com/i],
     isPaidMedia: true,
   },
   {
@@ -166,6 +185,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
     name: "Microsoft Advertising UET",
     category: "paid_media",
     patterns: [/bat\.bing\.com\/bat\.js/i, /window\.uetq/i],
+    cspPatterns: [/bat\.bing\.com/i],
     isPaidMedia: true,
   },
   {
@@ -173,6 +193,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
     name: "Pinterest Tag",
     category: "paid_media",
     patterns: [/s\.pinimg\.com\/ct\/core\.js/i, /pintrk\s*\(/i],
+    cspPatterns: [/s\.pinimg\.com/i],
     isPaidMedia: true,
   },
   {
@@ -180,6 +201,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
     name: "Criteo OneTag",
     category: "paid_media",
     patterns: [/static\.criteo\.net\/js\/ld\/ld\.js/i],
+    cspPatterns: [/(?:\*\.)?criteo\.net/i],
     isPaidMedia: true,
   },
   {
@@ -187,6 +209,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
     name: "Awin Affiliate MasterTag",
     category: "paid_media",
     patterns: [/dwin1\.com\/[0-9]+\.js/i],
+    cspPatterns: [/(?:\*\.)?dwin1\.com/i],
     isPaidMedia: true,
   },
 
@@ -203,6 +226,8 @@ export const TECH_SIGNATURES: TechSignature[] = [
       /data-settings-id=/i,
       /window\.UC_UI/i,
     ],
+    cspPatterns: [/(?:\*\.)?usercentrics\.eu/i],
+    extractId: /data-settings-id=["']([A-Za-z0-9_-]{6,24})["']/i,
     isCmp: true,
   },
   {
@@ -210,6 +235,8 @@ export const TECH_SIGNATURES: TechSignature[] = [
     name: "Cookiebot CMP",
     category: "consent_gdpr",
     patterns: [/consent\.cookiebot\.com\/uc\.js/i, /data-cbid=/i, /Cookiebot\.consent/i],
+    cspPatterns: [/consent\.cookiebot\.com/i],
+    extractId: /data-cbid=["']([0-9a-f-]{20,40})["']/i,
     isCmp: true,
   },
   {
@@ -217,6 +244,8 @@ export const TECH_SIGNATURES: TechSignature[] = [
     name: "OneTrust CMP",
     category: "consent_gdpr",
     patterns: [/cdn\.cookielaw\.org/i, /otSDKStub\.js/i, /OptanonWrapper/i],
+    cspPatterns: [/cdn\.cookielaw\.org/i],
+    extractId: /data-domain-script=["']([0-9a-f-]{20,46})["']/i,
     isCmp: true,
   },
   {
@@ -224,6 +253,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
     name: "HubSpot Cookie Banner (CMP)",
     category: "consent_gdpr",
     patterns: [/js\.hs-banner\.com/i, /js-eu1\.hs-banner\.com/i],
+    cspPatterns: [/js(?:-eu1)?\.hs-banner\.com/i],
     isCmp: true,
   },
   {
@@ -238,6 +268,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
     name: "Didomi CMP",
     category: "consent_gdpr",
     patterns: [/sdk\.privacy-center\.org/i, /window\.didomiConfig/i],
+    cspPatterns: [/sdk\.privacy-center\.org/i],
     isCmp: true,
   },
   {
@@ -245,6 +276,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
     name: "Consentmanager.net (DACH)",
     category: "consent_gdpr",
     patterns: [/cdn\.consentmanager\.net/i, /cmp_cdid/i],
+    cspPatterns: [/(?:\*\.)?consentmanager\.net/i],
     isCmp: true,
   },
   {
@@ -346,42 +378,49 @@ export const TECH_SIGNATURES: TechSignature[] = [
       /\/hs\/scriptloader\//i,
       /hs-script-loader/i,
     ],
+    cspPatterns: [/(?:\*\.)?hs-scripts\.com/i, /(?:\*\.)?hsforms\.com/i, /(?:\*\.)?hubspot\.com/i],
   },
   {
     id: "klaviyo",
     name: "Klaviyo",
     category: "crm_cdp",
     patterns: [/static\.klaviyo\.com\/onsite\/js\/klaviyo\.js/i],
+    cspPatterns: [/static\.klaviyo\.com/i],
   },
   {
     id: "braze",
     name: "Braze",
     category: "crm_cdp",
     patterns: [/js\.appboycdn\.com/i, /sdk\.iad-\d+\.braze\.com/i, /braze\.min\.js/i],
+    cspPatterns: [/(?:\*\.)?braze\.(?:com|eu)/i],
   },
   {
     id: "salesforce_mc",
     name: "Salesforce Marketing Cloud / Pardot",
     category: "crm_cdp",
     patterns: [/pi\.pardot\.com/i, /evergage\.com/i, /collect\.igodigital\.com/i],
+    cspPatterns: [/pi\.pardot\.com/i],
   },
   {
     id: "brevo",
     name: "Brevo (Sendinblue)",
     category: "crm_cdp",
     patterns: [/sibautomation\.com/i, /cdn\.brevo\.com/i],
+    cspPatterns: [/sibautomation\.com/i],
   },
   {
     id: "emarsys",
     name: "SAP Emarsys",
     category: "crm_cdp",
     patterns: [/cdn\.scarabresearch\.com/i, /ScarabQueue/i],
+    cspPatterns: [/cdn\.scarabresearch\.com/i],
   },
   {
     id: "intercom",
     name: "Intercom",
     category: "crm_cdp",
     patterns: [/widget\.intercom\.io/i],
+    cspPatterns: [/(?:\*\.)?intercom\.io/i, /js\.intercomcdn\.com/i],
   },
 ];
 

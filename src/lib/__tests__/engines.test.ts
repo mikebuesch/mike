@@ -195,4 +195,40 @@ describe("SSRF Guard & Live HTML MarTech Analyzer", () => {
     expect(SpicedBriefPayloadSchema.safeParse(enBrief).success).toBe(true);
     expect(SpicedBriefPayloadSchema.safeParse(deBrief).success).toBe(true);
   });
+
+  it("extracts CSP-whitelisted sGTM/analytics hosts, CMP IDs, and flags legacy Consent Mode v1", () => {
+    const html = `
+      <!doctype html>
+      <html lang="de-DE">
+        <head>
+          <title>Outdoor Shop für Bergsport</title>
+          <script src="https://app.usercentrics.eu/browser-ui/latest/loader.js" data-settings-id="65ynhGFvE"></script>
+          <script>gtag('consent', 'default', { 'ad_storage': 'denied', 'analytics_storage': 'denied' });</script>
+          <script src="https://www.googletagmanager.com/gtm.js?id=GTM-WJKMNPS"></script>
+        </head>
+        <body><h1>Outdoor Shop</h1></body>
+      </html>
+    `;
+    const result = analyzePublicHtml({
+      domain: "example-shop.de",
+      finalUrl: "https://example-shop.de",
+      httpStatus: 200,
+      durationMs: 140,
+      headers: {
+        "content-security-policy":
+          "connect-src 'self' https://sst.example-shop.de https://www.google-analytics.com https://js.hs-banner.com",
+      },
+      html,
+    });
+
+    expect(result.businessContext.inferredModel).toBe("E-Commerce");
+    expect(result.hasConsentModeV2Hint).toBe(false);
+    expect(result.hasServerSideHint).toBe(true);
+    expect(result.signals.find((s) => s.id === "usercentrics")?.evidence).toContain("65ynhGFvE");
+    expect(result.signals.find((s) => s.id === "sgtm")?.confidence).toBe("consent_gated");
+    expect(result.signals.find((s) => s.id === "ga4")?.confidence).toBe("consent_gated");
+    // Secondary CSP-only CMP must not duplicate already-confirmed Usercentrics
+    expect(result.signals.some((s) => s.id === "hubspot_cmp")).toBe(false);
+    expect(result.diagnostics.some((d) => d.id === "consent-mode-v1-only")).toBe(true);
+  });
 });

@@ -24,15 +24,24 @@ function extractTechnicalSurface(html: string): string {
   }
 
   $("script").each((_, el) => {
-    const src = $(el).attr("src");
-    const id = $(el).attr("id");
-    const settingsId = $(el).attr("data-settings-id");
-    const cbid = $(el).attr("data-cbid");
-    if (src) parts.push(`script-src="${src}"`);
-    if (id) parts.push(`script-id="${id}"`);
-    if (settingsId) parts.push(`data-settings-id="${settingsId}"`);
-    if (cbid) parts.push(`data-cbid="${cbid}"`);
-    const type = ($(el).attr("type") || "").toLowerCase();
+    const attrs = $(el).attr() || {};
+    for (const key of [
+      "src",
+      "data-src",
+      "data-consent-src",
+      "data-cmp-src",
+      "id",
+      "data-settings-id",
+      "data-cbid",
+      "data-domain-script",
+      "data-usercentrics",
+      "data-cookieconsent",
+    ]) {
+      if (attrs[key]) {
+        parts.push(`${key}="${attrs[key]}"`);
+      }
+    }
+    const type = (attrs.type || "").toLowerCase();
     if (type !== "application/ld+json") {
       const inline = $(el).html();
       if (inline && inline.length > 0) {
@@ -61,16 +70,44 @@ function extractTechnicalSurface(html: string): string {
     }
   });
 
-  $("[data-settings-id], [data-cbid], [data-wf-site], #usercentrics-root").each(
-    (_, el) => {
-      const attrs = $(el).attr() || {};
-      for (const [k, v] of Object.entries(attrs)) {
-        parts.push(`${k}="${v}"`);
-      }
+  $(
+    "[data-settings-id], [data-cbid], [data-domain-script], [data-wf-site], #usercentrics-root"
+  ).each((_, el) => {
+    const attrs = $(el).attr() || {};
+    for (const [k, v] of Object.entries(attrs)) {
+      parts.push(`${k}="${v}"`);
     }
-  );
+  });
 
   return parts.join("\n");
+}
+
+function inspectConsentModeParams(techSurface: string): {
+  hasDefaultCall: boolean;
+  foundParams: string[];
+  hasV2Params: boolean;
+  isV1Only: boolean;
+} {
+  const hasDefaultCall =
+    /gtag\s*\(\s*['"]consent['"]\s*,\s*['"]default['"]/i.test(techSurface) ||
+    /['"]consent['"]\s*,\s*['"]default['"]/i.test(techSurface);
+  const candidateParams = [
+    "ad_storage",
+    "analytics_storage",
+    "ad_user_data",
+    "ad_personalization",
+    "wait_for_update",
+    "url_passthrough",
+    "ads_data_redaction",
+  ];
+  const foundParams = candidateParams.filter((param) =>
+    new RegExp(`['"]?${param}['"]?\\s*[:=]`, "i").test(techSurface)
+  );
+  const hasV2Params =
+    foundParams.includes("ad_user_data") || foundParams.includes("ad_personalization");
+  const isV1Only =
+    (hasDefaultCall || foundParams.includes("ad_storage")) && !hasV2Params;
+  return { hasDefaultCall, foundParams, hasV2Params, isV1Only };
 }
 
 function extractEvidence(
@@ -83,7 +120,8 @@ function extractEvidence(
   if (extractId) {
     const idMatch = techSurface.match(extractId);
     if (idMatch) {
-      return `ID observed: ${idMatch[0]}`;
+      const observed = idMatch[1] || idMatch[0];
+      return `ID observed: ${observed}`;
     }
   }
 
@@ -104,6 +142,23 @@ function extractEvidence(
     }
   }
 
+  return null;
+}
+
+function extractCspEvidence(
+  headers: Record<string, string>,
+  cspPatterns?: RegExp[]
+): string | null {
+  if (!cspPatterns || cspPatterns.length === 0) return null;
+  const csp = headers["content-security-policy"] || "";
+  if (!csp) return null;
+
+  for (const regex of cspPatterns) {
+    const match = csp.match(regex);
+    if (match) {
+      return `HTTP CSP allowlist: ${match[0].trim()}`;
+    }
+  }
   return null;
 }
 
@@ -165,27 +220,38 @@ function extractBusinessContext(
     }
   });
 
-  const combinedText = `${title} ${description} ${h1} ${html.slice(0, 12000)}`.toLowerCase();
+  // Classify strictly from clean editorial/semantic metadata (not raw <head> JS/URLs)
+  const metaText = `${title} ${description} ${h1}`.toLowerCase();
   const hasShopPlatform = signals.some((s) =>
     ["shopify", "shopware", "magento", "woocommerce"].includes(s.id)
   );
 
-  let inferredModel: ScanBusinessContext["inferredModel"] = "Enterprise / Corporate";
-  if (
+  const isSaasSignal =
+    schemaTypes.includes("SoftwareApplication") ||
+    /(saas|crm|software|platform|plattform|shopsystem|data privacy|compliance|analytics|intelligence|automation|cloud|book a demo|demo buchen|free trial|kostenlos testen)/i.test(
+      metaText
+    );
+  const isEcomSignal =
     hasShopPlatform ||
     schemaTypes.includes("Product") ||
-    /(warenkorb|add to cart|checkout|online-shop|onlineshop|shop now)/i.test(combinedText)
-  ) {
-    inferredModel = "E-Commerce";
-  } else if (
-    schemaTypes.includes("SoftwareApplication") ||
-    /(book a demo|demo buchen|free trial|kostenlos testen|pricing|preise|saas|platform|api)/i.test(
-      combinedText
-    )
-  ) {
-    inferredModel = "B2B SaaS";
-  } else if (/(agentur|agency|consulting|beratung|performance marketing)/i.test(combinedText)) {
+    schemaTypes.includes("Store") ||
+    /(online-?shop|outdoor shop|warenkorb|versandkostenfrei|bekleidung|kaufen|storefront|checkout|shop now)/i.test(
+      metaText
+    );
+  const isAgencySignal =
+    /(agentur|agency|consulting|beratung|performance marketing|google ads.*marketing|customer-focused|freelanc)/i.test(
+      metaText
+    );
+
+  let inferredModel: ScanBusinessContext["inferredModel"] = "Enterprise / Corporate";
+  if (isAgencySignal && !hasShopPlatform && !schemaTypes.includes("SoftwareApplication")) {
     inferredModel = "Agency / Services";
+  } else if (isSaasSignal && !hasShopPlatform) {
+    inferredModel = "B2B SaaS";
+  } else if (isEcomSignal) {
+    inferredModel = "E-Commerce";
+  } else if (isSaasSignal) {
+    inferredModel = "B2B SaaS";
   }
 
   return {
@@ -205,6 +271,7 @@ function buildDiagnosticsAndScore(params: {
   hasGtm: boolean;
   hasServerSideHint: boolean;
   hasConsentModeV2Hint: boolean;
+  isConsentModeV1Only?: boolean;
   hasPaidMediaTags: boolean;
   hasGa4OrAnalytics: boolean;
   context: ScanBusinessContext;
@@ -214,6 +281,7 @@ function buildDiagnosticsAndScore(params: {
     hasGtm,
     hasServerSideHint,
     hasConsentModeV2Hint,
+    isConsentModeV1Only,
     hasPaidMediaTags,
     hasGa4OrAnalytics,
   } = params;
@@ -247,6 +315,26 @@ function buildDiagnosticsAndScore(params: {
     });
   }
 
+  if (isConsentModeV1Only) {
+    score -= 10;
+    diagnostics.push({
+      id: "consent-mode-v1-only",
+      severity: "critical",
+      title: {
+        en: "Legacy Consent Mode v1 Detected — Missing Mandatory EEA v2 Parameters",
+        de: "Veralteter Consent Mode v1 erkannt – Pflichtparameter für v2 fehlen",
+      },
+      detail: {
+        en: "Found gtag('consent', 'default') or ad_storage without ad_user_data and ad_personalization, which Google requires across DACH/EEA for audience remarketing and Smart Bidding conversion modeling.",
+        de: "gtag('consent', 'default') bzw. ad_storage gefunden, jedoch ohne ad_user_data und ad_personalization – diese sind im EWR/DACH-Raum für Remarketing und Conversion-Modellierung zwingend erforderlich.",
+      },
+      csHook: {
+        en: "Immediate high-trust technical win: add ad_user_data and ad_personalization defaults in the CMP/GTM template before peak budget cycles.",
+        de: "Schneller technischer Vertrauensgewinn: ad_user_data und ad_personalization im CMP-/GTM-Template ergänzen, bevor Budgets skaliert werden.",
+      },
+    });
+  }
+
   if (hasGtm && hasCmp && !hasPaidMediaTags) {
     diagnostics.push({
       id: "consent-gated-hygiene",
@@ -266,7 +354,7 @@ function buildDiagnosticsAndScore(params: {
     });
   }
 
-  if ((hasGtm || hasPaidMediaTags) && !hasConsentModeV2Hint) {
+  if ((hasGtm || hasPaidMediaTags) && !hasConsentModeV2Hint && !isConsentModeV1Only) {
     score -= 8;
     diagnostics.push({
       id: "no-cmv2-default",
@@ -357,9 +445,35 @@ export function analyzePublicHtml(params: {
 }): ScanResult {
   const { domain, finalUrl, httpStatus, durationMs, headers, html, wafBlocked, wafReason } = params;
   const techSurface = extractTechnicalSurface(html);
+  const cmInspection = inspectConsentModeParams(techSurface);
   const confirmed: DetectedTechSignal[] = [];
+  const cspGated: DetectedTechSignal[] = [];
 
   for (const sig of TECH_SIGNATURES) {
+    if (sig.id === "consent_mode_v2") {
+      if (cmInspection.hasV2Params) {
+        confirmed.push({
+          id: sig.id,
+          name: sig.name,
+          category: sig.category,
+          confidence: "confirmed",
+          evidence: `Parameters observed: ${cmInspection.foundParams.join(", ")}`,
+        });
+      } else if (cmInspection.isV1Only) {
+        confirmed.push({
+          id: sig.id,
+          name: "Google Consent Mode v1 (Legacy)",
+          category: sig.category,
+          confidence: "confirmed",
+          evidence:
+            cmInspection.foundParams.length > 0
+              ? `Legacy params only: ${cmInspection.foundParams.join(", ")} (missing ad_user_data / ad_personalization)`
+              : "gtag('consent','default') without ad_user_data / ad_personalization",
+        });
+      }
+      continue;
+    }
+
     const evidence = extractEvidence(
       techSurface,
       headers,
@@ -375,25 +489,60 @@ export function analyzePublicHtml(params: {
         confidence: "confirmed",
         evidence,
       });
+      continue;
+    }
+
+    // Secondary pass: inspect real HTTP Content-Security-Policy header allowlists
+    // to surface consent-gated or GTM-loaded vendors transparently.
+    const cspEvidence = extractCspEvidence(headers, sig.cspPatterns);
+    if (cspEvidence) {
+      cspGated.push({
+        id: sig.id,
+        name: sig.name,
+        category: sig.category,
+        confidence: "consent_gated",
+        evidence: cspEvidence,
+        note: {
+          en: "Whitelisted in HTTP Content-Security-Policy header — typically loaded via GTM or post-consent.",
+          de: "Im HTTP Content-Security-Policy-Header freigegeben – wird typischerweise über GTM oder nach Consent geladen.",
+        },
+      });
     }
   }
 
-  const hasCmp = confirmed.some((s) =>
+  const hasConfirmedCmp = confirmed.some((s) =>
     TECH_SIGNATURES.find((sig) => sig.id === s.id)?.isCmp
   );
-  const hasGtm = confirmed.some((s) =>
-    TECH_SIGNATURES.find((sig) => sig.id === s.id)?.isTagManager
-  );
-  const hasServerSideHint = confirmed.some((s) => s.id === "sgtm");
-  const hasConsentModeV2Hint = confirmed.some((s) => s.id === "consent_mode_v2");
+  const filteredCspGated = cspGated.filter((s) => {
+    const sig = TECH_SIGNATURES.find((x) => x.id === s.id);
+    if (sig?.isCmp && hasConfirmedCmp) return false;
+    return true;
+  });
+
+  const hasCmp =
+    hasConfirmedCmp ||
+    filteredCspGated.some((s) =>
+      TECH_SIGNATURES.find((sig) => sig.id === s.id)?.isCmp
+    );
+  const hasGtm =
+    confirmed.some((s) =>
+      TECH_SIGNATURES.find((sig) => sig.id === s.id)?.isTagManager
+    ) ||
+    filteredCspGated.some((s) => s.id === "gtm");
+  const hasServerSideHint =
+    confirmed.some((s) => s.id === "sgtm") ||
+    filteredCspGated.some((s) => s.id === "sgtm");
+  const hasConsentModeV2Hint = cmInspection.hasV2Params;
   const hasPaidMediaTags = confirmed.some((s) =>
     TECH_SIGNATURES.find((sig) => sig.id === s.id)?.isPaidMedia
   );
   const hasAnalytics = confirmed.some((s) => s.category === "analytics");
+  const hasCspAnalytics = filteredCspGated.some((s) => s.category === "analytics");
+  const hasCspPaidMedia = filteredCspGated.some((s) => s.category === "paid_media");
 
-  const signals: DetectedTechSignal[] = [...confirmed];
+  const signals: DetectedTechSignal[] = [...confirmed, ...filteredCspGated];
 
-  if (!hasAnalytics) {
+  if (!hasAnalytics && !hasCspAnalytics) {
     signals.push({
       id: "analytics_status",
       name: "GA4 / Web Analytics",
@@ -416,7 +565,7 @@ export function analyzePublicHtml(params: {
     });
   }
 
-  if (!hasPaidMediaTags) {
+  if (!hasPaidMediaTags && !hasCspPaidMedia) {
     signals.push({
       id: "paid_media_status",
       name: "Google Ads / Social Pixels",
@@ -457,6 +606,7 @@ export function analyzePublicHtml(params: {
     hasGtm,
     hasServerSideHint,
     hasConsentModeV2Hint,
+    isConsentModeV1Only: cmInspection.isV1Only,
     hasPaidMediaTags,
     hasGa4OrAnalytics: hasAnalytics,
     context: businessContext,
