@@ -1,0 +1,499 @@
+import * as cheerio from "cheerio";
+import type {
+  DetectedTechSignal,
+  DiagnosticFlag,
+  ScanBusinessContext,
+  ScanResult,
+} from "@/types/cs";
+import { TECH_SIGNATURES } from "./signatures";
+
+function extractEvidence(
+  html: string,
+  headers: Record<string, string>,
+  patterns: RegExp[],
+  headerPatterns?: Array<{ header: string; pattern: RegExp }>,
+  extractId?: RegExp
+): string | null {
+  if (extractId) {
+    const idMatch = html.match(extractId);
+    if (idMatch) {
+      return `ID observed: ${idMatch[0]}`;
+    }
+  }
+
+  for (const regex of patterns) {
+    const match = html.match(regex);
+    if (match) {
+      const snippet = match[0].trim();
+      return snippet.length > 68 ? `${snippet.slice(0, 65)}...` : snippet;
+    }
+  }
+
+  if (headerPatterns) {
+    for (const hp of headerPatterns) {
+      const val = headers[hp.header.toLowerCase()];
+      if (val && hp.pattern.test(val)) {
+        return `HTTP header ${hp.header}: ${val.slice(0, 48)}`;
+      }
+    }
+  }
+
+  return null;
+}
+
+function extractBusinessContext(
+  html: string,
+  domain: string,
+  signals: DetectedTechSignal[]
+): ScanBusinessContext {
+  const $ = cheerio.load(html || "<html></html>");
+  const title = ($("title").first().text() || domain).trim().slice(0, 140);
+  const description = (
+    $('meta[name="description"]').attr("content") ||
+    $('meta[property="og:description"]').attr("content") ||
+    ""
+  )
+    .trim()
+    .slice(0, 260);
+  const h1 = ($("h1").first().text() || "").replace(/\s+/g, " ").trim().slice(0, 140);
+  const language = ($("html").attr("lang") || "").trim() || (domain.endsWith(".de") || domain.endsWith(".at") || domain.endsWith(".ch") ? "de" : "en");
+
+  const dachSet = new Set<string>();
+  $('link[rel="alternate"][hreflang]').each((_, el) => {
+    const hl = ($(el).attr("hreflang") || "").toLowerCase();
+    if (hl.startsWith("de-de") || hl === "de") dachSet.add("DE");
+    if (hl.startsWith("de-at")) dachSet.add("AT");
+    if (hl.startsWith("de-ch") || hl.startsWith("fr-ch")) dachSet.add("CH");
+  });
+  if (domain.endsWith(".de")) dachSet.add("DE");
+  if (domain.endsWith(".at")) dachSet.add("AT");
+  if (domain.endsWith(".ch")) dachSet.add("CH");
+  if (language.toLowerCase().startsWith("de") && dachSet.size === 0) dachSet.add("DACH");
+
+  const schemaTypes: string[] = [];
+  $('script[type="application/ld+json"]').each((_, el) => {
+    try {
+      const raw = $(el).html();
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      const list = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.["@graph"])
+          ? parsed["@graph"]
+          : [parsed];
+      for (const node of list) {
+        const t = node?.["@type"];
+        if (typeof t === "string" && !schemaTypes.includes(t)) {
+          schemaTypes.push(t);
+        }
+      }
+    } catch {
+      // Ignore malformed JSON-LD on third-party websites
+    }
+  });
+
+  const combinedText = `${title} ${description} ${h1} ${html.slice(0, 12000)}`.toLowerCase();
+  const hasShopPlatform = signals.some((s) =>
+    ["shopify", "shopware", "magento", "woocommerce"].includes(s.id)
+  );
+
+  let inferredModel: ScanBusinessContext["inferredModel"] = "Enterprise / Corporate";
+  if (
+    hasShopPlatform ||
+    schemaTypes.includes("Product") ||
+    /(warenkorb|add to cart|checkout|online-shop|onlineshop|shop now)/i.test(combinedText)
+  ) {
+    inferredModel = "E-Commerce";
+  } else if (
+    schemaTypes.includes("SoftwareApplication") ||
+    /(book a demo|demo buchen|free trial|kostenlos testen|pricing|preise|saas|platform|api)/i.test(
+      combinedText
+    )
+  ) {
+    inferredModel = "B2B SaaS";
+  } else if (/(agentur|agency|consulting|beratung|performance marketing)/i.test(combinedText)) {
+    inferredModel = "Agency / Services";
+  }
+
+  return {
+    title,
+    description,
+    h1,
+    language,
+    dachMarkets: Array.from(dachSet),
+    schemaTypes: schemaTypes.slice(0, 6),
+    inferredModel,
+  };
+}
+
+function buildDiagnosticsAndScore(params: {
+  signals: DetectedTechSignal[];
+  hasCmp: boolean;
+  hasGtm: boolean;
+  hasServerSideHint: boolean;
+  hasConsentModeV2Hint: boolean;
+  hasPaidMediaTags: boolean;
+  hasGa4OrAnalytics: boolean;
+  context: ScanBusinessContext;
+}): { maturityScore: number; diagnostics: DiagnosticFlag[] } {
+  const {
+    hasCmp,
+    hasGtm,
+    hasServerSideHint,
+    hasConsentModeV2Hint,
+    hasPaidMediaTags,
+    hasGa4OrAnalytics,
+  } = params;
+
+  let score = 38;
+  const diagnostics: DiagnosticFlag[] = [];
+
+  if (hasCmp) score += 20;
+  if (hasGtm) score += 14;
+  if (hasConsentModeV2Hint) score += 14;
+  if (hasServerSideHint) score += 10;
+  if (hasGa4OrAnalytics) score += 8;
+
+  // 1. Paid Media firing directly in HTML without detected CMP
+  if (hasPaidMediaTags && !hasCmp) {
+    score -= 22;
+    diagnostics.push({
+      id: "paid-without-cmp",
+      severity: "critical",
+      title: {
+        en: "Paid Media Tags Detected Without Observable GDPR CMP",
+        de: "Paid-Media-Tags ohne erkennbare DSGVO-CMP erkannt",
+      },
+      detail: {
+        en: "Advertising scripts appear directly in initial HTML without a recognized Consent Management Platform (e.g., Usercentrics, Cookiebot, OneTrust).",
+        de: "Werbe-Skripte werden im initialen HTML ohne erkannte Consent-Management-Plattform (z. B. Usercentrics, Cookiebot, OneTrust) geladen.",
+      },
+      csHook: {
+        en: "High-priority DACH compliance & conversion-loss hook: audit pre-consent tag firing and establish Consent Mode v2 before scaling spend.",
+        de: "DACH-Compliance- & Conversion-Hebel: Pre-Consent-Tag-Ausspielung prüfen und Consent Mode v2 vor Budget-Skalierung absichern.",
+      },
+    });
+  }
+
+  // 2. GTM + CMP confirmed, marketing tags properly consent-gated (HIGH TECHNICAL CREDIBILITY)
+  if (hasGtm && hasCmp && !hasPaidMediaTags) {
+    diagnostics.push({
+      id: "consent-gated-hygiene",
+      severity: "positive",
+      title: {
+        en: "Clean Pre-Consent Gating via GTM + DACH CMP",
+        de: "Sauberes Pre-Consent-Gating über GTM + DACH-CMP",
+      },
+      detail: {
+        en: "Tag Manager and a GDPR CMP are confirmed while marketing pixels are absent from raw pre-consent HTML—indicating proper consent gating rather than missing tracking.",
+        de: "Tag Manager und DSGVO-CMP sind bestätigt, während Marketing-Pixel im unbestätigten HTML nicht feuern – ein positives Zeichen für sauberes Consent-Gating.",
+      },
+      csHook: {
+        en: "Position as a maturity upgrade: verify Consent Mode v2 Advanced modeling & server-side GTM to recover the ~35–50% DACH opt-out signal gap.",
+        de: "Als Reifegrad-Upgrade positionieren: Consent Mode v2 Advanced & Server-Side GTM prüfen, um die ~35–50 % DACH-Opt-out-Datenlücke zu schließen.",
+      },
+    });
+  }
+
+  // 3. Missing observable Consent Mode v2
+  if ((hasGtm || hasPaidMediaTags) && !hasConsentModeV2Hint) {
+    score -= 8;
+    diagnostics.push({
+      id: "no-cmv2-default",
+      severity: "warning",
+      title: {
+        en: "No Explicit Consent Mode v2 Default State Observed",
+        de: "Kein expliziter Consent-Mode-v2-Default im HTML sichtbar",
+      },
+      detail: {
+        en: "No gtag('consent', 'default') or ad_user_data / ad_personalization initialization appeared in initial HTML (may still be injected dynamically by CMP).",
+        de: "Kein gtag('consent', 'default') bzw. ad_user_data / ad_personalization im initialen HTML gefunden (ggf. dynamisch über CMP gesteuert).",
+      },
+      csHook: {
+        en: "Ask Technical Owner to verify Basic vs. Advanced Consent Mode v2; Smart Bidding loses significant modeling accuracy without default denied signals.",
+        de: "Technischen Ansprechpartner nach Basic vs. Advanced Consent Mode v2 fragen – ohne Default-Signale verliert Smart Bidding spürbar an Genauigkeit.",
+      },
+    });
+  }
+
+  // 4. Server-Side GTM opportunity
+  if (hasGtm && !hasServerSideHint) {
+    diagnostics.push({
+      id: "sgtm-expansion-opportunity",
+      severity: "opportunity",
+      title: {
+        en: "Client-Side Tagging Only — Server-Side Expansion Opportunity",
+        de: "Reines Client-Side-Tracking – Potenzial für Server-Side GTM",
+      },
+      detail: {
+        en: "No first-party server-side collection endpoint (sGTM) was detected. Client-side cookies remain exposed to Safari ITP and ad blockers.",
+        de: "Kein First-Party Server-Side-Endpunkt (sGTM) erkannt. Client-seitige Cookies bleiben anfällig für Safari ITP und Ad-Blocker.",
+      },
+      csHook: {
+        en: "Frame around commercial ROI (not tech jargon): quantify recoverable ROAS & attribution accuracy in the calculator below.",
+        de: "Über kommerziellen ROI statt Technik-Jargon führen: den rückgewinnbaren ROAS- & Attributions-Effekt direkt im Rechner quantifizieren.",
+      },
+    });
+  } else if (hasServerSideHint) {
+    diagnostics.push({
+      id: "sgtm-confirmed",
+      severity: "positive",
+      title: {
+        en: "First-Party / Server-Side Tagging Signal Detected",
+        de: "First-Party- / Server-Side-Tracking-Signal erkannt",
+      },
+      detail: {
+        en: "Observed a custom first-party tracking host or transport_url indicating elevated data engineering maturity.",
+        de: "Eigene First-Party-Tracking-Domain bzw. transport_url erkannt – deutet auf hohen Daten- & Tracking-Reifegrad hin.",
+      },
+      csHook: {
+        en: "Skip basic tracking pitches—elevate immediately to profit-margin bidding, LTV cohorts, and multi-touch executive reporting.",
+        de: "Basis-Tracking-Pitches überspringen – direkt auf Deckungsbeitrags-Bidding, LTV-Kohorten und Executive-Reporting einsteigen.",
+      },
+    });
+  }
+
+  // 5. Fallback if minimal signals found
+  if (diagnostics.length === 0) {
+    diagnostics.push({
+      id: "minimal-signals",
+      severity: "opportunity",
+      title: {
+        en: "Lean or Dynamically Hydrated MarTech Footprint",
+        de: "Schlanker oder dynamisch geladener MarTech-Stack",
+      },
+      detail: {
+        en: "Few marketing tags appeared in initial static HTML—either a privacy-first stack or SPA tags hydrated post-interaction.",
+        de: "Im initialen HTML wurden wenige Marketing-Tags gefunden – entweder ein Privacy-First-Setup oder dynamisch geladene SPA-Tags.",
+      },
+      csHook: {
+        en: "Open with curiosity in discovery: map how acquisition spend, CRM pipeline, and attribution currently connect.",
+        de: "Im Discovery-Gespräch gezielt klären, wie Acquisition-Spend, CRM-Pipeline und Attribution heute verbunden sind.",
+      },
+    });
+  }
+
+  const maturityScore = Math.max(18, Math.min(98, Math.round(score)));
+  return { maturityScore, diagnostics };
+}
+
+export function analyzePublicHtml(params: {
+  domain: string;
+  finalUrl: string;
+  httpStatus: number;
+  durationMs: number;
+  headers: Record<string, string>;
+  html: string;
+  wafBlocked?: boolean;
+  wafReason?: string;
+}): ScanResult {
+  const { domain, finalUrl, httpStatus, durationMs, headers, html, wafBlocked, wafReason } = params;
+  const confirmed: DetectedTechSignal[] = [];
+
+  for (const sig of TECH_SIGNATURES) {
+    const evidence = extractEvidence(html, headers, sig.patterns, sig.headerPatterns, sig.extractId);
+    if (evidence) {
+      confirmed.push({
+        id: sig.id,
+        name: sig.name,
+        category: sig.category,
+        confidence: "confirmed",
+        evidence,
+      });
+    }
+  }
+
+  const hasCmp = confirmed.some((s) =>
+    TECH_SIGNATURES.find((sig) => sig.id === s.id)?.isCmp
+  );
+  const hasGtm = confirmed.some((s) =>
+    TECH_SIGNATURES.find((sig) => sig.id === s.id)?.isTagManager
+  );
+  const hasServerSideHint = confirmed.some((s) => s.id === "sgtm");
+  const hasConsentModeV2Hint = confirmed.some((s) => s.id === "consent_mode_v2");
+  const hasPaidMediaTags = confirmed.some((s) =>
+    TECH_SIGNATURES.find((sig) => sig.id === s.id)?.isPaidMedia
+  );
+  const hasAnalytics = confirmed.some((s) => s.category === "analytics");
+
+  const signals: DetectedTechSignal[] = [...confirmed];
+
+  // Honest 3-state confidence classification for missing pre-consent analytics / paid tags
+  if (!hasAnalytics) {
+    signals.push({
+      id: "analytics_status",
+      name: "GA4 / Web Analytics",
+      category: "analytics",
+      confidence: hasCmp && hasGtm ? "consent_gated" : "not_observed",
+      evidence:
+        hasCmp && hasGtm
+          ? "GTM + CMP active — analytics likely fires post-consent inside container"
+          : "No static analytics script observed in initial HTML",
+      note:
+        hasCmp && hasGtm
+          ? {
+              en: "Expected DACH GDPR behavior when tags are cleanly gated behind CMP consent.",
+              de: "Erwartetes DACH-DSGVO-Verhalten bei sauberem Consent-Gating im GTM.",
+            }
+          : {
+              en: "May load dynamically via SPA hydration or remain unconfigured.",
+              de: "Wird ggf. dynamisch per SPA geladen oder ist noch nicht implementiert.",
+            },
+    });
+  }
+
+  if (!hasPaidMediaTags) {
+    signals.push({
+      id: "paid_media_status",
+      name: "Google Ads / Social Pixels",
+      category: "paid_media",
+      confidence: hasCmp && hasGtm ? "consent_gated" : "not_observed",
+      evidence:
+        hasCmp && hasGtm
+          ? "Marketing pixels properly withheld prior to GDPR consent"
+          : "No direct paid-media pixel observed in initial HTML",
+      note:
+        hasCmp && hasGtm
+          ? {
+              en: "Verify Consent Mode v2 Advanced modeling & Enhanced Conversions in discovery.",
+              de: "Im Gespräch Consent Mode v2 Advanced & Enhanced Conversions prüfen.",
+            }
+          : undefined,
+    });
+  }
+
+  if (!hasCmp) {
+    signals.push({
+      id: "cmp_status",
+      name: "DACH Consent Management (CMP)",
+      category: "consent_gdpr",
+      confidence: "not_observed",
+      evidence: "No major CMP signature detected in initial HTML",
+      note: {
+        en: "Could be a custom banner, server-gated script, or an immediate GDPR gap.",
+        de: "Möglicherweise Eigenbau-Banner, dynamisches Skript oder direktes DSGVO-Risiko.",
+      },
+    });
+  }
+
+  const businessContext = extractBusinessContext(html, domain, confirmed);
+  const { maturityScore, diagnostics } = buildDiagnosticsAndScore({
+    signals,
+    hasCmp,
+    hasGtm,
+    hasServerSideHint,
+    hasConsentModeV2Hint,
+    hasPaidMediaTags,
+    hasGa4OrAnalytics: hasAnalytics,
+    context: businessContext,
+  });
+
+  return {
+    domain,
+    finalUrl,
+    scannedAt: new Date().toISOString(),
+    source: "live",
+    httpStatus,
+    durationMs,
+    wafBlocked,
+    wafReason,
+    maturityScore: wafBlocked ? 50 : maturityScore,
+    hasCmp,
+    hasGtm,
+    hasServerSideHint,
+    hasConsentModeV2Hint,
+    hasPaidMediaTags,
+    signals,
+    diagnostics,
+    businessContext,
+  };
+}
+
+export function buildManualScanResult(params: {
+  domain: string;
+  selectedToolIds: string[];
+  rawHeadHtml?: string;
+}): ScanResult {
+  const cleanDomain = params.domain
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/.*$/, "")
+    .toLowerCase();
+
+  if (params.rawHeadHtml && params.rawHeadHtml.trim().length > 40) {
+    const analyzed = analyzePublicHtml({
+      domain: cleanDomain || "custom-domain.de",
+      finalUrl: `https://${cleanDomain || "custom-domain.de"}`,
+      httpStatus: 200,
+      durationMs: 12,
+      headers: {},
+      html: params.rawHeadHtml,
+    });
+    return { ...analyzed, source: "manual" };
+  }
+
+  const selectedSet = new Set(params.selectedToolIds);
+  const confirmed: DetectedTechSignal[] = TECH_SIGNATURES.filter((s) =>
+    selectedSet.has(s.id)
+  ).map((sig) => ({
+    id: sig.id,
+    name: sig.name,
+    category: sig.category,
+    confidence: "confirmed",
+    evidence: "Confirmed via manual stack inspection (WAF fallback)",
+  }));
+
+  const hasCmp = confirmed.some((s) =>
+    TECH_SIGNATURES.find((sig) => sig.id === s.id)?.isCmp
+  );
+  const hasGtm = confirmed.some((s) =>
+    TECH_SIGNATURES.find((sig) => sig.id === s.id)?.isTagManager
+  );
+  const hasServerSideHint = confirmed.some((s) => s.id === "sgtm");
+  const hasConsentModeV2Hint = confirmed.some((s) => s.id === "consent_mode_v2");
+  const hasPaidMediaTags = confirmed.some((s) =>
+    TECH_SIGNATURES.find((sig) => sig.id === s.id)?.isPaidMedia
+  );
+  const hasAnalytics = confirmed.some((s) => s.category === "analytics");
+
+  const context: ScanBusinessContext = {
+    title: cleanDomain || "Manual DACH Stack Inspection",
+    description: "Manually verified MarTech & tracking configuration (bypassed target WAF).",
+    h1: cleanDomain || "Manual Stack Audit",
+    language: cleanDomain.endsWith(".de") || cleanDomain.endsWith(".at") || cleanDomain.endsWith(".ch") ? "de" : "en",
+    dachMarkets: cleanDomain.endsWith(".ch") ? ["CH"] : cleanDomain.endsWith(".at") ? ["AT"] : ["DE"],
+    schemaTypes: [],
+    inferredModel: confirmed.some((s) => ["shopify", "shopware", "magento", "woocommerce"].includes(s.id))
+      ? "E-Commerce"
+      : "B2B SaaS",
+  };
+
+  const { maturityScore, diagnostics } = buildDiagnosticsAndScore({
+    signals: confirmed,
+    hasCmp,
+    hasGtm,
+    hasServerSideHint,
+    hasConsentModeV2Hint,
+    hasPaidMediaTags,
+    hasGa4OrAnalytics: hasAnalytics,
+    context,
+  });
+
+  return {
+    domain: cleanDomain || "custom-domain.de",
+    finalUrl: `https://${cleanDomain || "custom-domain.de"}`,
+    scannedAt: new Date().toISOString(),
+    source: "manual",
+    httpStatus: 200,
+    durationMs: 8,
+    maturityScore,
+    hasCmp,
+    hasGtm,
+    hasServerSideHint,
+    hasConsentModeV2Hint,
+    hasPaidMediaTags,
+    signals: confirmed,
+    diagnostics,
+    businessContext: context,
+  };
+}

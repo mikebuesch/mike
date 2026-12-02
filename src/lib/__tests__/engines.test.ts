@@ -1,0 +1,175 @@
+import { describe, expect, it } from "vitest";
+import { PORTFOLIO_ACCOUNTS } from "@/data/accounts";
+import { SCAN_PRESETS } from "@/data/scan-presets";
+import { generateDeterministicSpicedBrief } from "@/lib/ai/provider";
+import { SpicedBriefPayloadSchema } from "@/lib/ai/spiced-schema";
+import { calculateAttributionImpact } from "@/lib/attribution-model";
+import {
+  DEFAULT_HEALTH_WEIGHTS,
+  HEALTH_WEIGHT_PRESETS,
+  evaluatePortfolio,
+  normalizeWeights,
+} from "@/lib/health-engine";
+import { calculateNrrWaterfall } from "@/lib/nrr-engine";
+import { analyzePublicHtml } from "@/lib/scanner/analyzer";
+import { isPrivateIpAddress, normalizeTargetUrl } from "@/lib/scanner/ssrf-guard";
+
+describe("DACH Portfolio Data Integrity", () => {
+  it("contains exactly 24 DACH accounts totaling €2,420,000 ARR (14 DE, 6 CH, 4 AT)", () => {
+    expect(PORTFOLIO_ACCOUNTS).toHaveLength(24);
+    const totalArr = PORTFOLIO_ACCOUNTS.reduce((sum, a) => sum + a.arr, 0);
+    expect(totalArr).toBe(2_420_000);
+
+    const byCountry = PORTFOLIO_ACCOUNTS.reduce<Record<string, number>>((acc, a) => {
+      acc[a.country] = (acc[a.country] || 0) + 1;
+      return acc;
+    }, {});
+    expect(byCountry).toEqual({ DE: 14, CH: 6, AT: 4 });
+  });
+
+  it("includes curated instant DACH presets with valid DE and EN briefs", () => {
+    expect(SCAN_PRESETS.length).toBeGreaterThanOrEqual(5);
+    for (const preset of SCAN_PRESETS) {
+      expect(SpicedBriefPayloadSchema.safeParse(preset.briefs.en).success).toBe(true);
+      expect(SpicedBriefPayloadSchema.safeParse(preset.briefs.de).success).toBe(true);
+    }
+  });
+});
+
+describe("Health Score Engine", () => {
+  it("normalizes weights to 100%", () => {
+    const norm = normalizeWeights({
+      productAdoption: 10,
+      technicalHealth: 10,
+      businessRoi: 10,
+      execEngagement: 10,
+      supportSentiment: 10,
+    });
+    const sum =
+      norm.productAdoption +
+      norm.technicalHealth +
+      norm.businessRoi +
+      norm.execEngagement +
+      norm.supportSentiment;
+    expect(Math.round(sum)).toBe(100);
+  });
+
+  it("dynamically shifts borderline accounts when switching to AdTech / Technical Heavy preset", () => {
+    const techPreset = HEALTH_WEIGHT_PRESETS.find((p) => p.id === "adtech_technical")!;
+    const evaluated = evaluatePortfolio(
+      PORTFOLIO_ACCOUNTS,
+      techPreset.weights,
+      DEFAULT_HEALTH_WEIGHTS
+    );
+    const nordlicht = evaluated.find((a) => a.id === "nordlicht-commerce")!;
+    expect(nordlicht.previousBand).toBe("watch");
+    expect(nordlicht.healthScore).toBeLessThan(nordlicht.previousScore!);
+  });
+});
+
+describe("ARR Renewal & NRR Waterfall Simulator", () => {
+  it("raises NRR meaningfully when saving at-risk accounts and closing healthy expansions", () => {
+    const evaluated = evaluatePortfolio(PORTFOLIO_ACCOUNTS, DEFAULT_HEALTH_WEIGHTS);
+    const statusQuo = calculateNrrWaterfall(evaluated, {
+      mode: "accounts",
+      savedAccountIds: [],
+      expandedAccountIds: [],
+      macroSaveRatePct: 0,
+      macroExpansionRatePct: 0,
+    });
+
+    const postPlaybook = calculateNrrWaterfall(evaluated, {
+      mode: "accounts",
+      savedAccountIds: ["alpenwerk-gmbh", "bergmann-industrial", "klangwerk-audio", "mainhattan-adgroup"],
+      expandedAccountIds: ["helvetiamed-ag", "limmat-cloud", "donau-fintech", "elbtal-saas", "zuerich-partner-labs"],
+      macroSaveRatePct: 100,
+      macroExpansionRatePct: 80,
+    });
+
+    expect(statusQuo.startingArr).toBe(2_420_000);
+    expect(statusQuo.projectedGrrPct).toBeLessThanOrEqual(100);
+    expect(postPlaybook.projectedGrrPct).toBeLessThanOrEqual(100);
+    expect(postPlaybook.projectedNrrPct).toBeGreaterThan(statusQuo.projectedNrrPct);
+    expect(postPlaybook.projectedNrrPct).toBeGreaterThan(105);
+  });
+});
+
+describe("Attribution & Signal-Loss Calculator", () => {
+  it("reduces unobserved signal share and bidding drag when Consent Mode v2 + sGTM are enabled", () => {
+    const missing = calculateAttributionImpact({
+      monthlyAdSpendEur: 100000,
+      blendedRoas: 4.0,
+      consentOptOutRatePct: 45,
+      hasConsentModeV2: false,
+      hasServerSideGtm: false,
+    });
+
+    const upgraded = calculateAttributionImpact({
+      monthlyAdSpendEur: 100000,
+      blendedRoas: 4.0,
+      consentOptOutRatePct: 45,
+      hasConsentModeV2: true,
+      hasServerSideGtm: true,
+    });
+
+    expect(upgraded.unobservedSignalSharePct).toBeLessThan(missing.unobservedSignalSharePct);
+    expect(upgraded.biddingEfficiencyDragPct).toBeLessThan(missing.biddingEfficiencyDragPct);
+    expect(missing.recoverableAnnualValueEur).toBeGreaterThan(0);
+    expect(upgraded.recoverableAnnualValueEur).toBe(0);
+  });
+});
+
+describe("SSRF Guard & Live HTML MarTech Analyzer", () => {
+  it("blocks private/loopback/metadata IP ranges and local hostnames", () => {
+    expect(isPrivateIpAddress("127.0.0.1")).toBe(true);
+    expect(isPrivateIpAddress("10.0.1.5")).toBe(true);
+    expect(isPrivateIpAddress("172.16.0.1")).toBe(true);
+    expect(isPrivateIpAddress("192.168.1.10")).toBe(true);
+    expect(isPrivateIpAddress("169.254.169.254")).toBe(true);
+    expect(isPrivateIpAddress("::1")).toBe(true);
+    expect(isPrivateIpAddress("::ffff:127.0.0.1")).toBe(true);
+    expect(isPrivateIpAddress("8.8.8.8")).toBe(false);
+
+    expect(() => normalizeTargetUrl("http://localhost:3000")).toThrow();
+    expect(() => normalizeTargetUrl("http://169.254.169.254/latest/meta-data")).toThrow();
+    expect(() => normalizeTargetUrl("file:///etc/passwd")).toThrow();
+    expect(normalizeTargetUrl("channable.com").toString()).toBe("https://channable.com/");
+  });
+
+  it("classifies missing pre-consent pixels as consent_gated when GTM + Usercentrics are confirmed", () => {
+    const html = `
+      <!doctype html>
+      <html lang="de-DE">
+        <head>
+          <title>DACH SaaS Demo</title>
+          <script src="https://web.cmp.usercentrics.eu/ui/loader.js" data-settings-id="ABC123"></script>
+          <script>gtag('consent', 'default', { ad_user_data: 'denied', ad_personalization: 'denied' });</script>
+          <script src="https://www.googletagmanager.com/gtm.js?id=GTM-TEST99"></script>
+        </head>
+        <body><h1>Enterprise Feed Platform</h1><a href="/demo">Book a demo</a></body>
+      </html>
+    `;
+    const result = analyzePublicHtml({
+      domain: "example-dach.de",
+      finalUrl: "https://example-dach.de",
+      httpStatus: 200,
+      durationMs: 120,
+      headers: {},
+      html,
+    });
+
+    expect(result.hasCmp).toBe(true);
+    expect(result.hasGtm).toBe(true);
+    expect(result.hasConsentModeV2Hint).toBe(true);
+    const analyticsStatus = result.signals.find((s) => s.id === "analytics_status");
+    const paidStatus = result.signals.find((s) => s.id === "paid_media_status");
+    expect(analyticsStatus?.confidence).toBe("consent_gated");
+    expect(paidStatus?.confidence).toBe("consent_gated");
+
+    // Deterministic brief must strictly validate against the Zod SPICED schema in both languages
+    const enBrief = generateDeterministicSpicedBrief(result, "en");
+    const deBrief = generateDeterministicSpicedBrief(result, "de");
+    expect(SpicedBriefPayloadSchema.safeParse(enBrief).success).toBe(true);
+    expect(SpicedBriefPayloadSchema.safeParse(deBrief).success).toBe(true);
+  });
+});
