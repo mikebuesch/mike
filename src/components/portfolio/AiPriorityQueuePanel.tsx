@@ -95,8 +95,8 @@ export function AiPriorityQueuePanel({
     <section
       aria-label={
         lang === "de"
-          ? "Customer Health Agent — AI-Prioritätenliste"
-          : "Customer Health Agent — AI Priority Queue"
+          ? "Customer Health Agent: AI-Prioritätenliste"
+          : "Customer Health Agent: AI Priority Queue"
       }
       className="cs-card p-5"
     >
@@ -114,8 +114,8 @@ export function AiPriorityQueuePanel({
           </div>
           <h2 className="mt-1.5 text-base font-semibold text-[var(--ink-primary)]">
             {lang === "de"
-              ? "AI-Prioritätenliste — Next Best Actions"
-              : "AI Priority Queue — Next Best Actions"}
+              ? "AI-Prioritätenliste: Next Best Actions"
+              : "AI Priority Queue: Next Best Actions"}
           </h2>
           <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
             {lang === "de"

@@ -291,7 +291,7 @@ function buildBlueprints(
   const jitter = (offset: number) => ((seed + offset * 17) % 5) - 2;
 
   return [
-    // 3 Red (At-Risk) — high urgency saves
+    // 3 Red (At-Risk): high urgency saves
     {
       slug: "alpenkamm-retail",
       name: "AlpenKamm Commerce GmbH",
@@ -416,8 +416,8 @@ function buildBlueprints(
         de: `„Onboarding läuft soweit, wir melden uns nächsten Monat wieder.“`,
       },
       realitySignal: {
-        en: `Onboarding stalled at 48% for 24 days — core ${company} conversion event still unverified in production.`,
-        de: `Onboarding stagniert seit 24 Tagen bei 48 % – Kern-Conversion-Event für ${company} noch nicht live.`,
+        en: `Onboarding stalled at 48% for 24 days: core ${company} conversion event still unverified in production.`,
+        de: `Onboarding stagniert seit 24 Tagen bei 48 %: Kern-Conversion-Event für ${company} noch nicht live.`,
       },
       rootCause: vc.watchIssue,
       milestone1: {
@@ -434,7 +434,7 @@ function buildBlueprints(
       roiMultiple: "4.4x",
     },
 
-    // 4 Amber (Watch) — stabilization + upsell prep
+    // 4 Amber (Watch): stabilization + upsell prep
     {
       slug: "helvetia-retail-ag",
       name: "Helvetia Retail Partners AG",
@@ -647,8 +647,8 @@ function buildBlueprints(
       execRole: { en: "Chief Digital Officer", de: "Chief Digital Officer" },
       techName: "Daniel Baumann",
       statement: {
-        en: `"Board approved our DACH/EMEA consolidation — send the expansion proposal."`,
-        de: `„Der Vorstand hat die DACH-/EMEA-Konsolidierung freigegeben – bitte Expansionsangebot senden.“`,
+        en: `"Board approved our DACH/EMEA consolidation: send the expansion proposal."`,
+        de: `„Der Vorstand hat die DACH-/EMEA-Konsolidierung freigegeben: bitte Expansionsangebot senden.“`,
       },
       realitySignal: vc.healthyWin,
       rootCause: vc.healthyWin,
@@ -692,8 +692,8 @@ function buildBlueprints(
       execRole: { en: "VP E-Commerce", de: "VP E-Commerce" },
       techName: "Janosch Braun",
       statement: {
-        en: `"Server-side parity held through Black Week — ready to add two sister brands."`,
-        de: `„Server-Side-Parität hielt in der Black Week stand – zwei Schwestermarken sollen folgen.“`,
+        en: `"Server-side parity held through Black Week: ready to add two sister brands."`,
+        de: `„Server-Side-Parität hielt in der Black Week stand: zwei Schwestermarken sollen folgen.“`,
       },
       realitySignal: vc.healthyWin,
       rootCause: vc.healthyWin,

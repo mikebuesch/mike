@@ -99,11 +99,11 @@ export async function POST(request: Request) {
         quotaNotice =
           quota.reason === "ip_limit"
             ? lang === "de"
-              ? "Stundenlimit für Live-KI-Abrufe erreicht – deterministische Analyse aktiv."
-              : "Hourly live AI limit reached — serving deterministic scan-backed brief."
+              ? "Stundenlimit für Live-KI-Abrufe erreicht. Deterministische Analyse aktiv."
+              : "Hourly live AI limit reached. Serving deterministic scan-backed brief."
             : lang === "de"
-              ? "Tagesbudget-Schutz aktiv – deterministische Analyse verwendet."
-              : "Daily API budget cap active — serving deterministic scan-backed brief.";
+              ? "Tagesbudget-Schutz aktiv. Deterministische Analyse verwendet."
+              : "Daily API budget cap active. Serving deterministic scan-backed brief.";
       }
     }
 

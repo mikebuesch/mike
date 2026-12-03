@@ -173,7 +173,7 @@ interface ArchetypeTemplate {
 }
 
 const ARCHETYPES: ArchetypeTemplate[] = [
-  // 0: At-risk renewal — tracking gap
+  // 0: At-risk renewal: tracking gap
   {
     lifecycleStage: "renewal",
     pillars: { productAdoption: 45, technicalHealth: 34, businessRoi: 42, execEngagement: 38, supportSentiment: 48 },
@@ -214,8 +214,8 @@ const ARCHETYPES: ArchetypeTemplate[] = [
     expansionRatio: 0,
     forecastCategory: "best_case",
     rootCause: (name, tierLabel) => ({
-      en: `${name} (${tierLabel}) is stuck at 48% onboarding completion — GTM/CMP handoff with internal IT has been pending for 3 weeks.`,
-      de: `${name} (${tierLabel}) steckt bei 48 % Onboarding-Fortschritt – die GTM/CMP-Freigabe durch die IT verzögert sich seit 3 Wochen.`,
+      en: `${name} (${tierLabel}) is stuck at 48% onboarding completion: GTM/CMP handoff with internal IT has been pending for 3 weeks.`,
+      de: `${name} (${tierLabel}) steckt bei 48 % Onboarding-Fortschritt: die GTM/CMP-Freigabe durch die IT verzögert sich seit 3 Wochen.`,
     }),
     signalStatement: {
       en: "Project lead: 'IT will deploy the container in the next sprint.'",
@@ -235,7 +235,7 @@ const ARCHETYPES: ArchetypeTemplate[] = [
     },
     roiMultiple: "4.0x",
   },
-  // 2: Watch — Adoption / Contraction risk
+  // 2: Watch: Adoption / Contraction risk
   {
     lifecycleStage: "adoption",
     pillars: { productAdoption: 56, technicalHealth: 64, businessRoi: 61, execEngagement: 55, supportSentiment: 68 },
@@ -307,8 +307,8 @@ const ARCHETYPES: ArchetypeTemplate[] = [
     expansionRatio: 0.28,
     forecastCategory: "expansion_ready",
     rootCause: (name, tierLabel) => ({
-      en: `${name} (${tierLabel}) hit 96% seat/module utilization and validated strong ROAS lift — prime candidate for DACH multi-brand expansion.`,
-      de: `${name} (${tierLabel}) erreicht 96 % Modul-Auslastung bei belegtem ROAS-Lift – idealer Kandidat für Multi-Brand-Expansion.`,
+      en: `${name} (${tierLabel}) hit 96% seat/module utilization and validated strong ROAS lift: prime candidate for DACH multi-brand expansion.`,
+      de: `${name} (${tierLabel}) erreicht 96 % Modul-Auslastung bei belegtem ROAS-Lift: idealer Kandidat für Multi-Brand-Expansion.`,
     }),
     signalStatement: {
       en: "VP Growth: 'We want the same setup live across our AT/CH entities next quarter.'",
@@ -342,8 +342,8 @@ const ARCHETYPES: ArchetypeTemplate[] = [
       de: `${name} (${tierLabel}) liegt mit 78 % Onboarding-Fortschritt voll im Plan; GTM und Consent Mode v2 sind im Staging verifiziert.`,
     }),
     signalStatement: {
-      en: "Champion: 'Staging checks look great — going live next Tuesday.'",
-      de: "Champion: „Staging-Checks sehen super aus – Go-Live am nächsten Dienstag.“",
+      en: "Champion: 'Staging checks look great: going live next Tuesday.'",
+      de: "Champion: „Staging-Checks sehen super aus: Go-Live am nächsten Dienstag.“",
     },
     signalReality: {
       en: "3 of 4 launch milestones signed off ahead of 30-day target.",
@@ -460,8 +460,8 @@ function generateTierAccounts(
             category: "adoption",
             statement: arch.signalStatement,
             realitySignal: {
-              en: "Limited telemetry synced from self-serve workspace — verify active usage before treating as confirmed churn.",
-              de: "Nur begrenzte Self-Serve-Telemetrie synchronisiert – aktive Nutzung prüfen, bevor Risiko eskaliert wird.",
+              en: "Limited telemetry synced from self-serve workspace, verify active usage before treating as confirmed churn.",
+              de: "Nur begrenzte Self-Serve-Telemetrie synchronisiert, aktive Nutzung prüfen, bevor Risiko eskaliert wird.",
             },
           },
         ]
@@ -483,8 +483,8 @@ function generateTierAccounts(
             severity: arch.forecastCategory === "at_risk" ? "high" : "positive",
             category: "commercial",
             statement: {
-              en: `Coverage model: ${tierLabel} (${country}) — ${daysToRenewal}d to renewal.`,
-              de: `Betreuungsmodell: ${tierLabel} (${country}) – ${daysToRenewal} Tage bis Renewal.`,
+              en: `Coverage model: ${tierLabel} (${country}): ${daysToRenewal}d to renewal.`,
+              de: `Betreuungsmodell: ${tierLabel} (${country}): ${daysToRenewal} Tage bis Renewal.`,
             },
             realitySignal: {
               en: `Lifecycle stage: ${arch.lifecycleStage.replace("_", " ")} (${onboardingProgressPct}% onboarded).`,

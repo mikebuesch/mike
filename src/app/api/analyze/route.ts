@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkAndConsumeLiveQuota } from "@/lib/ai/cache-limiter";
+import { sanitizeAiPayloadDashes } from "@/lib/ai/sanitize-copy";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -124,8 +125,8 @@ export async function POST(request: Request) {
         report: null,
         notice:
           parsed.data.lang === "de"
-            ? "Kein Live-API-Key konfiguriert — deterministischer Business-Analyst aktiv."
-            : "Live AI key not configured — deterministic Business Analyst active.",
+            ? "Kein Live-API-Key konfiguriert. Deterministischer Business-Analyst aktiv."
+            : "Live AI key not configured. Deterministic Business Analyst active.",
       });
     }
 
@@ -135,8 +136,8 @@ export async function POST(request: Request) {
         report: null,
         notice:
           parsed.data.lang === "de"
-            ? "Live-KI-Kontingent erreicht — deterministische BI-Analyse aktiv."
-            : "Live AI quota cap active — keeping deterministic BI analysis.",
+            ? "Live-KI-Kontingent erreicht. Deterministische BI-Analyse aktiv."
+            : "Live AI quota cap active. Keeping deterministic BI analysis.",
       });
     }
 
@@ -147,11 +148,13 @@ export async function POST(request: Request) {
 STRIKTE REGELN:
 - Erfinde KEINE Zahlen, Prozentwerte oder Accounts. Nutze ausschließlich die im JSON gelieferten Werte und Account-IDs.
 - Schreibe sachlich, prägnant und CFO-/VP-tauglich auf Deutsch (Sie-Form / Business-Deutsch).
+- Verwende KEINE Gedankenstriche (Gedankenstriche). Nutze saubere Punkte, Kommas oder Doppelpunkte.
 - Gib ausschließlich valides JSON gemäß dem angeforderten Schema zurück.`
         : `You are a rigorous DACH SaaS Business Analyst Agent for Customer Success & Revenue Operations.
 STRICT RULES:
 - NEVER invent numbers, percentages, or account names. Cite ONLY the exact figures and account IDs supplied in the JSON payload.
 - Write concisely for a VP of CS / CFO audience.
+- NEVER use em-dashes or spaced en-dashes. Use crisp natural punctuation (periods, commas, colons).
 - Return strictly valid JSON matching the requested schema.`;
 
     const userPrompt = `Analyze this reconciled Executive BI snapshot and explain the top 3 performance drivers, anomalies, and commercial opportunities.
@@ -233,13 +236,14 @@ Return JSON with shape:
         if (!rawText) continue;
         const parsedOut = AiFindingSchema.safeParse(JSON.parse(extractJsonObject(rawText)));
         if (!parsedOut.success) continue;
+        const cleanData = sanitizeAiPayloadDashes(parsedOut.data);
 
         return NextResponse.json({
           report: {
             engine: "gemini-live" as const,
             generatedAt: new Date().toISOString(),
-            executiveHeadline: parsedOut.data.executiveHeadline,
-            findings: parsedOut.data.findings.map((f, idx) => ({
+            executiveHeadline: cleanData.executiveHeadline,
+            findings: cleanData.findings.map((f, idx) => ({
               id: `ai-bi-${idx + 1}`,
               severity: f.severity,
               headline: f.headline,
@@ -262,8 +266,8 @@ Return JSON with shape:
       report: null,
       notice:
         lang === "de"
-          ? "Live-KI aktuell nicht erreichbar — deterministische BI-Analyse aktiv."
-          : "Live AI temporarily unavailable — keeping deterministic BI analysis.",
+          ? "Live-KI aktuell nicht erreichbar. Deterministische BI-Analyse aktiv."
+          : "Live AI temporarily unavailable. Keeping deterministic BI analysis.",
     });
   } catch {
     return NextResponse.json(

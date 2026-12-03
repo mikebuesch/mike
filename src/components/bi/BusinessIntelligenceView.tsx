@@ -193,8 +193,8 @@ export function BusinessIntelligenceView({
     } catch {
       setAiNotice(
         lang === "de"
-          ? "Live-Synthese nicht erreichbar — deterministische BI-Analyse aktiv."
-          : "Live synthesis unreachable — deterministic BI analysis active."
+          ? "Live-Synthese nicht erreichbar. Deterministische BI-Analyse aktiv."
+          : "Live synthesis unreachable. Deterministic BI analysis active."
       );
     } finally {
       setIsAnalyzing(false);
@@ -225,8 +225,8 @@ export function BusinessIntelligenceView({
           </h1>
           <p className="mt-1 max-w-3xl text-sm text-[var(--ink-secondary)]">
             {lang === "de"
-              ? "ARR/MRR-Entwicklung, GRR vs. NRR nach Segment, LTV:CAC, Churn-Treiber und KI-gestützte Ursachenanalyse — oder laden Sie Ihre eigene CSV-/JSON-Kundenliste lokal im Browser."
-              : "Explore ARR/MRR trends, segment GRR vs. NRR cohorts, LTV:CAC unit economics, churn root causes, and Business Analyst insights — or import your own CSV/JSON book locally."}
+              ? "ARR/MRR-Entwicklung, GRR vs. NRR nach Segment, LTV:CAC, Churn-Treiber und KI-gestützte Ursachenanalyse. Optional laden Sie Ihre eigene CSV-/JSON-Kundenliste lokal im Browser."
+              : "Explore ARR/MRR trends, segment GRR vs. NRR cohorts, LTV:CAC unit economics, churn root causes, and Business Analyst insights, or import your own CSV/JSON book locally."}
           </p>
         </div>
 
@@ -513,7 +513,7 @@ export function BusinessIntelligenceView({
                               onClick={() =>
                                 onQueueAccountIntervention(
                                   fullAcct,
-                                  `${finding.headline} — ${finding.recommendation}`
+                                  `${finding.headline}: ${finding.recommendation}`
                                 )
                               }
                               className="rounded border border-[var(--border-hairline)] bg-white p-1 text-[var(--accent-primary)] transition hover:bg-[var(--accent-soft)]"

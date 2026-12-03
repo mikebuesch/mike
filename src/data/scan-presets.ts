@@ -11,8 +11,8 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
     id: "alpentrail-ecom",
     label: "AlpenTrail.de",
     tagline: {
-      en: "German Shopware DTC — Missing Consent Mode v2",
-      de: "Deutscher Shopware-Shop — Consent Mode v2 fehlt",
+      en: "German Shopware DTC: Missing Consent Mode v2",
+      de: "Deutscher Shopware-Shop: Consent Mode v2 fehlt",
     },
     industry: "E-Commerce",
     country: "DE",
@@ -102,20 +102,20 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             de: "Client-Side Paid-Tags aktiv ohne Consent-Mode-v2-Default",
           },
           detail: {
-            en: "Cookiebot + GTM + Google Ads (AW-948271042) are present, but no pre-GTM Consent Mode v2 default denied state is initialized—leaving ~32% of German opt-out conversions unmodeled in Smart Bidding.",
-            de: "Cookiebot + GTM + Google Ads (AW-948271042) sind aktiv, jedoch fehlt der Consent-Mode-v2-Default vor dem GTM-Load – rund 32 % der deutschen Opt-out-Conversions bleiben für Smart Bidding unmodelliert.",
+            en: "Cookiebot + GTM + Google Ads (AW-948271042) are present, but no pre-GTM Consent Mode v2 default denied state is initialized, leaving ~32% of German opt-out conversions unmodeled in Smart Bidding.",
+            de: "Cookiebot + GTM + Google Ads (AW-948271042) sind aktiv, jedoch fehlt der Consent-Mode-v2-Default vor dem GTM-Load, rund 32 % der deutschen Opt-out-Conversions bleiben für Smart Bidding unmodelliert.",
           },
           csHook: {
-            en: "Business impact: Orders still land in Shopware, but Smart Bidding trains on ~37% fewer signals—fixing CMv2 + sGTM typically improves media efficiency by ~3–4% (~€35k/yr on €85k/mo spend).",
-            de: "Business-Impact: Bestellungen landen weiterhin in Shopware, aber Smart Bidding lernt mit ~37 % weniger Signalen – CMv2 + sGTM heben die Media-Effizienz realistisch um ~3–4 % (~35 T€/Jahr bei 85 T€/Mo. Budget).",
+            en: "Business impact: Orders still land in Shopware, but Smart Bidding trains on ~37% fewer signals, fixing CMv2 + sGTM typically improves media efficiency by ~3–4% (~€35k/yr on €85k/mo spend).",
+            de: "Business-Impact: Bestellungen landen weiterhin in Shopware, aber Smart Bidding lernt mit ~37 % weniger Signalen. CMv2 + sGTM heben die Media-Effizienz realistisch um ~3–4 % (~35 T€/Jahr bei 85 T€/Mo. Budget).",
           },
         },
         {
           id: "sgtm-expansion",
           severity: "opportunity",
           title: {
-            en: "Client-Side Only — Strong Server-Side GTM Evaluation Case",
-            de: "Reines Client-Side-Setup – klarer Business Case für Server-Side GTM",
+            en: "Client-Side Only: Strong Server-Side GTM Evaluation Case",
+            de: "Reines Client-Side-Setup: klarer Business Case für Server-Side GTM",
           },
           detail: {
             en: "High-AOV outdoor equipment buyers have 14–28 day consideration cycles where Safari ITP (7-day cookie limit) and ad blockers typically cut ~6–11% of consented conversion signals.",
@@ -128,7 +128,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         },
       ],
       businessContext: {
-        title: "AlpenTrail Outdoors — Premium Bergsport & Outdoor Shop",
+        title: "AlpenTrail Outdoors: Premium Bergsport & Outdoor Shop",
         description: "Nachhaltige Bergsport-Ausrüstung & Funktionsbekleidung für DACH.",
         h1: "Bereit für jede Höhenlage",
         language: "de-DE",
@@ -145,12 +145,12 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         engine: "preset",
         cached: true,
         executiveSummary:
-          "AlpenTrail Outdoors runs a multi-market DACH Shopware store with active Google Ads & Meta investment, yet lacks observable Consent Mode v2 initialization and server-side tagging (Maturity: 54/100). At a realistic ~32% German opt-out rate plus ~8% browser/ITP loss, ~37% of conversions remain invisible to Smart Bidding—creating a clean ~3–4% (~€35k/yr) media-efficiency opportunity.",
+          "AlpenTrail Outdoors runs a multi-market DACH Shopware store with active Google Ads & Meta investment, yet lacks observable Consent Mode v2 initialization and server-side tagging (Maturity: 54/100). At a realistic ~32% German opt-out rate plus ~8% browser/ITP loss, ~37% of conversions remain invisible to Smart Bidding, creating a clean ~3–4% (~€35k/yr) media-efficiency opportunity.",
         spiced: {
           situation:
             "Mid-market DACH Shopware retailer running GTM, GA4, Google Ads (AW-948271042), Meta Pixel, Klaviyo, and Cookiebot across DE/AT/CH.",
           painAndRiskSignals: [
-            "Cookiebot detected without explicit pre-GTM Consent Mode v2 default state — conversion modeling in Google Ads is likely degraded or inactive.",
+            "Cookiebot detected without explicit pre-GTM Consent Mode v2 default state, conversion modeling in Google Ads is likely degraded or inactive.",
             "Client-side tagging exposes 14–28 day outdoor equipment purchase journeys to Safari ITP cookie expiration (~6–11% signal loss on consented sessions).",
             "Google Ads & Meta scripts visible directly in HTML risk firing inconsistently across Shopware checkout updates.",
           ],
@@ -171,7 +171,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Contribution margin after returns, reliable ROAS truth vs. ERP revenue, scaling peak season without wasted spend.",
             openingHook:
-              "When reviewing alpentrail-outdoors.de, Cookiebot and Google Ads are both active—but without Consent Mode v2 defaults, roughly a third of your German buyers remain invisible to automated bidding (orders still happen in Shopware, but Google Ads bids with partial data).",
+              "When reviewing alpentrail-outdoors.de, Cookiebot and Google Ads are both active, but without Consent Mode v2 defaults, roughly a third of your German buyers remain invisible to automated bidding (orders still happen in Shopware, but Google Ads bids with partial data).",
             discoveryQuestions: [
               "How large is the current gap between your Shopware ERP revenue and what Google Ads + Meta report each month?",
               "Which product categories are hardest to scale profitably in PMax right now?",
@@ -184,7 +184,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Stable Shopware checkout dataLayer, zero Cookiebot race conditions, maintainable GTM workspace.",
             openingHook:
-              "We spotted GTM-K84M2Q9 alongside Cookiebot on Shopware—curious whether Consent Mode v2 is running in Basic or Advanced mode and if Enhanced Conversions hashes customer email cleanly at checkout.",
+              "We spotted GTM-K84M2Q9 alongside Cookiebot on Shopware, curious whether Consent Mode v2 is running in Basic or Advanced mode and if Enhanced Conversions hashes customer email cleanly at checkout.",
             discoveryQuestions: [
               "Does your Shopware checkout consistently fire purchase values net of VAT and shipping into the dataLayer?",
               "Have you audited whether Cookiebot initializes before GTM loads across all DE/AT/CH storefronts?",
@@ -197,7 +197,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Strong PMax/Shopping signal volume, Merchant Center feed stability, proving incremental value to leadership.",
             openingHook:
-              "Your PMax campaigns are training without modeled German opt-out conversions—restoring +20–25 pts of conversion visibility lets Smart Bidding stabilize CPA without pushing bids higher.",
+              "Your PMax campaigns are training without modeled German opt-out conversions, restoring +20–25 pts of conversion visibility lets Smart Bidding stabilize CPA without pushing bids higher.",
             discoveryQuestions: [
               "Have you noticed PMax volatility or rising CPAs on non-brand categories over the last two quarters?",
               "How are you currently separating high-margin core gear from high-return apparel in your Merchant Center feed?",
@@ -244,7 +244,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         ],
         outreachDraft: {
           subject: "Quick DACH tracking & PMax signal note for alpentrail-outdoors.de",
-          body: "Hi [Name],\n\nAhead of connecting, I ran a quick public MarTech & GDPR check on alpentrail-outdoors.de. Cookiebot, Shopware, GTM, and Google Ads are all in place—however, there is no explicit Consent Mode v2 default state initializing before GTM.\n\nAt typical DACH opt-out rates (~32%) plus browser/ITP limits, roughly 35–40% of completed orders stay invisible to Smart Bidding—quietly costing ~3–4% in paid media efficiency heading into peak season.\n\nI mapped a realistic 30/60/90-day fix and grounded efficiency estimate—open to a pragmatic 15-minute walkthrough next week?\n\nBest regards,\nMike Buesch",
+          body: "Hi [Name],\n\nAhead of connecting, I ran a quick public MarTech & GDPR check on alpentrail-outdoors.de. Cookiebot, Shopware, GTM, and Google Ads are all in place, however, there is no explicit Consent Mode v2 default state initializing before GTM.\n\nAt typical DACH opt-out rates (~32%) plus browser/ITP limits, roughly 35–40% of completed orders stay invisible to Smart Bidding, quietly costing ~3–4% in paid media efficiency heading into peak season.\n\nI mapped a realistic 30/60/90-day fix and grounded efficiency estimate, open to a pragmatic 15-minute walkthrough next week?\n\nBest regards,\nMike Buesch",
         },
       },
       de: {
@@ -254,12 +254,12 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         engine: "preset",
         cached: true,
         executiveSummary:
-          "AlpenTrail Outdoors betreibt einen DACH-Shopware-Store mit aktivem Google-Ads- & Meta-Budget, jedoch ohne sichtbaren Consent-Mode-v2-Default und ohne Server-Side-Tracking (Reifegrad: 54/100). Bei realistischen ~32 % DACH-Opt-out plus ~8 % Browser-/ITP-Verlust bleiben ~37 % der Conversions fürs Smart Bidding unsichtbar – ein sauberer ~3–4 % (~35 T€/Jahr) Effizienzhebel.",
+          "AlpenTrail Outdoors betreibt einen DACH-Shopware-Store mit aktivem Google-Ads- & Meta-Budget, jedoch ohne sichtbaren Consent-Mode-v2-Default und ohne Server-Side-Tracking (Reifegrad: 54/100). Bei realistischen ~32 % DACH-Opt-out plus ~8 % Browser-/ITP-Verlust bleiben ~37 % der Conversions fürs Smart Bidding unsichtbar, ein sauberer ~3–4 % (~35 T€/Jahr) Effizienzhebel.",
         spiced: {
           situation:
             "Mittelständischer DACH-Shopware-Händler mit GTM (GTM-K84M2Q9), GA4, Google Ads (AW-948271042), Meta Pixel, Klaviyo und Cookiebot in DE/AT/CH.",
           painAndRiskSignals: [
-            "Cookiebot erkannt, aber kein Consent-Mode-v2-Default vor dem GTM-Load sichtbar – Conversion-Modeling in Google Ads greift vermutlich nur eingeschränkt.",
+            "Cookiebot erkannt, aber kein Consent-Mode-v2-Default vor dem GTM-Load sichtbar. Conversion-Modeling in Google Ads greift vermutlich nur eingeschränkt.",
             "Reines Client-Side-Setup verkürzt 14–28-tägige Kaufentscheidungen im Outdoor-Segment durch Safari ITP (~6–11 % Signalverlust trotz Einwilligung).",
             "Direkt im HTML sichtbare Ads-/Meta-Skripte erhöhen das Risiko inkonsistenter Auslösung nach Shopware-Checkout-Updates.",
           ],
@@ -280,7 +280,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Deckungsbeitrag nach Retouren, verlässlicher Abgleich zwischen ERP-Umsatz und Plattform-ROAS, skalierbare Peak-Season.",
             openingHook:
-              "Bei der Prüfung von alpentrail-outdoors.de waren Cookiebot und Google Ads aktiv – ohne vorgeschalteten Consent Mode v2 bleibt rund ein Drittel der deutschen Käufe fürs Smart Bidding unsichtbar (der Umsatz landet in Shopware, fehlt aber in der Gebotssteuerung).",
+              "Bei der Prüfung von alpentrail-outdoors.de waren Cookiebot und Google Ads aktiv, ohne vorgeschalteten Consent Mode v2 bleibt rund ein Drittel der deutschen Käufe fürs Smart Bidding unsichtbar (der Umsatz landet in Shopware, fehlt aber in der Gebotssteuerung).",
             discoveryQuestions: [
               "Wie groß ist aktuell die Abweichung zwischen Ihrem Shopware-ERP-Umsatz und den gemeldeten Google-Ads-/Meta-Umsätzen?",
               "In welchen Sortimenten fällt Ihnen die profitable Skalierung über PMax derzeit am schwersten?",
@@ -293,7 +293,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Stabiler Shopware-Checkout-DataLayer, keine Cookiebot-Race-Conditions, wartbares GTM-Setup.",
             openingHook:
-              "Auf alpentrail-outdoors.de laufen GTM-K84M2Q9 und Cookiebot auf Shopware – mich interessiert, ob Consent Mode v2 aktuell im Basic- oder Advanced-Modus läuft und Enhanced Conversions sauber gehasht werden.",
+              "Auf alpentrail-outdoors.de laufen GTM-K84M2Q9 und Cookiebot auf Shopware, mich interessiert, ob Consent Mode v2 aktuell im Basic- oder Advanced-Modus läuft und Enhanced Conversions sauber gehasht werden.",
             discoveryQuestions: [
               "Übergibt Ihr Shopware-Checkout Kaufwerte konsistent netto (ohne MwSt./Versand) in den DataLayer?",
               "Wurde über alle DE/AT/CH-Storefronts geprüft, dass Cookiebot strikt vor dem GTM initialisiert?",
@@ -306,7 +306,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Starke PMax-/Shopping-Datendichte, stabile Merchant-Center-Feeds und belastbarer Erfolgsnachweis beim Kunden.",
             openingHook:
-              "Ihre PMax-Kampagnen trainieren derzeit ohne modellierte DACH-Opt-out-Conversions – +20–25 Pkt. mehr Signal-Sichtbarkeit stabilisieren den CPA ohne höhere Gebote.",
+              "Ihre PMax-Kampagnen trainieren derzeit ohne modellierte DACH-Opt-out-Conversions. +20–25 Pkt. mehr Signal-Sichtbarkeit stabilisieren den CPA ohne höhere Gebote.",
             discoveryQuestions: [
               "Beobachten Sie in den letzten zwei Quartalen höhere PMax-Schwankungen oder steigende CPAs im Non-Brand-Bereich?",
               "Wie trennen Sie margenstarke Kernprodukte und retourenintensive Bekleidung derzeit über Merchant-Center-Labels?",
@@ -353,7 +353,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         ],
         outreachDraft: {
           subject: "Kurzer DACH-Tracking- & PMax-Impuls für alpentrail-outdoors.de",
-          body: "Guten Tag [Name],\n\nvorab habe ich mir das öffentliche MarTech- & DSGVO-Setup auf alpentrail-outdoors.de angesehen. Shopware, Cookiebot, GTM und Google Ads sind im Einsatz – allerdings startet vor dem GTM kein expliziter Consent-Mode-v2-Default.\n\nBei realistischen ~32 % DACH-Opt-out plus Browser-/ITP-Verlust bleiben ~35–40 % der abgeschlossenen Käufe fürs Smart Bidding unsichtbar – das kostet vor der Peak-Season typischerweise ~3–4 % Media-Effizienz.\n\nIch habe dazu ein kompaktes 30/60/90-Tage-Brief mit geerdeter Effizienz-Rechnung erstellt. Passen nächste Woche 15 Minuten für einen praxisnahen Austausch?\n\nBeste Grüße\nMike Buesch",
+          body: "Guten Tag [Name],\n\nvorab habe ich mir das öffentliche MarTech- & DSGVO-Setup auf alpentrail-outdoors.de angesehen. Shopware, Cookiebot, GTM und Google Ads sind im Einsatz, allerdings startet vor dem GTM kein expliziter Consent-Mode-v2-Default.\n\nBei realistischen ~32 % DACH-Opt-out plus Browser-/ITP-Verlust bleiben ~35–40 % der abgeschlossenen Käufe fürs Smart Bidding unsichtbar. Das kostet vor der Peak-Season typischerweise ~3–4 % Media-Effizienz.\n\nIch habe dazu ein kompaktes 30/60/90-Tage-Brief mit geerdeter Effizienz-Rechnung erstellt. Passen nächste Woche 15 Minuten für einen praxisnahen Austausch?\n\nBeste Grüße\nMike Buesch",
         },
       },
     },
@@ -362,8 +362,8 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
     id: "channable-saas",
     label: "Channable-Style SaaS",
     tagline: {
-      en: "B2B MarTech SaaS — Clean GDPR Gating (Usercentrics + GTM)",
-      de: "B2B MarTech SaaS — Sauberes DSGVO-Gating (Usercentrics + GTM)",
+      en: "B2B MarTech SaaS: Clean GDPR Gating (Usercentrics + GTM)",
+      de: "B2B MarTech SaaS: Sauberes DSGVO-Gating (Usercentrics + GTM)",
     },
     industry: "B2B SaaS",
     country: "DE",
@@ -430,10 +430,10 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
           name: "GA4 / Web Analytics",
           category: "analytics",
           confidence: "consent_gated",
-          evidence: "GTM + Usercentrics active — analytics properly gated pre-consent",
+          evidence: "GTM + Usercentrics active, analytics properly gated pre-consent",
           note: {
-            en: "High GDPR governance maturity — do not misdiagnose as missing GA4.",
-            de: "Hoher DSGVO-Reifegrad – nicht fälschlich als fehlendes GA4 werten.",
+            en: "High GDPR governance maturity, do not misdiagnose as missing GA4.",
+            de: "Hoher DSGVO-Reifegrad, nicht fälschlich als fehlendes GA4 werten.",
           },
         },
         {
@@ -457,13 +457,13 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             de: "Usercentrics + Consent Mode v2 + EU-HubSpot + First-Party-sGTM bestätigt. Marketing-Tags werden sauber gegated.",
           },
           csHook: {
-            en: "Skip basic tracking pitches—focus executive discovery on offline CRM conversion imports (SQL/ARR feedback loops) and agency co-selling.",
-            de: "Basis-Tracking-Pitches überspringen – sofort auf Offline-CRM-Conversion-Imports (SQL/ARR-Signale) und Agentur-Co-Selling fokussieren.",
+            en: "Skip basic tracking pitches, focus executive discovery on offline CRM conversion imports (SQL/ARR feedback loops) and agency co-selling.",
+            de: "Basis-Tracking-Pitches überspringen, sofort auf Offline-CRM-Conversion-Imports (SQL/ARR-Signale) und Agentur-Co-Selling fokussieren.",
           },
         },
       ],
       businessContext: {
-        title: "FeedFlow DACH — Multichannel Feed & PPC Automation Platform",
+        title: "FeedFlow DACH: Multichannel Feed & PPC Automation Platform",
         description: "Automate product feeds, marketplace sync, and dynamic search ads across DACH.",
         h1: "Scale E-Commerce Feeds & PPC Without Manual Rules",
         language: "en",
@@ -506,7 +506,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "CAC payback under 12 months, net-new enterprise SQLs, and NRR expansion across DACH agencies.",
             openingHook:
-              "Your own MarTech architecture is already top-tier (Usercentrics + Consent Mode v2 + EU HubSpot + sGTM)—so the real lever isn't basic tracking, it's closing the loop between HubSpot ARR outcomes and acquisition/expansion signals.",
+              "Your own MarTech architecture is already top-tier (Usercentrics + Consent Mode v2 + EU HubSpot + sGTM), so the real lever isn't basic tracking, it's closing the loop between HubSpot ARR outcomes and acquisition/expansion signals.",
             discoveryQuestions: [
               "Are Google Ads and LinkedIn currently optimizing toward HubSpot SQL/ARR stages, or still demo requests?",
               "Which product capabilities most reliably predict 12-month renewal and expansion in your DACH mid-market segment?",
@@ -519,7 +519,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Clean GCLID/WBRAID persistence into HubSpot EU, reliable sGTM pipelines, low maintenance overhead.",
             openingHook:
-              "Noticed metrics.feedflow-dach.io and EU HubSpot cleanly gated behind Usercentrics—how cleanly are GCLID and Enhanced Conversions for Leads flowing back from HubSpot deal stages?",
+              "Noticed metrics.feedflow-dach.io and EU HubSpot cleanly gated behind Usercentrics, how cleanly are GCLID and Enhanced Conversions for Leads flowing back from HubSpot deal stages?",
             discoveryQuestions: [
               "What percentage of closed-won DACH deals currently match back cleanly to first-touch paid signals?",
               "Are customer product-usage health signals synced into HubSpot for CSM early-warning workflows?",
@@ -532,7 +532,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Repeatable client onboarding templates, scalable margins, proving platform ROI in client QBRs.",
             openingHook:
-              "Agencies stay loyal when your platform makes their QBRs look brilliant—turning feed/PPC diagnostics into executive client stories directly drives partner NRR.",
+              "Agencies stay loyal when your platform makes their QBRs look brilliant, turning feed/PPC diagnostics into executive client stories directly drives partner NRR.",
             discoveryQuestions: [
               "What makes an agency partner expand from 3 client seats to 20+ seats?",
               "Which recurring technical objection slows down agency-led customer renewals?",
@@ -576,8 +576,8 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
           },
         ],
         outreachDraft: {
-          subject: "Impressed by feedflow-dach.io's GDPR/sGTM setup — quick DACH CS thought",
-          body: "Hi [Name],\n\nMost teams still struggle with Consent Mode v2, so seeing Usercentrics + EU HubSpot + first-party sGTM cleanly wired on feedflow-dach.io stood out immediately.\n\nWith that foundation already in place, the biggest commercial lever shifts to connecting HubSpot SQL/ARR signals back into acquisition and bringing that same technical clarity to DACH customer renewals & agency expansion.\n\nI built a live DACH CS Command Center & pre-call tool illustrating this exact workflow—would love 15 minutes to share how I'd apply it for your DACH book.\n\nBest,\nMike Buesch",
+          subject: "Impressed by feedflow-dach.io's GDPR/sGTM setup, quick DACH CS thought",
+          body: "Hi [Name],\n\nMost teams still struggle with Consent Mode v2, so seeing Usercentrics + EU HubSpot + first-party sGTM cleanly wired on feedflow-dach.io stood out immediately.\n\nWith that foundation already in place, the biggest commercial lever shifts to connecting HubSpot SQL/ARR signals back into acquisition and bringing that same technical clarity to DACH customer renewals & agency expansion.\n\nI built a live DACH CS Command Center & pre-call tool illustrating this exact workflow, would love 15 minutes to share how I'd apply it for your DACH book.\n\nBest,\nMike Buesch",
         },
       },
       de: {
@@ -613,7 +613,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "CAC-Payback unter 12 Monaten, qualifizierte Enterprise-SQLs und NRR-Expansion im DACH-Agenturgeschäft.",
             openingHook:
-              "Ihre MarTech-Architektur (Usercentrics + Consent Mode v2 + EU-HubSpot + sGTM) ist bereits auf Top-Niveau – der nächste Hebel ist die direkte Verknüpfung von HubSpot-ARR-Signalen mit Akquise und Bestandskunden-Expansion.",
+              "Ihre MarTech-Architektur (Usercentrics + Consent Mode v2 + EU-HubSpot + sGTM) ist bereits auf Top-Niveau. Der nächste Hebel ist die direkte Verknüpfung von HubSpot-ARR-Signalen mit Akquise und Bestandskunden-Expansion.",
             discoveryQuestions: [
               "Optimieren Google Ads und LinkedIn bei Ihnen bereits auf HubSpot-SQL-/ARR-Stufen oder noch auf Demo-Formulare?",
               "Welche Produktfunktionen sind in Ihrem DACH-Mid-Market der stärkste Prädiktor für Verlängerung und Expansion?",
@@ -626,7 +626,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Saubere GCLID-/WBRAID-Übergabe in EU-HubSpot, wartungsarme sGTM-Pipelines, verlässliche Datenqualität.",
             openingHook:
-              "metrics.feedflow-dach.io und EU-HubSpot sind sauber hinter Usercentrics gegated – wie hoch ist aktuell Ihre Match-Rate beim Rückspielen von HubSpot-Deal-Phasen via Enhanced Conversions for Leads?",
+              "metrics.feedflow-dach.io und EU-HubSpot sind sauber hinter Usercentrics gegated, wie hoch ist aktuell Ihre Match-Rate beim Rückspielen von HubSpot-Deal-Phasen via Enhanced Conversions for Leads?",
             discoveryQuestions: [
               "Welcher Anteil Ihrer Closed-Won-DACH-Deals lässt sich sauber bis zum ersten Paid-Touchpoint zurückführen?",
               "Fließen Produktnutzungs-Signale bereits automatisiert als Frühwarn-Trigger für CSMs nach HubSpot?",
@@ -639,7 +639,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Wiederholbare Onboarding-Templates, planbare Agenturmargen, überzeugende Kunden-QBRs.",
             openingHook:
-              "Agenturen expandieren dort, wo Ihre Plattform ihre Kunden-QBRs glänzen lässt – strukturierte Diagnostik wird direkt zum Partner-NRR-Treiber.",
+              "Agenturen expandieren dort, wo Ihre Plattform ihre Kunden-QBRs glänzen lässt, strukturierte Diagnostik wird direkt zum Partner-NRR-Treiber.",
             discoveryQuestions: [
               "Was unterscheidet Partner-Agenturen mit 3 aktiven Konten von jenen, die auf 20+ Kunden skalieren?",
               "Welcher wiederkehrende technische Einwand bremst aktuell agenturgetriebene Renewals?",
@@ -683,8 +683,8 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
           },
         ],
         outreachDraft: {
-          subject: "Starkes DSGVO-/sGTM-Setup auf feedflow-dach.io — kurzer DACH-CS-Impuls",
-          body: "Guten Tag [Name],\n\nviele Teams kämpfen noch mit Consent Mode v2 – umso positiver fiel mir Ihr sauberes Setup aus Usercentrics, EU-HubSpot und First-Party-sGTM auf feedflow-dach.io auf.\n\nAuf diesem Niveau verlagert sich der größte kommerzielle Hebel direkt auf HubSpot-SQL-/ARR-Rückkopplung und darauf, genau diese technische Klarheit systematisch in DACH-Renewals und Agentur-Expansion zu übersetzen.\n\nIch habe dazu ein interaktives DACH CS Command Center gebaut – haben Sie nächste Woche 15 Minuten für einen kurzen Austausch?\n\nBeste Grüße\nMike Buesch",
+          subject: "Starkes DSGVO-/sGTM-Setup auf feedflow-dach.io, kurzer DACH-CS-Impuls",
+          body: "Guten Tag [Name],\n\nviele Teams kämpfen noch mit Consent Mode v2, umso positiver fiel mir Ihr sauberes Setup aus Usercentrics, EU-HubSpot und First-Party-sGTM auf feedflow-dach.io auf.\n\nAuf diesem Niveau verlagert sich der größte kommerzielle Hebel direkt auf HubSpot-SQL-/ARR-Rückkopplung und darauf, genau diese technische Klarheit systematisch in DACH-Renewals und Agentur-Expansion zu übersetzen.\n\nIch habe dazu ein interaktives DACH CS Command Center gebaut, haben Sie nächste Woche 15 Minuten für einen kurzen Austausch?\n\nBeste Grüße\nMike Buesch",
         },
       },
     },
@@ -693,8 +693,8 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
     id: "helvetia-med-ch",
     label: "HelvetiaMed.ch",
     tagline: {
-      en: "Swiss Enterprise B2B — TYPO3 + Paid Tags Without CMP",
-      de: "Schweizer B2B Enterprise — TYPO3 + Paid-Tags ohne CMP",
+      en: "Swiss Enterprise B2B: TYPO3 + Paid Tags Without CMP",
+      de: "Schweizer B2B Enterprise: TYPO3 + Paid-Tags ohne CMP",
     },
     industry: "Industrial D2C",
     country: "CH",
@@ -769,7 +769,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         },
       ],
       businessContext: {
-        title: "HelvetiaMed Diagnostics AG — Präzisions-Medizintechnik DACH",
+        title: "HelvetiaMed Diagnostics AG: Präzisions-Medizintechnik DACH",
         description: "Klinische Diagnostik-Systeme für Spitäler & Labore in CH, DE und AT.",
         h1: "Präzision in der klinischen Diagnostik",
         language: "de-CH",
@@ -791,12 +791,12 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
           situation:
             "Swiss B2B MedTech enterprise running TYPO3, GTM (GTM-CH8821), Google Ads, and LinkedIn Insight targeting hospitals and labs across CH, DE, and AT.",
           painAndRiskSignals: [
-            "Google Ads & LinkedIn Insight execute pre-consent without a recognized CMP—high legal sensitivity in German/Austrian healthcare procurement.",
+            "Google Ads & LinkedIn Insight execute pre-consent without a recognized CMP, high legal sensitivity in German/Austrian healthcare procurement.",
             "No Consent Mode v2 initialization means implementing a CMP blindly later could wipe out 45%+ of observable lead conversions overnight.",
             "No visible CRM/automation integration (HubSpot/Pardot) in initial HTML suggests manual handoffs between paid campaigns and field sales.",
           ],
           impact:
-            "An unplanned compliance audit can force an emergency pause on paid acquisition—while a proactive CMP + Consent Mode v2 rollout protects both Legal peace of mind and B2B pipeline velocity.",
+            "An unplanned compliance audit can force an emergency pause on paid acquisition, while a proactive CMP + Consent Mode v2 rollout protects both Legal peace of mind and B2B pipeline velocity.",
           criticalEvent:
             "Expanding DE/AT hospital procurement cycles require clean GDPR vendor compliance and verifiable marketing pipeline ROI.",
           expectedDecisionCriteria: [
@@ -812,7 +812,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Protecting brand reputation in regulated MedTech while proving paid search/LinkedIn drives qualified hospital RFPs.",
             openingHook:
-              "Noticed HelvetiaMed serves DE and AT alongside Switzerland—currently Google Ads and LinkedIn load before any cookie consent banner, which is a quick win to fix cleanly before it blocks a German procurement review.",
+              "Noticed HelvetiaMed serves DE and AT alongside Switzerland, currently Google Ads and LinkedIn load before any cookie consent banner, which is a quick win to fix cleanly before it blocks a German procurement review.",
             discoveryQuestions: [
               "How closely do your legal/compliance teams review digital marketing tools before DE/AT campaigns launch?",
               "How do you currently attribute multi-month hospital inquiries back to Google Ads or LinkedIn spend?",
@@ -825,7 +825,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Clean script blocking, audit-ready consent logs, zero TYPO3 template breakage.",
             openingHook:
-              "Adding an enterprise CMP like Usercentrics or OneTrust via GTM-CH8821 doesn't require rebuilding TYPO3—and pairing it with Consent Mode v2 avoids blinding marketing reporting.",
+              "Adding an enterprise CMP like Usercentrics or OneTrust via GTM-CH8821 doesn't require rebuilding TYPO3, and pairing it with Consent Mode v2 avoids blinding marketing reporting.",
             discoveryQuestions: [
               "Is GTM-CH8821 managed internally or by an external TYPO3/web agency?",
               "Do you currently maintain consent proof logs required under GDPR for German visitors?",
@@ -838,7 +838,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Protecting conversion data when legal mandates cookie banners, proving B2B lead quality.",
             openingHook:
-              "When enterprise Legal teams install a CMP without Consent Mode v2, agencies get blamed for a sudden 45% lead drop—we can prevent that cleanly upfront.",
+              "When enterprise Legal teams install a CMP without Consent Mode v2, agencies get blamed for a sudden 45% lead drop. We can prevent that cleanly upfront.",
             discoveryQuestions: [
               "How are you currently qualifying hospital leads vs. generic brochure downloads in Google Ads?",
               "Have consent changes on other DACH MedTech clients disrupted your LinkedIn retargeting pools?",
@@ -880,7 +880,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         ],
         outreachDraft: {
           subject: "nDSG/DSGVO & Attribution Hinweis für helvetiamed-diagnostics.ch",
-          body: "Hi [Name],\n\nWhile reviewing helvetiamed-diagnostics.ch, I noticed Google Ads and LinkedIn Insight currently fire on initial load without a detectable CMP layer—a common oversight on TYPO3 sites expanding from Switzerland into DE/AT.\n\nFixing this proactively with a DACH CMP + Consent Mode v2 takes under 30 days, removes compliance risk for Legal, and prevents the 40%+ conversion drop that usually hits when banners are bolted on reactively.\n\nHappy to share the 1-page roadmap in a quick 15-minute call next week.\n\nBest regards,\nMike Buesch",
+          body: "Hi [Name],\n\nWhile reviewing helvetiamed-diagnostics.ch, I noticed Google Ads and LinkedIn Insight currently fire on initial load without a detectable CMP layer, a common oversight on TYPO3 sites expanding from Switzerland into DE/AT.\n\nFixing this proactively with a DACH CMP + Consent Mode v2 takes under 30 days, removes compliance risk for Legal, and prevents the 40%+ conversion drop that usually hits when banners are bolted on reactively.\n\nHappy to share the 1-page roadmap in a quick 15-minute call next week.\n\nBest regards,\nMike Buesch",
         },
       },
       de: {
@@ -895,12 +895,12 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
           situation:
             "Schweizer B2B-MedTech-Unternehmen mit TYPO3, GTM (GTM-CH8821), Google Ads und LinkedIn Insight für Spitäler und Labore in CH, DE und AT.",
           painAndRiskSignals: [
-            "Google Ads & LinkedIn feuern vor jeglicher Einwilligung ohne CMP – hohe rechtliche Sensibilität im deutschen/österreichischen Gesundheitssektor.",
+            "Google Ads & LinkedIn feuern vor jeglicher Einwilligung ohne CMP, hohe rechtliche Sensibilität im deutschen/österreichischen Gesundheitssektor.",
             "Ohne gleichzeitiges Consent Mode v2 droht bei einer späteren, hektischen Banner-Einführung ein sofortiger Datenverlust von >45 % der Leads.",
             "Keine sichtbare CRM-/Automation-Anbindung im HTML deutet auf manuelle Übergaben zwischen Kampagnen und Außendienst hin.",
           ],
           impact:
-            "Eine ungeplante Datenschutz-Prüfung kann Paid-Kampagnen abrupt stoppen – ein proaktiver CMP- + Consent-Mode-v2-Rollout schützt Legal und Vertriebspipeline zugleich.",
+            "Eine ungeplante Datenschutz-Prüfung kann Paid-Kampagnen abrupt stoppen, ein proaktiver CMP- + Consent-Mode-v2-Rollout schützt Legal und Vertriebspipeline zugleich.",
           criticalEvent:
             "Laufende Spital-Ausschreibungen in DE/AT verlangen saubere DSGVO-Compliance und nachweisbaren Marketing-Beitrag zur B2B-Pipeline.",
           expectedDecisionCriteria: [
@@ -916,7 +916,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Reputationsschutz im regulierten MedTech-Markt und belastbarer Nachweis, dass Paid-Budgets qualifizierte Spital-Anfragen liefern.",
             openingHook:
-              "Da HelvetiaMed neben der Schweiz auch DE und AT bedient, fiel auf, dass Google Ads und LinkedIn aktuell vor einer Einwilligung laden – das lässt sich sauber lösen, bevor es in einer deutschen Ausschreibung zum Thema wird.",
+              "Da HelvetiaMed neben der Schweiz auch DE und AT bedient, fiel auf, dass Google Ads und LinkedIn aktuell vor einer Einwilligung laden. Das lässt sich sauber lösen, bevor es in einer deutschen Ausschreibung zum Thema wird.",
             discoveryQuestions: [
               "Wie eng begleitet Ihr Datenschutz-/Legal-Team digitale Kampagnen beim Ausbau in Deutschland und Österreich?",
               "Wie ordnen Sie mehrmonatige Spital-Anfragen heute verlässlich Google Ads oder LinkedIn zu?",
@@ -929,7 +929,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Sauberes Skript-Blocking, revisionssichere Consent-Logs, kein Risiko für TYPO3-Templates.",
             openingHook:
-              "Eine DACH-CMP wie Usercentrics oder OneTrust lässt sich über GTM-CH8821 ohne TYPO3-Relaunch einführen – kombiniert mit Consent Mode v2 bleibt das Reporting stabil.",
+              "Eine DACH-CMP wie Usercentrics oder OneTrust lässt sich über GTM-CH8821 ohne TYPO3-Relaunch einführen, kombiniert mit Consent Mode v2 bleibt das Reporting stabil.",
             discoveryQuestions: [
               "Wird GTM-CH8821 intern oder durch eine externe TYPO3-Agentur gepflegt?",
               "Dokumentieren Sie aktuell Consent-Nachweise gemäß DSGVO für Besucher aus DE/AT?",
@@ -942,7 +942,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Stabile Conversion-Signale trotz strengerer Datenschutz-Vorgaben und Nachweis echter Lead-Qualität.",
             openingHook:
-              "Wenn Legal kurzfristig ein Cookie-Banner ohne Consent Mode v2 scharfschaltet, verliert die Agentur über Nacht 45 % Sichtbarkeit – das können wir proaktiv sauber auffangen.",
+              "Wenn Legal kurzfristig ein Cookie-Banner ohne Consent Mode v2 scharfschaltet, verliert die Agentur über Nacht 45 % Sichtbarkeit. Das können wir proaktiv sauber auffangen.",
             discoveryQuestions: [
               "Wie trennen Sie qualifizierte Spital-Anfragen von generischen Broschüren-Downloads im Google-Ads-Bidding?",
               "Haben Consent-Änderungen bei anderen MedTech-Kunden Ihre LinkedIn-Retargeting-Pools beeinträchtigt?",
@@ -984,7 +984,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         ],
         outreachDraft: {
           subject: "Kurzer nDSG-/DSGVO- & Tracking-Hinweis für helvetiamed-diagnostics.ch",
-          body: "Guten Tag [Name],\n\nbei einem kurzen Blick auf helvetiamed-diagnostics.ch fiel mir auf, dass Google Ads und LinkedIn Insight aktuell direkt ohne erkennbare CMP laden – ein häufiges Detail bei TYPO3-Setups mit DE/AT-Geschäft.\n\nMit einer sauber über GTM integrierten DACH-CMP plus Consent Mode v2 lässt sich das in unter 30 Tagen rechtssicher lösen, ohne die gefürchteten >40 % Datenverlust im Lead-Reporting.\n\nGern teile ich den kompakten Fahrplan in einem kurzen 15-Minuten-Gespräch nächste Woche.\n\nBeste Grüße\nMike Buesch",
+          body: "Guten Tag [Name],\n\nbei einem kurzen Blick auf helvetiamed-diagnostics.ch fiel mir auf, dass Google Ads und LinkedIn Insight aktuell direkt ohne erkennbare CMP laden, ein häufiges Detail bei TYPO3-Setups mit DE/AT-Geschäft.\n\nMit einer sauber über GTM integrierten DACH-CMP plus Consent Mode v2 lässt sich das in unter 30 Tagen rechtssicher lösen, ohne die gefürchteten >40 % Datenverlust im Lead-Reporting.\n\nGern teile ich den kompakten Fahrplan in einem kurzen 15-Minuten-Gespräch nächste Woche.\n\nBeste Grüße\nMike Buesch",
         },
       },
     },
@@ -993,8 +993,8 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
     id: "klangwerk-shopify",
     label: "KlangWerk.de",
     tagline: {
-      en: "Berlin Shopify Plus DTC — Heavy Ad Spend, No sGTM",
-      de: "Berliner Shopify Plus DTC — Hohes Ad-Budget, kein sGTM",
+      en: "Berlin Shopify Plus DTC: Heavy Ad Spend, No sGTM",
+      de: "Berliner Shopify Plus DTC: Hohes Ad-Budget, kein sGTM",
     },
     industry: "E-Commerce",
     country: "DE",
@@ -1097,7 +1097,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         },
       ],
       businessContext: {
-        title: "KlangWerk Berlin — Studio Headphones & Hi-Fi DTC",
+        title: "KlangWerk Berlin: Studio Headphones & Hi-Fi DTC",
         description: "Direct-to-consumer acoustic engineering from Berlin.",
         h1: "Engineered for Pure Sound",
         language: "de-DE",
@@ -1114,7 +1114,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         engine: "preset",
         cached: true,
         executiveSummary:
-          "KlangWerk runs a sophisticated Shopify Plus DTC stack (Usercentrics, Consent Mode v2, Klaviyo, Google Ads, Meta, TikTok — Maturity: 68/100), but still relies purely on client-side tagging across three heavy paid channels. At €160k/mo spend, upgrading to first-party sGTM + CAPI deduplication is a fast, high-ROI commercial expansion play.",
+          "KlangWerk runs a sophisticated Shopify Plus DTC stack (Usercentrics, Consent Mode v2, Klaviyo, Google Ads, Meta, TikTok. Maturity: 68/100), but still relies purely on client-side tagging across three heavy paid channels. At €160k/mo spend, upgrading to first-party sGTM + CAPI deduplication is a fast, high-ROI commercial expansion play.",
         spiced: {
           situation:
             "Fast-scaling Berlin Shopify Plus audio DTC brand investing aggressively across Google Ads, Meta, and TikTok with Klaviyo retention and Usercentrics CMP.",
@@ -1140,7 +1140,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Blended MER, new-customer CAC (nCAC), and profitable scaling across Google, Meta, and TikTok.",
             openingHook:
-              "KlangWerk already nailed Consent Mode v2 + Usercentrics—the next €100k+ annual lever is eliminating client-side ITP loss across Google, Meta, and TikTok before Q4 budgets double.",
+              "KlangWerk already nailed Consent Mode v2 + Usercentrics, the next €100k+ annual lever is eliminating client-side ITP loss across Google, Meta, and TikTok before Q4 budgets double.",
             discoveryQuestions: [
               "When Meta, TikTok, and Google all claim the same headphone sale, how does leadership decide where the next €50k goes?",
               "How much has new-customer CAC risen over the past two quarters on non-brand traffic?",
@@ -1208,7 +1208,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         ],
         outreachDraft: {
           subject: "Shopify Plus sGTM & Q4 signal efficiency idea for klangwerk-audio.de",
-          body: "Hi [Name],\n\nGreat to see KlangWerk already running Usercentrics + Consent Mode v2 cleanly on Shopify Plus. One quick observation: Google Ads, Meta, and TikTok are still running purely client-side.\n\nFor a high-ticket DTC audio brand scaling into Q4, Safari ITP and missing server-side deduplication typically leave 5–10% bidding efficiency on the table—easily six figures annually at scale.\n\nI put together a quick sGTM + MER impact brief—worth a 15-minute chat next week?\n\nBest,\nMike Buesch",
+          body: "Hi [Name],\n\nGreat to see KlangWerk already running Usercentrics + Consent Mode v2 cleanly on Shopify Plus. One quick observation: Google Ads, Meta, and TikTok are still running purely client-side.\n\nFor a high-ticket DTC audio brand scaling into Q4, Safari ITP and missing server-side deduplication typically leave 5–10% bidding efficiency on the table, easily six figures annually at scale.\n\nI put together a quick sGTM + MER impact brief, worth a 15-minute chat next week?\n\nBest,\nMike Buesch",
         },
       },
       de: {
@@ -1218,12 +1218,12 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         engine: "preset",
         cached: true,
         executiveSummary:
-          "KlangWerk betreibt einen starken Shopify-Plus-DTC-Stack (Usercentrics, Consent Mode v2, Klaviyo, Google Ads, Meta, TikTok — Reifegrad: 68/100), setzt aber bei allen drei Paid-Kanälen noch rein auf Client-Side-Tagging. Bei 160.000 €/Monat Media-Budget liefert ein Upgrade auf First-Party-sGTM + CAPI-Deduplizierung einen schnellen, sechsstelligen Jahreshebel.",
+          "KlangWerk betreibt einen starken Shopify-Plus-DTC-Stack (Usercentrics, Consent Mode v2, Klaviyo, Google Ads, Meta, TikTok. Reifegrad: 68/100), setzt aber bei allen drei Paid-Kanälen noch rein auf Client-Side-Tagging. Bei 160.000 €/Monat Media-Budget liefert ein Upgrade auf First-Party-sGTM + CAPI-Deduplizierung einen schnellen, sechsstelligen Jahreshebel.",
         spiced: {
           situation:
             "Stark wachsende Berliner Shopify-Plus-DTC-Marke mit hohen Budgets auf Google Ads, Meta und TikTok sowie Klaviyo und Usercentrics.",
           painAndRiskSignals: [
-            "Drei client-seitige Werbe-Pixel konkurrieren im Browser – Safari-ITP-Verlust, Doppelzählungen zwischen Kanälen und langsamere Ladezeiten.",
+            "Drei client-seitige Werbe-Pixel konkurrieren im Browser: Safari-ITP-Verlust, Doppelzählungen zwischen Kanälen und langsamere Ladezeiten.",
             "Hochpreisige Kopfhörer (299–599 €) haben 10–21-tägige Multi-Device-Journeys, bei denen Client-Side-Cookies vor dem Kauf auslaufen.",
             "Fehlender First-Party-sGTM-Endpunkt begrenzt Event Match Quality (Meta CAPI / Google Enhanced Conversions).",
           ],
@@ -1244,9 +1244,9 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Blended MER, Neukunden-CAC (nCAC) und profitables Skalieren über Google, Meta und TikTok.",
             openingHook:
-              "Usercentrics und Consent Mode v2 sitzen bei KlangWerk bereits sauber – der nächste sechsstellige Hebel ist das Schließen der client-seitigen ITP-Lücke vor dem Q4-Peak.",
+              "Usercentrics und Consent Mode v2 sitzen bei KlangWerk bereits sauber. Der nächste sechsstellige Hebel ist das Schließen der client-seitigen ITP-Lücke vor dem Q4-Peak.",
             discoveryQuestions: [
-              "Wenn Meta, TikTok und Google denselben Verkauf beanspruchen – woran machen Sie die nächsten 50.000 € Budgetverteilung fest?",
+              "Wenn Meta, TikTok und Google denselben Verkauf beanspruchen, woran machen Sie die nächsten 50.000 € Budgetverteilung fest?",
               "Wie hat sich Ihr Neukunden-CAC im Non-Brand-Traffic in den letzten zwei Quartalen entwickelt?",
               "Welcher Nachweis beim inkrementellen ROAS würde eine Ausbaustufe in diesem Quartal sofort rechtfertigen?",
             ],
@@ -1312,7 +1312,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         ],
         outreachDraft: {
           subject: "Shopify-Plus sGTM & Q4-Effizienz-Impuls für klangwerk-audio.de",
-          body: "Guten Tag [Name],\n\nsehr stark, dass Usercentrics und Consent Mode v2 bei KlangWerk auf Shopify Plus bereits sauber stehen. Ein spannender Hebel fiel mir dabei auf: Google Ads, Meta und TikTok laufen noch komplett client-seitig.\n\nBei höherpreisigen DTC-Produkten kosten Safari ITP und fehlende Server-Side-Deduplizierung vor dem Q4 oft 5–10 % Bidding-Effizienz – aufs Jahr schnell sechsstellig.\n\nIch habe dazu ein kurzes sGTM- & MER-Brief skizziert. Haben Sie nächste Woche 15 Minuten für einen praxisnahen Austausch?\n\nBeste Grüße\nMike Buesch",
+          body: "Guten Tag [Name],\n\nsehr stark, dass Usercentrics und Consent Mode v2 bei KlangWerk auf Shopify Plus bereits sauber stehen. Ein spannender Hebel fiel mir dabei auf: Google Ads, Meta und TikTok laufen noch komplett client-seitig.\n\nBei höherpreisigen DTC-Produkten kosten Safari ITP und fehlende Server-Side-Deduplizierung vor dem Q4 oft 5–10 % Bidding-Effizienz, aufs Jahr schnell sechsstellig.\n\nIch habe dazu ein kurzes sGTM- & MER-Brief skizziert. Haben Sie nächste Woche 15 Minuten für einen praxisnahen Austausch?\n\nBeste Grüße\nMike Buesch",
         },
       },
     },
@@ -1321,8 +1321,8 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
     id: "donau-analytics-at",
     label: "DonauPay.at",
     tagline: {
-      en: "Austrian FinTech SaaS — Strict Privacy (Matomo + OneTrust)",
-      de: "Österreichisches FinTech — Strenger Datenschutz (Matomo + OneTrust)",
+      en: "Austrian FinTech SaaS: Strict Privacy (Matomo + OneTrust)",
+      de: "Österreichisches FinTech: Strenger Datenschutz (Matomo + OneTrust)",
     },
     industry: "B2B SaaS",
     country: "AT",
@@ -1404,7 +1404,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         },
       ],
       businessContext: {
-        title: "DonauPay — B2B Treasury & Invoice Automation (AT/DE)",
+        title: "DonauPay: B2B Treasury & Invoice Automation (AT/DE)",
         description: "Automated SEPA treasury workflows for DACH CFO teams.",
         h1: "Automated Treasury for DACH Finance Teams",
         language: "de-AT",
@@ -1421,7 +1421,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         engine: "preset",
         cached: true,
         executiveSummary:
-          "DonauPay maintains strict Austrian/German FinTech privacy standards (Matomo self-hosted, OneTrust, Consent Mode v2, Salesforce/Pardot — Maturity: 76/100). The high-value CS conversation centers on connecting privacy-safe first-party signals to Salesforce pipeline velocity without triggering InfoSec friction.",
+          "DonauPay maintains strict Austrian/German FinTech privacy standards (Matomo self-hosted, OneTrust, Consent Mode v2, Salesforce/Pardot. Maturity: 76/100). The high-value CS conversation centers on connecting privacy-safe first-party signals to Salesforce pipeline velocity without triggering InfoSec friction.",
         spiced: {
           situation:
             "Vienna-based B2B treasury SaaS selling to DACH CFOs, running OneTrust, self-hosted Matomo, GTM, and Salesforce/Pardot.",
@@ -1447,7 +1447,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Scaling efficiently from Austria into Germany while defending disciplined SaaS CAC payback.",
             openingHook:
-              "Your OneTrust + Matomo + Consent Mode v2 stack shows serious Austrian/German privacy discipline—curious how cleanly your Salesforce DE vs. AT pipeline currently maps back to acquisition spend.",
+              "Your OneTrust + Matomo + Consent Mode v2 stack shows serious Austrian/German privacy discipline, curious how cleanly your Salesforce DE vs. AT pipeline currently maps back to acquisition spend.",
             discoveryQuestions: [
               "How confident are you in your German vs. Austrian CAC payback numbers today?",
               "Where does InfoSec approval most often slow down marketing or analytics initiatives?",
@@ -1460,7 +1460,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Zero PII leakage, strict EU data processing, OneTrust category integrity.",
             openingHook:
-              "First-party EU server-side GTM actually strengthens InfoSec governance—you strip IP/PII on your own Frankfurt/Vienna server before any vendor ever sees a packet.",
+              "First-party EU server-side GTM actually strengthens InfoSec governance. You strip IP/PII on your own Frankfurt/Vienna server before any vendor ever sees a packet.",
             discoveryQuestions: [
               "How are Pardot lead sources reconciled with Matomo sessions today?",
               "Would an EU-hosted first-party proxy simplify vendor privacy reviews?",
@@ -1473,7 +1473,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Reliable conversion volume in a low-opt-in FinTech audience.",
             openingHook:
-              "CFO buyers reject cookies at >50% rates—combining Consent Mode v2 Advanced with Salesforce offline opportunity imports keeps bidding sharp.",
+              "CFO buyers reject cookies at >50% rates, combining Consent Mode v2 Advanced with Salesforce offline opportunity imports keeps bidding sharp.",
             discoveryQuestions: [
               "How severely do cookie opt-outs affect your LinkedIn and Google Search retargeting scale?",
               "Are you optimizing campaigns toward demo bookings or Salesforce Stage-2 opportunities?",
@@ -1525,7 +1525,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         engine: "preset",
         cached: true,
         executiveSummary:
-          "DonauPay erfüllt hohe österreichisch-deutsche FinTech-Datenschutzstandards (selbst gehostetes Matomo, OneTrust, Consent Mode v2, Salesforce/Pardot — Reifegrad: 76/100). Der zentrale CS-Hebel liegt darin, datenschutzkonforme First-Party-Signale ohne InfoSec-Reibung mit der Salesforce-Pipeline zu verknüpfen.",
+          "DonauPay erfüllt hohe österreichisch-deutsche FinTech-Datenschutzstandards (selbst gehostetes Matomo, OneTrust, Consent Mode v2, Salesforce/Pardot. Reifegrad: 76/100). Der zentrale CS-Hebel liegt darin, datenschutzkonforme First-Party-Signale ohne InfoSec-Reibung mit der Salesforce-Pipeline zu verknüpfen.",
         spiced: {
           situation:
             "Wiener B2B-Treasury-SaaS für DACH-CFO-Teams mit OneTrust, Matomo, GTM und Salesforce/Pardot.",
@@ -1551,7 +1551,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Effiziente Skalierung von Österreich nach Deutschland bei diszipliniertem SaaS-CAC-Payback.",
             openingHook:
-              "Ihr Setup aus OneTrust, Matomo und Consent Mode v2 zeigt hohe Datenschutzdisziplin – spannend ist jetzt, wie sauber sich Ihre deutsche vs. österreichische Salesforce-Pipeline auf Media-Budgets zurückführen lässt.",
+              "Ihr Setup aus OneTrust, Matomo und Consent Mode v2 zeigt hohe Datenschutzdisziplin, spannend ist jetzt, wie sauber sich Ihre deutsche vs. österreichische Salesforce-Pipeline auf Media-Budgets zurückführen lässt.",
             discoveryQuestions: [
               "Wie belastbar sind heute Ihre getrennten CAC-Payback-Zahlen für Deutschland und Österreich?",
               "Wo bremsen InfoSec-Freigaben Ihre Wachstumsinitiativen derzeit am stärksten?",
@@ -1577,7 +1577,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Ausreichende Conversion-Signale trotz datensensibler CFO-Zielgruppe.",
             openingHook:
-              "Finanzentscheider lehnen Cookies oft zu >50 % ab – Consent Mode v2 Advanced plus Salesforce-Offline-Imports halten das Bidding präzise.",
+              "Finanzentscheider lehnen Cookies oft zu >50 % ab: Consent Mode v2 Advanced plus Salesforce-Offline-Imports halten das Bidding präzise.",
             discoveryQuestions: [
               "Wie stark schränken Opt-outs aktuell Ihre LinkedIn- und Search-Signale ein?",
               "Steuern Sie Kampagnen auf Demo-Buchungen oder qualifizierte Salesforce-Stage-2-Deals?",
@@ -1628,8 +1628,8 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
     id: "nordpeak-agency",
     label: "RheinPeak Agency",
     tagline: {
-      en: "DACH Performance Agency — HubSpot + LinkedIn, Zero Consent Mode",
-      de: "DACH Performance-Agentur — HubSpot + LinkedIn, kein Consent Mode",
+      en: "DACH Performance Agency: HubSpot + LinkedIn, Zero Consent Mode",
+      de: "DACH Performance-Agentur: HubSpot + LinkedIn, kein Consent Mode",
     },
     industry: "Agency Partner",
     country: "DE",
@@ -1697,21 +1697,21 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
           id: "agency-partner-leverage",
           severity: "opportunity",
           title: {
-            en: "Multiplier Account — 40+ Managed DACH Client Portfolios",
-            de: "Multiplikator-Account — 40+ betreute DACH-Kundenportfolios",
+            en: "Multiplier Account: 40+ Managed DACH Client Portfolios",
+            de: "Multiplikator-Account: 40+ betreute DACH-Kundenportfolios",
           },
           detail: {
             en: "Agency partner runs Webflow + HubSpot + GTM. Enabling them on Consent Mode v2, sGTM playbooks, and executive EBR storytelling unlocks multi-client expansion.",
             de: "Partner-Agentur nutzt Webflow + HubSpot + GTM. Enablement bei Consent Mode v2, sGTM und Executive-EBRs erschließt Multi-Client-Wachstum.",
           },
           csHook: {
-            en: "Treat the agency as a strategic channel multiplier rather than a single seat—co-build 3 pilot client audits together.",
-            de: "Agentur als strategischen Multiplikator statt Einzelkonto führen – gemeinsam 3 Pilot-Kunden-Audits aufsetzen.",
+            en: "Treat the agency as a strategic channel multiplier rather than a single seat, co-build 3 pilot client audits together.",
+            de: "Agentur als strategischen Multiplikator statt Einzelkonto führen, gemeinsam 3 Pilot-Kunden-Audits aufsetzen.",
           },
         },
       ],
       businessContext: {
-        title: "RheinPeak Digital — Performance & Paid Search Agentur Köln",
+        title: "RheinPeak Digital: Performance & Paid Search Agentur Köln",
         description: "Google Ads, Paid Social & Tracking für DACH E-Commerce und B2B.",
         h1: "Messbares Wachstum für DACH-Marken",
         language: "de-DE",
@@ -1738,7 +1738,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             "Manual QBR deck creation caps how many mid-market accounts each senior consultant can profitably retain.",
           ],
           impact:
-            "Equipping RheinPeak with repeatable technical audits and board-ready EBR templates directly improves their client retention—and turns them into a multi-seat expansion champion.",
+            "Equipping RheinPeak with repeatable technical audits and board-ready EBR templates directly improves their client retention, and turns them into a multi-seat expansion champion.",
           criticalEvent:
             "Annual client retainer renewals in Q1/Q4 create immediate demand for tangible strategic differentiation beyond basic bid management.",
           expectedDecisionCriteria: [
@@ -1754,7 +1754,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Client retainer retention, team utilization margin, and winning larger €50k+/mo enterprise pitches.",
             openingHook:
-              "Agencies rarely lose clients over click costs—they lose them when tracking breaks or leadership stops trusting ROAS. Giving your consultants a 5-minute pre-call & EBR engine protects retainers and wins pitches.",
+              "Agencies rarely lose clients over click costs. They lose them when tracking breaks or leadership stops trusting ROAS. Giving your consultants a 5-minute pre-call & EBR engine protects retainers and wins pitches.",
             discoveryQuestions: [
               "Which 3 client retainers feel most fragile heading into the next renewal cycle, and why?",
               "How many hours does your team currently burn building quarterly business review decks?",
@@ -1822,7 +1822,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         ],
         outreachDraft: {
           subject: "Co-building a DACH tracking & EBR edge for RheinPeak's clients",
-          body: "Hi [Name],\n\nHaving worked directly with 120+ DACH partner accounts per quarter on Google Ads, I know how much senior agency time disappears into manual QBR prep and client tracking/CMP debugging.\n\nI'd love to share a quick pre-call MarTech & SPICED audit workflow we could pilot on 3 of your e-commerce clients—turning technical fixes into clear CFO-ready retention wins.\n\nOpen to a quick 15-minute exchange next week?\n\nBest regards,\nMike Buesch",
+          body: "Hi [Name],\n\nHaving worked directly with 120+ DACH partner accounts per quarter on Google Ads, I know how much senior agency time disappears into manual QBR prep and client tracking/CMP debugging.\n\nI'd love to share a quick pre-call MarTech & SPICED audit workflow we could pilot on 3 of your e-commerce clients, turning technical fixes into clear CFO-ready retention wins.\n\nOpen to a quick 15-minute exchange next week?\n\nBest regards,\nMike Buesch",
         },
       },
       de: {
@@ -1842,7 +1842,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             "Manuelle QBR-Erstellung begrenzt, wie viele Mid-Market-Kunden pro Berater profitabel betreut werden können.",
           ],
           impact:
-            "Wiederholbare Technik-Audits und vorstandsfähige EBR-Vorlagen stärken die Mandantenbindung der Agentur – und machen sie zum langfristigen Expansions-Champion.",
+            "Wiederholbare Technik-Audits und vorstandsfähige EBR-Vorlagen stärken die Mandantenbindung der Agentur, und machen sie zum langfristigen Expansions-Champion.",
           criticalEvent:
             "Anstehende Jahres-Retainer-Verlängerungen erzeugen akuten Bedarf an strategischer Differenzierung jenseits von reinem Gebotsmanagement.",
           expectedDecisionCriteria: [
@@ -1858,9 +1858,9 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Retainer-Bindung, Berater-Auslastung/Marge und Gewinn größerer 50k+ €/Monat-Pitches.",
             openingHook:
-              "Agenturen verlieren Kunden selten wegen Klickpreisen – sondern wenn Tracking bricht oder das Management dem ROAS nicht mehr vertraut. Ein 5-Minuten-Pre-Call- & EBR-System schützt Retainer und gewinnt Pitches.",
+              "Agenturen verlieren Kunden selten wegen Klickpreisen, sondern wenn Tracking bricht oder das Management dem ROAS nicht mehr vertraut. Ein 5-Minuten-Pre-Call- & EBR-System schützt Retainer und gewinnt Pitches.",
             discoveryQuestions: [
-              "Welche 3 Kunden-Retainer fühlen sich vor der nächsten Verlängerung aktuell am fragilsten an – und warum?",
+              "Welche 3 Kunden-Retainer fühlen sich vor der nächsten Verlängerung aktuell am fragilsten an, und warum?",
               "Wie viele Beraterstunden fließen pro Quartal in manuelle QBR-Präsentationen?",
               "Wäre ein standardisiertes Measurement- & Consent-Mode-v2-Audit ein attraktiver Upsell für Ihre Bestandskunden?",
             ],
@@ -1926,7 +1926,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         ],
         outreachDraft: {
           subject: "Gemeinsamer DACH-Tracking- & EBR-Hebel für Mandanten von RheinPeak",
-          body: "Guten Tag [Name],\n\naus der direkten Arbeit mit 120+ DACH-Partnerkonten pro Quartal bei Google Ads weiß ich, wie viel Senior-Agenturzeit in manueller QBR-Vorbereitung und Kunden-Tracking-Debugging verschwindet.\n\nGern zeige ich Ihnen einen kompakten Pre-Call-MarTech- & SPICED-Workflow, den wir an 3 Ihrer E-Commerce-Mandanten testen können – um technische Fixes direkt in CFO-feste Kundenbindung zu übersetzen.\n\nPassen nächste Woche 15 Minuten für einen kurzen Austausch?\n\nBeste Grüße\nMike Buesch",
+          body: "Guten Tag [Name],\n\naus der direkten Arbeit mit 120+ DACH-Partnerkonten pro Quartal bei Google Ads weiß ich, wie viel Senior-Agenturzeit in manueller QBR-Vorbereitung und Kunden-Tracking-Debugging verschwindet.\n\nGern zeige ich Ihnen einen kompakten Pre-Call-MarTech- & SPICED-Workflow, den wir an 3 Ihrer E-Commerce-Mandanten testen können, um technische Fixes direkt in CFO-feste Kundenbindung zu übersetzen.\n\nPassen nächste Woche 15 Minuten für einen kurzen Austausch?\n\nBeste Grüße\nMike Buesch",
         },
       },
     },
@@ -1935,8 +1935,8 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
     id: "bergmann-industrial",
     label: "BergmannD2C.de",
     tagline: {
-      en: "German Industrial D2C — Magento + Direct Pixels, Low Governance",
-      de: "Deutscher Industrie-D2C — Magento + Direkte Pixel, wenig Governance",
+      en: "German Industrial D2C: Magento + Direct Pixels, Low Governance",
+      de: "Deutscher Industrie-D2C: Magento + Direkte Pixel, wenig Governance",
     },
     industry: "Industrial D2C",
     country: "DE",
@@ -2001,8 +2001,8 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             de: "Fest einprogrammierte Ad-/Analytics-Tags auf Magento ohne GTM",
           },
           detail: {
-            en: "GA4 and Google Ads are hardcoded directly inside Magento templates instead of orchestrated via GTM—slowing releases and risking silent breakage during ERP/shop upgrades.",
-            de: "GA4 und Google Ads sind fest in Magento-Templates eingebettet statt über GTM gesteuert – hohe IT-Abhängigkeit und Bruchgefahr bei Shop-Updates.",
+            en: "GA4 and Google Ads are hardcoded directly inside Magento templates instead of orchestrated via GTM, slowing releases and risking silent breakage during ERP/shop upgrades.",
+            de: "GA4 und Google Ads sind fest in Magento-Templates eingebettet statt über GTM gesteuert, hohe IT-Abhängigkeit und Bruchgefahr bei Shop-Updates.",
           },
           csHook: {
             en: "Frame GTM + Consent Mode v2 consolidation as freeing up scarce internal Magento IT capacity while protecting €62k/mo paid efficiency.",
@@ -2011,7 +2011,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         },
       ],
       businessContext: {
-        title: "Bergmann Werkzeuge GmbH — Profi-Werkzeuge & B2B/D2C Shop",
+        title: "Bergmann Werkzeuge GmbH: Profi-Werkzeuge & B2B/D2C Shop",
         description: "Präzisionswerkzeuge direkt ab Werk für Handwerk & Industrie.",
         h1: "Industriequalität direkt vom Hersteller",
         language: "de-DE",
@@ -2054,7 +2054,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Growing direct B2B/craftsman revenue without cannibalizing dealers, keeping IT costs predictable.",
             openingHook:
-              "Because GA4 and Google Ads are still hardcoded in Magento, every small marketing adjustment waits on IT—and B2B orders likely get under-credited in Google Ads.",
+              "Because GA4 and Google Ads are still hardcoded in Magento, every small marketing adjustment waits on IT, and B2B orders likely get under-credited in Google Ads.",
             discoveryQuestions: [
               "What share of your online orders are B2B invoice purchases vs. smaller B2C baskets?",
               "How long does a typical tracking or campaign measurement update currently wait in your Magento IT backlog?",
@@ -2122,7 +2122,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         ],
         outreachDraft: {
           subject: "Pragmatischer Magento-Tracking- & B2B-ROAS-Impuls für Bergmann Werkzeuge",
-          body: "Hi [Name],\n\nLooking at bergmann-werkzeuge.de, GA4 and Google Ads are currently hardcoded inside Magento alongside Consentmanager.net without GTM or Consent Mode v2.\n\nIn German industrial D2C, that usually creates two quiet drags: recurring IT sprint bottlenecks for marketing tweaks, and Bidding under-valuing larger B2B trade orders.\n\nI sketched a pragmatic 60-day GTM + B2B signal plan—open to a brief 15-minute walkthrough next week?\n\nBest regards,\nMike Buesch",
+          body: "Hi [Name],\n\nLooking at bergmann-werkzeuge.de, GA4 and Google Ads are currently hardcoded inside Magento alongside Consentmanager.net without GTM or Consent Mode v2.\n\nIn German industrial D2C, that usually creates two quiet drags: recurring IT sprint bottlenecks for marketing tweaks, and Bidding under-valuing larger B2B trade orders.\n\nI sketched a pragmatic 60-day GTM + B2B signal plan, open to a brief 15-minute walkthrough next week?\n\nBest regards,\nMike Buesch",
         },
       },
       de: {
@@ -2132,14 +2132,14 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         engine: "preset",
         cached: true,
         executiveSummary:
-          "Bergmann Werkzeuge betreibt einen starken deutschen Magento- + SAP-Emarsys-Shop, jedoch sind GA4 und Google Ads noch fest im Template codiert – ohne GTM und ohne Consent Mode v2 (Reifegrad: 42/100). Die Konsolidierung auf GTM entlastet die Magento-IT spürbar und verbessert das Bidding für margenstarke B2B-/Handwerksbestellungen.",
+          "Bergmann Werkzeuge betreibt einen starken deutschen Magento- + SAP-Emarsys-Shop, jedoch sind GA4 und Google Ads noch fest im Template codiert, ohne GTM und ohne Consent Mode v2 (Reifegrad: 42/100). Die Konsolidierung auf GTM entlastet die Magento-IT spürbar und verbessert das Bidding für margenstarke B2B-/Handwerksbestellungen.",
         spiced: {
           situation:
             "Etablierter deutscher Mittelständler mit Magento, SAP Emarsys, Consentmanager.net und fest eingebauten GA4-/Google-Ads-Tags.",
           painAndRiskSignals: [
             "Fest codierte GA4-/Ads-Skripte zwingen das Marketing bei jeder Tracking-Anpassung auf Magento-IT-Sprints zu warten.",
             "Ohne Consent-Mode-v2-Default neben Consentmanager.net fehlen dem Google-Ads-Bidding oft >40 % der deutschen Bestellsignale.",
-            "B2B-Rechnungskäufe und Großbestellungen werden im Standard-Checkout häufig unterbewertet – Kampagnen optimieren dann auf kleine B2C-Warenkörbe.",
+            "B2B-Rechnungskäufe und Großbestellungen werden im Standard-Checkout häufig unterbewertet. Kampagnen optimieren dann auf kleine B2C-Warenkörbe.",
           ],
           impact:
             "GTM + Consent Mode v2 + B2B-Warenkorbsignale senken IT-Tickets dauerhaft und lenken 62.000 €/Monat Media-Budget gezielt auf margenstarke Gewerbeaufträge.",
@@ -2158,7 +2158,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Profitables Direktgeschäft mit Handwerk & Industrie bei planbaren IT-Ressourcen.",
             openingHook:
-              "Da GA4 und Google Ads noch fest in Magento eingebaut sind, wartet das Marketing bei jeder Anpassung auf die IT – und größere B2B-Aufträge kommen im Bidding oft zu kurz.",
+              "Da GA4 und Google Ads noch fest in Magento eingebaut sind, wartet das Marketing bei jeder Anpassung auf die IT, und größere B2B-Aufträge kommen im Bidding oft zu kurz.",
             discoveryQuestions: [
               "Wie hoch ist der Anteil von B2B-Rechnungskäufen gegenüber kleineren B2C-Warenkörben im Online-Shop?",
               "Wie lange warten Tracking- oder Mess-Anpassungen aktuell im Magento-IT-Backlog?",
@@ -2171,7 +2171,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Shop-Stabilität, saubere Releases und weniger wiederkehrende Marketing-Tickets im Sprint.",
             openingHook:
-              "Ein einmaliger, sauberer GTM- + DataLayer-Rollout nimmt wiederkehrende Pixel-Anfragen dauerhaft vom IT-Sprintboard – bei voller Kontrolle.",
+              "Ein einmaliger, sauberer GTM- + DataLayer-Rollout nimmt wiederkehrende Pixel-Anfragen dauerhaft vom IT-Sprintboard, bei voller Kontrolle.",
             discoveryQuestions: [
               "Wie oft unterbrechen Marketing-/Agentur-Tracking-Wünsche Ihre regulären Magento-/ERP-Sprints?",
               "Stellt der Magento-Checkout Kundengruppe (B2B/B2C) und Netto-Warenkorbwert bereits sauber bereit?",
@@ -2226,7 +2226,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         ],
         outreachDraft: {
           subject: "Pragmatischer Magento-Tracking- & B2B-ROAS-Impuls für Bergmann Werkzeuge",
-          body: "Guten Tag [Name],\n\nbei einem kurzen Blick auf bergmann-werkzeuge.de fiel auf, dass GA4 und Google Ads noch direkt in Magento neben Consentmanager.net laufen – ohne GTM und Consent Mode v2.\n\nIm deutschen Industrie-D2C erzeugt das meist zwei stille Bremsen: wiederkehrende IT-Engpässe bei kleinen Marketing-Anpassungen und ein Bidding, das größere B2B-Aufträge unterbewertet.\n\nIch habe dazu einen pragmatischen 60-Tage-Plan skizziert. Passen nächste Woche 15 Minuten für einen kurzen Austausch?\n\nBeste Grüße\nMike Buesch",
+          body: "Guten Tag [Name],\n\nbei einem kurzen Blick auf bergmann-werkzeuge.de fiel auf, dass GA4 und Google Ads noch direkt in Magento neben Consentmanager.net laufen, ohne GTM und Consent Mode v2.\n\nIm deutschen Industrie-D2C erzeugt das meist zwei stille Bremsen: wiederkehrende IT-Engpässe bei kleinen Marketing-Anpassungen und ein Bidding, das größere B2B-Aufträge unterbewertet.\n\nIch habe dazu einen pragmatischen 60-Tage-Plan skizziert. Passen nächste Woche 15 Minuten für einen kurzen Austausch?\n\nBeste Grüße\nMike Buesch",
         },
       },
     },

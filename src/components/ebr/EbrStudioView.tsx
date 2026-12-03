@@ -144,7 +144,7 @@ function SlideCanvas({
             02 · {copy.slides.goalVsOutcome}
           </div>
           <h3 className="mt-1 text-xl font-semibold text-[var(--ink-primary)]">
-            {account.name} — {account.ebr.goalLabel[lang]}
+            {account.name} · {account.ebr.goalLabel[lang]}
           </h3>
         </div>
 
@@ -261,7 +261,7 @@ function SlideCanvas({
             03 · {copy.slides.techAudit}
           </div>
           <h3 className="mt-1 text-xl font-semibold text-[var(--ink-primary)]">
-            {account.name} — {lang === "de" ? "5-Säulen-Health & Stack-Audit" : "5-Pillar Health & MarTech Audit"}
+            {account.name} · {lang === "de" ? "5-Säulen-Health & Stack-Audit" : "5-Pillar Health & MarTech Audit"}
           </h3>
         </div>
 
@@ -338,7 +338,7 @@ function SlideCanvas({
             04 · {copy.slides.unblocksMap}
           </div>
           <h3 className="mt-1 text-xl font-semibold text-[var(--ink-primary)]">
-            {account.name} — {lang === "de" ? "Gemeinsame Meilensteine & Verantwortung" : "Shared Milestones & Accountability"}
+            {account.name} · {lang === "de" ? "Gemeinsame Meilensteine & Verantwortung" : "Shared Milestones & Accountability"}
           </h3>
         </div>
 
@@ -436,7 +436,7 @@ function SlideCanvas({
           05 · {copy.slides.expansionProposal}
         </div>
         <h3 className="mt-1 text-xl font-semibold text-[var(--ink-primary)]">
-          {account.name} — {lang === "de" ? "Nächste Ausbaustufe & Business Case" : "Next-Phase Growth & Business Case"}
+          {account.name} · {lang === "de" ? "Nächste Ausbaustufe & Business Case" : "Next-Phase Growth & Business Case"}
         </h3>
       </div>
 
@@ -681,7 +681,7 @@ export function EbrStudioView({
                 {copy.slideOf} {slideIdx + 1} / 5
               </span>
               <span className="text-sm font-medium text-white/80">
-                {activeAccount.name} — {activeAccount.ebr.quarterLabel}
+                {activeAccount.name} · {activeAccount.ebr.quarterLabel}
               </span>
             </div>
 

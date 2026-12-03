@@ -24,8 +24,8 @@ export const MIKE_PROFILE = {
     de: "DACH Customer Success & Technical MarTech Advisor",
   },
   location: {
-    en: "Barcelona, Spain (DACH Native — DE / EN)",
-    de: "Barcelona, Spanien (DACH Muttersprachler — DE / EN)",
+    en: "Barcelona, Spain (DACH Native, DE / EN)",
+    de: "Barcelona, Spanien (DACH Muttersprachler, DE / EN)",
   },
   email: "mike@mikebuesch.com",
   website: "https://mikebuesch.com/",

@@ -491,7 +491,7 @@ export function PlaybooksSignalsView({
             </div>
           </div>
 
-          {/* 2. Systems Over Tasks — Root Cause + Multi-Threading */}
+          {/* 2. Systems Over Tasks: Root Cause + Multi-Threading */}
           <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
             <div className="cs-card p-5 md:col-span-7">
               <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
@@ -557,7 +557,7 @@ export function PlaybooksSignalsView({
             </div>
           </div>
 
-          {/* 3. Clarity Beats Speed — Interactive Mutual Action Plan + Add Milestone */}
+          {/* 3. Clarity Beats Speed: Interactive Mutual Action Plan + Add Milestone */}
           <div className="cs-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
@@ -696,7 +696,7 @@ export function PlaybooksSignalsView({
             </div>
           </div>
 
-          {/* 4. Trust Compounds — Executive Email Composer */}
+          {/* 4. Trust Compounds: Executive Email Composer */}
           <div className="cs-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">

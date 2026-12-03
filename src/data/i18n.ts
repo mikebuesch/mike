@@ -206,7 +206,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       walkthrough: "Why I Built This",
     },
     banner: {
-      text: "Interactive DACH Customer Success OS by Mike Buesch — test the live MarTech & GDPR scanner on your own company domain, or explore the €2.42M ARR portfolio engine.",
+      text: "Interactive DACH Customer Success OS by Mike Buesch. Test the live MarTech & GDPR scanner on your own company domain, or explore the €2.42M ARR portfolio engine.",
       simulatedNote: "Portfolio uses realistic simulated DACH accounts; Track Record tab links real verified work.",
       dismiss: "Dismiss",
     },
@@ -249,7 +249,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       manualRunCta: "Build Brief From Manual Stack",
       roiCalcTitle: "Signal Visibility & Smart Bidding Efficiency Calculator",
       roiCalcSubtitle:
-        "Grounded DACH benchmarks — separates unobserved conversions (blind spot) from realistic Smart Bidding media savings (2–5% of spend).",
+        "Grounded DACH benchmarks that separate unobserved conversions (blind spot) from realistic Smart Bidding media savings (2–5% of spend).",
       monthlySpend: "Monthly Paid Ad Spend",
       blendedRoas: "Baseline Blended ROAS",
       optOutRate: "DACH Consent Opt-Out Rate",
@@ -276,7 +276,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       },
       cachedTag: "24h Cache Hit",
       honestyNote:
-        "Static pre-consent inspection — tags firing dynamically inside GTM or after CMP acceptance are marked Consent-Gated for live call verification.",
+        "Static pre-consent inspection: tags firing dynamically inside GTM or after CMP acceptance are marked Consent-Gated for live call verification.",
       confirmedFindingsHeading: "Confirmed Technical Findings",
       hypothesesHeading: "Hypotheses to Validate on the Call",
     },
@@ -336,7 +336,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       },
     },
     playbooks: {
-      title: "Signals Over Statements — Churn-Save & Expansion Playbooks",
+      title: "Signals Over Statements: Churn-Save & Expansion Playbooks",
       subtitle:
         "Structured operating playbooks linking early warning patterns to root-cause diagnosis, Mutual Action Plans, and executive re-alignment outreach.",
       filterAtRiskWatch: "Priority (At-Risk & Watch)",
@@ -344,10 +344,10 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       signalsVsStatements: "Signals Over Statements",
       whatTheySaid: "What Was Said on Calls",
       whatSignalsShow: "What System & Behavioral Signals Show",
-      rootCauseHeading: "Systems Over Tasks — Root-Cause Diagnosis",
+      rootCauseHeading: "Systems Over Tasks: Root-Cause Diagnosis",
       stakeholdersHeading: "Multi-Threaded Stakeholder Map",
-      mapHeading: "Clarity Beats Speed — Mutual Action Plan (Interactive)",
-      emailHeading: "Trust Compounds — Executive Outreach Draft",
+      mapHeading: "Clarity Beats Speed: Mutual Action Plan (Interactive)",
+      emailHeading: "Trust Compounds: Executive Outreach Draft",
       tonePragmatic: "Pragmatic & Direct",
       toneConcise: "Executive Concise",
       copyEmail: "Copy Email",
@@ -356,7 +356,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
     ebr: {
       title: "Executive Business Review (EBR) Studio",
       subtitle:
-        "Turn any account's live health, ROI outcomes, and expansion business case into a clean 5-slide boardroom presentation—with keyboard nav and PDF export.",
+        "Turn any account's live health, ROI outcomes, and expansion business case into a clean 5-slide boardroom presentation, with keyboard nav and PDF export.",
       selectAccount: "Select Account for EBR",
       presentFullScreen: "Launch Full-Screen EBR",
       exportPdf: "Print / Export PDF",
@@ -375,9 +375,9 @@ export const UI_COPY: Record<Lang, UiCopy> = {
     proof: {
       title: "Real DACH Track Record & Operating Principles",
       subtitle:
-        "Verified background, real mental models, and anonymized Google Ads Partner case studies from mikebuesch.com—mapped directly to Senior SaaS Customer Success competencies.",
+        "Verified background, real mental models, and anonymized Google Ads Partner case studies from mikebuesch.com, mapped directly to Senior SaaS Customer Success competencies.",
       verifiedBadge: "Verified Real Experience",
-      mentalModelsTitle: "How I Think — Operating Principles",
+      mentalModelsTitle: "How I Think: Operating Principles",
       caseStudiesTitle: "Real Anonymized DACH Case Studies",
       csmSignalLabel: "SaaS CS Signal",
       readOnSite: "View on mikebuesch.com",
@@ -404,7 +404,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       walkthrough: "Warum dieses Tool?",
     },
     banner: {
-      text: "Interaktives DACH Customer Success OS von Mike Buesch — testen Sie den Live-MarTech- & DSGVO-Scanner auf Ihrer eigenen Domain oder simulieren Sie das 2,42 Mio. € ARR-Portfolio.",
+      text: "Interaktives DACH Customer Success OS von Mike Buesch. Testen Sie den Live-MarTech- & DSGVO-Scanner auf Ihrer eigenen Domain oder simulieren Sie das 2,42 Mio. € ARR-Portfolio.",
       simulatedNote: "Portfolio nutzt realistische DACH-Modelldaten; der Tab „Praxis & Case Studies“ verlinkt reale Projekte.",
       dismiss: "Ausblenden",
     },
@@ -447,7 +447,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       manualRunCta: "SPICED-Brief aus Stack erstellen",
       roiCalcTitle: "Signal-Sichtbarkeit & Smart-Bidding-Effizienz-Rechner",
       roiCalcSubtitle:
-        "Realistische DACH-Benchmarks – trennt unsichtbare Conversions (Blindflug) sauber von realen Bidding-Einsparungen (2–5 % des Budgets).",
+        "Realistische DACH-Benchmarks: trennt unsichtbare Conversions (Blindflug) sauber von realen Bidding-Einsparungen (2–5 % des Budgets).",
       monthlySpend: "Monatl. Paid-Media-Budget",
       blendedRoas: "Aktueller Blended ROAS",
       optOutRate: "DACH Consent-Opt-out-Rate",
@@ -474,7 +474,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       },
       cachedTag: "24h-Cache",
       honestyNote:
-        "Statische Pre-Consent-Prüfung – Tags, die dynamisch im GTM oder erst nach CMP-Einwilligung feuern, werden zur Verifizierung im Live-Call als Consent-Gated markiert.",
+        "Statische Pre-Consent-Prüfung: Tags, die dynamisch im GTM oder erst nach CMP-Einwilligung feuern, werden zur Verifizierung im Live-Call als Consent-Gated markiert.",
       confirmedFindingsHeading: "Bestätigte technische Befunde",
       hypothesesHeading: "Hypothesen für den Live-Call",
     },
@@ -534,7 +534,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       },
     },
     playbooks: {
-      title: "Signale vor Aussagen — Churn-Save & Expansions-Playbooks",
+      title: "Signale vor Aussagen: Churn-Save & Expansions-Playbooks",
       subtitle:
         "Strukturierte CS-Playbooks: von Frühwarnsignalen über Ursachenanalyse und Mutual Action Plan bis zur Executive-Neuausrichtung.",
       filterAtRiskWatch: "Priorität (Gefährdet & Beobachten)",
@@ -542,10 +542,10 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       signalsVsStatements: "Signale vor Aussagen",
       whatTheySaid: "Aussage im letzten Gespräch",
       whatSignalsShow: "Tatsächliche System- & Verhaltenssignale",
-      rootCauseHeading: "Systeme vor Einzelaufgaben — Ursachenanalyse",
+      rootCauseHeading: "Systeme vor Einzelaufgaben: Ursachenanalyse",
       stakeholdersHeading: "Multi-Threaded Stakeholder-Übersicht",
-      mapHeading: "Klarheit schlägt Tempo — Mutual Action Plan (Interaktiv)",
-      emailHeading: "Vertrauen wächst — Executive E-Mail-Entwurf",
+      mapHeading: "Klarheit schlägt Tempo: Mutual Action Plan (Interaktiv)",
+      emailHeading: "Vertrauen wächst: Executive E-Mail-Entwurf",
       tonePragmatic: "Pragmatisch & direkt",
       toneConcise: "Executive-kompakt",
       copyEmail: "E-Mail kopieren",
@@ -573,9 +573,9 @@ export const UI_COPY: Record<Lang, UiCopy> = {
     proof: {
       title: "Realer DACH-Track-Record & Denkmodelle",
       subtitle:
-        "Verifizierte Berufserfahrung, echte Prinzipien und anonymisierte Google-Ads-Partner-Case-Studies von mikebuesch.com — direkt auf Senior-SaaS-CSM-Kompetenzen gemappt.",
+        "Verifizierte Berufserfahrung, echte Prinzipien und anonymisierte Google-Ads-Partner-Case-Studies von mikebuesch.com, direkt auf Senior-SaaS-CSM-Kompetenzen gemappt.",
       verifiedBadge: "Verifizierte Praxiserfahrung",
-      mentalModelsTitle: "Wie ich denke — Operativer Kompass",
+      mentalModelsTitle: "Wie ich denke: Operativer Kompass",
       caseStudiesTitle: "Reale anonymisierte DACH Case Studies",
       csmSignalLabel: "SaaS-CS-Kompetenz",
       readOnSite: "Auf mikebuesch.com ansehen",

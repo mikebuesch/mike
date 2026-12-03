@@ -8,7 +8,7 @@ import type { PortfolioAccount } from "@/types/cs";
  */
 export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
   // =========================================================================
-  // 1. AT-RISK (RED) ACCOUNTS — Primary Churn-Save Playbooks
+  // 1. AT-RISK (RED) ACCOUNTS: Primary Churn-Save Playbooks
   // =========================================================================
   {
     id: "alpenwerk-gmbh",
@@ -36,7 +36,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     },
     rootCauseSummary: {
       en: "A Shopware checkout patch broke Cookiebot → GTM Consent Mode v2 firing 6 weeks ago, causing reported ROAS to drop 31%. Leadership blames platform performance instead of the tracking gap, while the former champion departed last month.",
-      de: "Ein Shopware-Checkout-Update hat vor 6 Wochen das Cookiebot-→-GTM-Consent-Mode-v2-Signal unterbrochen – der gemeldete ROAS fiel um 31 %. Das Management zweifelt an der Plattform statt am Tracking, während der bisherige Champion das Unternehmen verlassen hat.",
+      de: "Ein Shopware-Checkout-Update hat vor 6 Wochen das Cookiebot-→-GTM-Consent-Mode-v2-Signal unterbrochen. Der gemeldete ROAS fiel um 31 %. Das Management zweifelt an der Plattform statt am Tracking, während der bisherige Champion das Unternehmen verlassen hat.",
     },
     signals: [
       {
@@ -154,8 +154,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
           de: "AlpenWerk: Warum der gemeldete ROAS um 31 % fiel (und der 10-Tage-Fix)",
         },
         body: {
-          en: "Hi Dr. Brenner,\n\nBefore we discuss your upcoming renewal in February, I wanted to flag an urgent technical finding rather than let it sit unnoticed.\n\nSix weeks ago—on the exact day of your Shopware cookie-banner update—Consent Mode v2 stopped initializing ahead of GTM. As a result, GA4 and Google Ads stopped seeing ~31% of actual German checkouts even though your ERP revenue held steady. That explains the apparent ROAS dip.\n\nI've already mapped the exact 2-hour fix with Lukas so we can restore clean bidding signals before peak planning. Could we take 15 minutes this Thursday to walk through the 1-page diagnostic and align on what success needs to look like for Q1?\n\nBest regards,\nMike Buesch",
-          de: "Guten Tag Frau Dr. Brenner,\n\nbevor wir über die anstehende Verlängerung im Februar sprechen, möchte ich einen konkreten technischen Befund frühzeitig offenlegen.\n\nVor sechs Wochen – exakt am Tag Ihres Shopware-Cookie-Updates – wurde Consent Mode v2 nicht mehr vor dem GTM initialisiert. Dadurch sind rund 31 % Ihrer tatsächlichen deutschen Bestellungen für GA4 und Google Ads unsichtbar geworden, obwohl Ihr ERP-Umsatz stabil blieb. Genau das erklärt den scheinbaren ROAS-Rückgang.\n\nDen konkreten 2-Stunden-Fix habe ich bereits mit Lukas vorbereitet, damit Smart Bidding schnell wieder auf sauberen Signalen läuft. Passen diesen Donnerstag 15 Minuten, um den 1-Seiter kurz durchzugehen und die Q1-Ziele sauber auszurichten?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Dr. Brenner,\n\nBefore we discuss your upcoming renewal in February, I wanted to flag an urgent technical finding rather than let it sit unnoticed.\n\nSix weeks ago, on the exact day of your Shopware cookie-banner update. Consent Mode v2 stopped initializing ahead of GTM. As a result, GA4 and Google Ads stopped seeing ~31% of actual German checkouts even though your ERP revenue held steady. That explains the apparent ROAS dip.\n\nI've already mapped the exact 2-hour fix with Lukas so we can restore clean bidding signals before peak planning. Could we take 15 minutes this Thursday to walk through the 1-page diagnostic and align on what success needs to look like for Q1?\n\nBest regards,\nMike Buesch",
+          de: "Guten Tag Frau Dr. Brenner,\n\nbevor wir über die anstehende Verlängerung im Februar sprechen, möchte ich einen konkreten technischen Befund frühzeitig offenlegen.\n\nVor sechs Wochen (exakt am Tag Ihres Shopware-Cookie-Updates) wurde Consent Mode v2 nicht mehr vor dem GTM initialisiert. Dadurch sind rund 31 % Ihrer tatsächlichen deutschen Bestellungen für GA4 und Google Ads unsichtbar geworden, obwohl Ihr ERP-Umsatz stabil blieb. Genau das erklärt den scheinbaren ROAS-Rückgang.\n\nDen konkreten 2-Stunden-Fix habe ich bereits mit Lukas vorbereitet, damit Smart Bidding schnell wieder auf sauberen Signalen läuft. Passen diesen Donnerstag 15 Minuten, um den 1-Seiter kurz durchzugehen und die Q1-Ziele sauber auszurichten?\n\nBeste Grüße\nMike Buesch",
         },
       },
       concise: {
@@ -164,8 +164,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
           de: "Kurzes Executive-Brief: 31 % Tracking-Lücke auf alpenwerk-outdoor.de",
         },
         body: {
-          en: "Hi Dr. Brenner,\n\nQuick heads-up: the 31% ROAS drop reported over the last 6 weeks traces directly to a Consent Mode v2 break during your Shopware update—not declining campaign demand. Fixing it with Lukas takes ~2 hours and immediately restores Smart Bidding accuracy.\n\nOpen to a 15-minute alignment call Thursday at 10:00 CET?\n\nBest,\nMike Buesch",
-          de: "Guten Tag Frau Dr. Brenner,\n\nkurzer Hinweis vorab: Der gemeldete 31-%-ROAS-Rückgang der letzten 6 Wochen stammt direkt aus einem Consent-Mode-v2-Fehler beim Shopware-Update – nicht aus nachlassender Nachfrage. Der Fix mit Lukas dauert ca. 2 Stunden und stellt die Bidding-Qualität sofort wieder her.\n\nPassen Donnerstag um 10:00 Uhr 15 Minuten für ein kurzes Alignment?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Dr. Brenner,\n\nQuick heads-up: the 31% ROAS drop reported over the last 6 weeks traces directly to a Consent Mode v2 break during your Shopware update, not declining campaign demand. Fixing it with Lukas takes ~2 hours and immediately restores Smart Bidding accuracy.\n\nOpen to a 15-minute alignment call Thursday at 10:00 CET?\n\nBest,\nMike Buesch",
+          de: "Guten Tag Frau Dr. Brenner,\n\nkurzer Hinweis vorab: Der gemeldete 31-%-ROAS-Rückgang der letzten 6 Wochen stammt direkt aus einem Consent-Mode-v2-Fehler beim Shopware-Update, nicht aus nachlassender Nachfrage. Der Fix mit Lukas dauert ca. 2 Stunden und stellt die Bidding-Qualität sofort wieder her.\n\nPassen Donnerstag um 10:00 Uhr 15 Minuten für ein kurzes Alignment?\n\nBeste Grüße\nMike Buesch",
         },
       },
     },
@@ -228,7 +228,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     },
     rootCauseSummary: {
       en: "Hardcoded Magento tags stalled B2B invoice-order attribution, leaving the CFO skeptical of digital spend ROI just 48 days before auto-renewal notice deadline.",
-      de: "Fest codierte Magento-Tags erfassen B2B-Rechnungskäufe nicht sauber – 48 Tage vor Kündigungsfrist bezweifelt der CFO den digitalen ROI.",
+      de: "Fest codierte Magento-Tags erfassen B2B-Rechnungskäufe nicht sauber. 48 Tage vor Kündigungsfrist bezweifelt der CFO den digitalen ROI.",
     },
     signals: [
       {
@@ -332,8 +332,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
           de: "Bergmann Werkzeuge: Vollständiger B2B- + B2C-Umsatzabgleich vor Januar-Review",
         },
         body: {
-          en: "Hi Mr. Bergmann,\n\nAhead of your annual vendor review, Anja and I noticed that current dashboards exclude B2B invoice orders—showing only 2.1x B2C ROAS while hiding your highest-margin trade orders.\n\nWe reconciled the last 90 days of B2B order volume into a clean 1-page Finance brief so your renewal decision is grounded in complete contribution margin rather than partial tracking data. Could we review it for 15 minutes next Tuesday?\n\nBest regards,\nMike Buesch",
-          de: "Guten Tag Herr Bergmann,\n\nvor Ihrer jährlichen Anbieterprüfung haben Anja und ich festgestellt, dass die aktuellen Dashboards B2B-Rechnungskäufe ausblenden – dadurch erscheint nur ein 2,1x B2C-ROAS, während Ihre margenstärksten Gewerbeaufträge unsichtbar bleiben.\n\nWir haben die letzten 90 Tage auf einem kompakten 1-Seiter für Finance sauber abgeglichen, damit Ihre Verlängerungsentscheidung auf realem Deckungsbeitrag basiert. Passen nächsten Dienstag 15 Minuten für einen kurzen Blick?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Mr. Bergmann,\n\nAhead of your annual vendor review, Anja and I noticed that current dashboards exclude B2B invoice orders, showing only 2.1x B2C ROAS while hiding your highest-margin trade orders.\n\nWe reconciled the last 90 days of B2B order volume into a clean 1-page Finance brief so your renewal decision is grounded in complete contribution margin rather than partial tracking data. Could we review it for 15 minutes next Tuesday?\n\nBest regards,\nMike Buesch",
+          de: "Guten Tag Herr Bergmann,\n\nvor Ihrer jährlichen Anbieterprüfung haben Anja und ich festgestellt, dass die aktuellen Dashboards B2B-Rechnungskäufe ausblenden, dadurch erscheint nur ein 2,1x B2C-ROAS, während Ihre margenstärksten Gewerbeaufträge unsichtbar bleiben.\n\nWir haben die letzten 90 Tage auf einem kompakten 1-Seiter für Finance sauber abgeglichen, damit Ihre Verlängerungsentscheidung auf realem Deckungsbeitrag basiert. Passen nächsten Dienstag 15 Minuten für einen kurzen Blick?\n\nBeste Grüße\nMike Buesch",
         },
       },
       concise: {
@@ -342,8 +342,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
           de: "1-Seiter B2B-ROI-Abgleich vor dem Januar-Renewal",
         },
         body: {
-          en: "Hi Mr. Bergmann,\n\nCurrent dashboards omit B2B invoice orders, understating digital ROAS significantly. I prepared a 1-page Finance reconciliation showing true blended margin ahead of January renewal—open to 15 min Tuesday?\n\nBest,\nMike Buesch",
-          de: "Guten Tag Herr Bergmann,\n\naktuelle Dashboards blenden B2B-Rechnungskäufe aus und unterschätzen den realen ROAS deutlich. Ich habe einen 1-Seiter für Finance vorbereitet – passen Dienstag 15 Minuten?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Mr. Bergmann,\n\nCurrent dashboards omit B2B invoice orders, understating digital ROAS significantly. I prepared a 1-page Finance reconciliation showing true blended margin ahead of January renewal, open to 15 min Tuesday?\n\nBest,\nMike Buesch",
+          de: "Guten Tag Herr Bergmann,\n\naktuelle Dashboards blenden B2B-Rechnungskäufe aus und unterschätzen den realen ROAS deutlich. Ich habe einen 1-Seiter für Finance vorbereitet, passen Dienstag 15 Minuten?\n\nBeste Grüße\nMike Buesch",
         },
       },
     },
@@ -406,7 +406,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     },
     rootCauseSummary: {
       en: "Recurring Merchant Center misrepresentation warnings disrupted Shopping/PMax delivery for 11 days, spiking support escalations and shaking founder confidence in Q4 revenue stability.",
-      de: "Wiederkehrende Merchant-Center-Warnungen unterbrachen Shopping/PMax für 11 Tage – Support-Eskalationen stiegen und belasten das Gründer-Vertrauen.",
+      de: "Wiederkehrende Merchant-Center-Warnungen unterbrachen Shopping/PMax für 11 Tage. Support-Eskalationen stiegen und belasten das Gründer-Vertrauen.",
     },
     signals: [
       {
@@ -477,7 +477,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         },
         body: {
           en: "Hi Jonas,\n\nI want to be direct: waiting for the Merchant Center warning to clear automatically won't solve it. We traced the root cause to an AT/DE shipping-tier mismatch inside Shopify Markets affecting 14% of your best-selling headphones.\n\nNadine and I have already lined up the exact feed rule fix plus an automated daily guard so this never blindsides your Shopping campaigns again. Let's take 15 minutes tomorrow to confirm execution and get full delivery back.\n\nBest,\nMike Buesch",
-          de: "Hallo Jonas,\n\nklartext vorab: Die Merchant-Center-Warnung löst sich nicht von selbst. Wir haben die exakte Ursache gefunden – eine Versandkosten-Abweichung zwischen DE und AT in Shopify Markets betrifft 14 % Ihrer Bestseller-Kopfhörer.\n\nNadine und ich haben den konkreten Feed-Fix plus täglichen Frühwarn-Check vorbereitet, damit so eine Sperre Ihre Kampagnen nicht mehr trifft. Passen morgen 15 Minuten für das Go?\n\nBeste Grüße\nMike Buesch",
+          de: "Hallo Jonas,\n\nklartext vorab: Die Merchant-Center-Warnung löst sich nicht von selbst. Wir haben die exakte Ursache gefunden, eine Versandkosten-Abweichung zwischen DE und AT in Shopify Markets betrifft 14 % Ihrer Bestseller-Kopfhörer.\n\nNadine und ich haben den konkreten Feed-Fix plus täglichen Frühwarn-Check vorbereitet, damit so eine Sperre Ihre Kampagnen nicht mehr trifft. Passen morgen 15 Minuten für das Go?\n\nBeste Grüße\nMike Buesch",
         },
       },
       concise: {
@@ -620,8 +620,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
           de: "Schnelle Einarbeitung Ihrer neuen Frankfurter Berater (ohne Zusatzkosten)",
         },
         body: {
-          en: "Hi Tobias,\n\nI noticed your team is ramping several new consultants after the recent leadership transition, and platform seat usage dipped to ~20% over the past month.\n\nRather than letting licenses sit idle ahead of February renewal, I'd like to run a focused 90-minute hands-on DACH workshop for Hannah and your new hires—built around 2 of your live client accounts so they get immediate QBR value.\n\nOpen to a quick 10-minute alignment this week?\n\nBest regards,\nMike Buesch",
-          de: "Guten Tag Herr Richter,\n\nmir fiel auf, dass Ihr Team nach dem jüngsten Führungswechsel mehrere neue Berater einarbeitet und die aktive Plattform-Nutzung im letzten Monat auf ~20 % gesunken ist.\n\nStatt Lizenzen vor dem Februar-Renewal ungenutzt zu lassen, biete ich einen kompakten 90-Minuten-Praxisworkshop für Hannah und die neuen Kollegen an – direkt an 2 Ihrer realen Kundenkonten für sofortigen QBR-Nutzen.\n\nPassen diese Woche 10 Minuten zur kurzen Abstimmung?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Tobias,\n\nI noticed your team is ramping several new consultants after the recent leadership transition, and platform seat usage dipped to ~20% over the past month.\n\nRather than letting licenses sit idle ahead of February renewal, I'd like to run a focused 90-minute hands-on DACH workshop for Hannah and your new hires, built around 2 of your live client accounts so they get immediate QBR value.\n\nOpen to a quick 10-minute alignment this week?\n\nBest regards,\nMike Buesch",
+          de: "Guten Tag Herr Richter,\n\nmir fiel auf, dass Ihr Team nach dem jüngsten Führungswechsel mehrere neue Berater einarbeitet und die aktive Plattform-Nutzung im letzten Monat auf ~20 % gesunken ist.\n\nStatt Lizenzen vor dem Februar-Renewal ungenutzt zu lassen, biete ich einen kompakten 90-Minuten-Praxisworkshop für Hannah und die neuen Kollegen an, direkt an 2 Ihrer realen Kundenkonten für sofortigen QBR-Nutzen.\n\nPassen diese Woche 10 Minuten zur kurzen Abstimmung?\n\nBeste Grüße\nMike Buesch",
         },
       },
       concise: {
@@ -666,7 +666,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
   },
 
   // =========================================================================
-  // 2. WATCH (AMBER) ACCOUNTS — Borderline Thresholds (Dynamic Slider Flippers!)
+  // 2. WATCH (AMBER) ACCOUNTS: Borderline Thresholds (Dynamic Slider Flippers!)
   // =========================================================================
   {
     id: "nordlicht-commerce",
@@ -774,8 +774,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
           de: "Proaktiver Hinweis: Doppelzählung im Express-Checkout",
         },
         body: {
-          en: "Hi Svenja,\n\nCaught a +22% Express Checkout purchase duplication before it distorts Q1 bidding. Patch is ready with Janek—15 min Friday to verify?\n\nBest,\nMike Buesch",
-          de: "Hallo Svenja,\n\nwir haben eine +22-%-Doppelzählung im Express-Checkout abgefangen, bevor sie das Q1-Bidding verzerrt. Fix liegt bei Janek bereit – Freitag 15 Min.?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Svenja,\n\nCaught a +22% Express Checkout purchase duplication before it distorts Q1 bidding. Patch is ready with Janek. 15 min Friday to verify?\n\nBest,\nMike Buesch",
+          de: "Hallo Svenja,\n\nwir haben eine +22-%-Doppelzählung im Express-Checkout abgefangen, bevor sie das Q1-Bidding verzerrt. Fix liegt bei Janek bereit. Freitag 15 Min.?\n\nBeste Grüße\nMike Buesch",
         },
       },
     },
@@ -1007,8 +1007,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       pragmatic: {
         subject: { en: "SpreeFreight Q1 executive summary (lead efficiency + pipeline)", de: "SpreeFreight Q1 Executive Summary (Lead-Effizienz & Pipeline)" },
         body: {
-          en: "Hi Mr. Baumann,\n\nHaving spent 10 years in logistics operations myself, I know software only matters if it holds up on real dispatch and pipeline numbers. Clara and I prepared a tight 1-page summary of how your DACH freight inquiries performed over the last 6 months—open to a brief 15-min review next week?\n\nBest,\nMike Buesch",
-          de: "Guten Tag Herr Baumann,\n\naus 10 Jahren eigener Logistik- und Operations-Praxis weiß ich, dass Software nur zählt, wenn sie im realen Tagesgeschäft trägt. Clara und ich haben einen kompakten 1-Seiter zur Entwicklung Ihrer DACH-Frachtanfragen vorbereitet – passen nächste Woche 15 Minuten?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Mr. Baumann,\n\nHaving spent 10 years in logistics operations myself, I know software only matters if it holds up on real dispatch and pipeline numbers. Clara and I prepared a tight 1-page summary of how your DACH freight inquiries performed over the last 6 months, open to a brief 15-min review next week?\n\nBest,\nMike Buesch",
+          de: "Guten Tag Herr Baumann,\n\naus 10 Jahren eigener Logistik- und Operations-Praxis weiß ich, dass Software nur zählt, wenn sie im realen Tagesgeschäft trägt. Clara und ich haben einen kompakten 1-Seiter zur Entwicklung Ihrer DACH-Frachtanfragen vorbereitet, passen nächste Woche 15 Minuten?\n\nBeste Grüße\nMike Buesch",
         },
       },
       concise: {
@@ -1156,7 +1156,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         severity: "medium",
         category: "adoption",
         statement: { en: "Brand Director: 'Zurich and Geneva teams are happy.'", de: "Brand Director: „Zürich und Genf sind sehr zufrieden.“" },
-        realitySignal: { en: "DE and AT regional marketing seats have 0 logins in 45 days — putting multi-country license tier at contraction risk.", de: "DE- und AT-Länderlizenzen zeigen 0 Logins in 45 Tagen – Mehrländer-Tier gefährdet." },
+        realitySignal: { en: "DE and AT regional marketing seats have 0 logins in 45 days, putting multi-country license tier at contraction risk.", de: "DE- und AT-Länderlizenzen zeigen 0 Logins in 45 Tagen. Mehrländer-Tier gefährdet." },
       },
     ],
     stakeholders: [
@@ -1176,8 +1176,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       concise: {
         subject: { en: "Enabling your DE/AT regional leads?", de: "Enablement für Ihre DE/AT-Länderteams?" },
         body: {
-          en: "Hi Claire,\n\nCH adoption is strong, while DE/AT seats remain unused. Happy to run a 45-min German ramp session next week—shall I coordinate with your country leads?\n\nBest,\nMike Buesch",
-          de: "Guten Tag Frau Rochat,\n\nCH-Nutzung ist stark, DE/AT-Lizenzen ruhen noch. Ich biete nächste Woche ein 45-Min.-Onboarding auf Deutsch an – darf ich die Länderteams einladen?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Claire,\n\nCH adoption is strong, while DE/AT seats remain unused. Happy to run a 45-min German ramp session next week, shall I coordinate with your country leads?\n\nBest,\nMike Buesch",
+          de: "Guten Tag Frau Rochat,\n\nCH-Nutzung ist stark, DE/AT-Lizenzen ruhen noch. Ich biete nächste Woche ein 45-Min.-Onboarding auf Deutsch an, darf ich die Länderteams einladen?\n\nBeste Grüße\nMike Buesch",
         },
       },
     },
@@ -1323,8 +1323,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       pragmatic: {
         subject: { en: "WienScale: Practical PMax control framework for your 4 retail accounts", de: "WienScale: Praxis-Framework zur PMax-Steuerung Ihrer 4 Retail-Kunden" },
         body: {
-          en: "Hi Florian,\n\nSaw the 3 tickets around PMax brand cannibalization—this is a classic system-constraint issue I've solved across dozens of DACH retail accounts. Let's run a practical 45-minute working session next week on your 4 priority stores.\n\nBest,\nMike Buesch",
-          de: "Hallo Florian,\n\nich habe die 3 Tickets zur PMax-Brand-Kannibalisierung gesehen – ein klassisches Systemgrenzen-Thema aus vielen DACH-Handelskonten. Lass uns nächste Woche eine 45-Min.-Arbeitssession direkt an euren 4 Fokus-Shops machen.\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Florian,\n\nSaw the 3 tickets around PMax brand cannibalization. This is a classic system-constraint issue I've solved across dozens of DACH retail accounts. Let's run a practical 45-minute working session next week on your 4 priority stores.\n\nBest,\nMike Buesch",
+          de: "Hallo Florian,\n\nich habe die 3 Tickets zur PMax-Brand-Kannibalisierung gesehen, ein klassisches Systemgrenzen-Thema aus vielen DACH-Handelskonten. Lass uns nächste Woche eine 45-Min.-Arbeitssession direkt an euren 4 Fokus-Shops machen.\n\nBeste Grüße\nMike Buesch",
         },
       },
       concise: {
@@ -1402,7 +1402,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         subject: { en: "Smooth transition brief for Philipp ahead of Q1 handover", de: "Sauberes Übergabe-Briefing für Philipp vor dem Q1-Wechsel" },
         body: {
           en: "Hi Dieter,\n\nWishing you all the best for your upcoming retirement! To make Philipp's first 30 days effortless, I'd love to put together a concise 1-page history of what worked best for Neckar's DACH industrial leads and join a quick 20-minute handover together.\n\nBest,\nMike Buesch",
-          de: "Hallo Dieter,\n\nalles Gute für den wohlverdienten Ruhestand! Damit Philipp in den ersten 30 Tagen direkt aufsetzt, stelle ich gern einen kompakten 1-Seiter eurer erfolgreichsten DACH-Lead-Maßnahmen zusammen – passt ein 20-Minuten-Übergabecall zu dritt?\n\nBeste Grüße\nMike Buesch",
+          de: "Hallo Dieter,\n\nalles Gute für den wohlverdienten Ruhestand! Damit Philipp in den ersten 30 Tagen direkt aufsetzt, stelle ich gern einen kompakten 1-Seiter eurer erfolgreichsten DACH-Lead-Maßnahmen zusammen, passt ein 20-Minuten-Übergabecall zu dritt?\n\nBeste Grüße\nMike Buesch",
         },
       },
       concise: {
@@ -1433,7 +1433,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
   },
 
   // =========================================================================
-  // 3. HEALTHY (GREEN) ACCOUNTS — Expansion Pipeline & Committed Core
+  // 3. HEALTHY (GREEN) ACCOUNTS: Expansion Pipeline & Committed Core
   // =========================================================================
   {
     id: "helvetiamed-ag",
@@ -1483,8 +1483,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       pragmatic: {
         subject: { en: "HelvetiaMed DACH Rollout: Business case for your 3 DE/AT entities", de: "HelvetiaMed DACH-Rollout: Business Case für Ihre 3 DE/AT-Gesellschaften" },
         body: {
-          en: "Hi Dr. Steiger,\n\nFollowing the strong Q3 numbers in Zurich (5.8x verified ROI, 98% seat utilization), Mirjam and I modeled the phased rollout for your three newly acquired German and Austrian entities—showing payback in under 4 months.\n\nLooking forward to walking through the expansion deck at Thursday's EBR.\n\nBest regards,\nMike Buesch",
-          de: "Guten Tag Herr Dr. Steiger,\n\nnach den starken Zürcher Ergebnissen (5,8x ROI, 98 % Auslastung) haben Mirjam und ich den stufenweisen Rollout für Ihre drei neuen DE/AT-Gesellschaften kalkuliert – mit Payback unter 4 Monaten.\n\nIch freue mich auf die gemeinsame Durchsprache im EBR am Donnerstag.\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Dr. Steiger,\n\nFollowing the strong Q3 numbers in Zurich (5.8x verified ROI, 98% seat utilization), Mirjam and I modeled the phased rollout for your three newly acquired German and Austrian entities, showing payback in under 4 months.\n\nLooking forward to walking through the expansion deck at Thursday's EBR.\n\nBest regards,\nMike Buesch",
+          de: "Guten Tag Herr Dr. Steiger,\n\nnach den starken Zürcher Ergebnissen (5,8x ROI, 98 % Auslastung) haben Mirjam und ich den stufenweisen Rollout für Ihre drei neuen DE/AT-Gesellschaften kalkuliert, mit Payback unter 4 Monaten.\n\nIch freue mich auf die gemeinsame Durchsprache im EBR am Donnerstag.\n\nBeste Grüße\nMike Buesch",
         },
       },
       concise: {
@@ -1569,8 +1569,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       pragmatic: {
         subject: { en: "LimmatCloud: Scaling cleanly past 95% event quota for Q1 DE push", de: "LimmatCloud: Saubere Skalierung über 95 % Event-Kontingent für Q1-DE-Push" },
         body: {
-          en: "Hi Simon,\n\nGreat momentum — you're already at 95% of your annual event volume ahead of your Q1 German expansion push. I put together an Enterprise upgrade option bundling HubSpot OCI bidding (+€48k ARR, <4-month CAC payback).\n\nWorth 15 minutes Wednesday?\n\nBest,\nMike Buesch",
-          de: "Hallo Simon,\n\nstarkes Momentum – ihr steht bereits bei 95 % des Event-Kontingents vor eurem Q1-Deutschland-Push. Ich habe ein Enterprise-Upgrade inkl. HubSpot-OCI-Bidding kalkuliert (+48.000 € ARR, <4 Mo. Payback). 15 Min. am Mittwoch?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Simon,\n\nGreat momentum, you're already at 95% of your annual event volume ahead of your Q1 German expansion push. I put together an Enterprise upgrade option bundling HubSpot OCI bidding (+€48k ARR, <4-month CAC payback).\n\nWorth 15 minutes Wednesday?\n\nBest,\nMike Buesch",
+          de: "Hallo Simon,\n\nstarkes Momentum, ihr steht bereits bei 95 % des Event-Kontingents vor eurem Q1-Deutschland-Push. Ich habe ein Enterprise-Upgrade inkl. HubSpot-OCI-Bidding kalkuliert (+48.000 € ARR, <4 Mo. Payback). 15 Min. am Mittwoch?\n\nBeste Grüße\nMike Buesch",
         },
       },
       concise: {
@@ -1723,8 +1723,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       pragmatic: {
         subject: { en: "Elbtal: Expanding your RevOps dashboard to the full CS team", de: "Elbtal: Ausbau Ihres RevOps-Dashboards auf das gesamte CS-Team" },
         body: {
-          en: "Hi Janina,\n\nLoved hearing that 3 additional teams jumped in organically this quarter. I outlined the 15-seat CS expansion bundle (+€32k ARR) with volume pricing—happy to review in 15 min Thursday?\n\nBest,\nMike Buesch",
-          de: "Hallo Janina,\n\nklasse zu sehen, dass 3 weitere Teams organisch eingestiegen sind. Ich habe das 15-Seat-CS-Erweiterungspaket (+32.000 € ARR) inkl. Staffelpreis vorbereitet – Donnerstag 15 Min.?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Janina,\n\nLoved hearing that 3 additional teams jumped in organically this quarter. I outlined the 15-seat CS expansion bundle (+€32k ARR) with volume pricing, happy to review in 15 min Thursday?\n\nBest,\nMike Buesch",
+          de: "Hallo Janina,\n\nklasse zu sehen, dass 3 weitere Teams organisch eingestiegen sind. Ich habe das 15-Seat-CS-Erweiterungspaket (+32.000 € ARR) inkl. Staffelpreis vorbereitet. Donnerstag 15 Min.?\n\nBeste Grüße\nMike Buesch",
         },
       },
       concise: {
@@ -1954,8 +1954,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       pragmatic: {
         subject: { en: "Alpenblick: Scaling your +17% Austrian sGTM lift into DE & CH", de: "Alpenblick: Ihren +17-%-sGTM-Hebel nach DE & CH skalieren" },
         body: {
-          en: "Hi Stefan,\n\nSeeing ±2% ERP-to-GA4 parity and +17% YoY ROAS lift in Graz is rare—let's replicate that exact margin-feed playbook for your German and Swiss launch (+€24k ARR). Free Thursday afternoon?\n\nBest,\nMike Buesch",
-          de: "Hallo Stefan,\n\n±2 % ERP-GA4-Parität und +17 % YoY ROAS-Plus sind ein echtes Vorzeigeergebnis – lass uns dieses Margen-Feed-Setup direkt für euren DE/CH-Ausbau nutzen (+24.000 € ARR). Donnerstag Nachmittag Zeit?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Stefan,\n\nSeeing ±2% ERP-to-GA4 parity and +17% YoY ROAS lift in Graz is rare, let's replicate that exact margin-feed playbook for your German and Swiss launch (+€24k ARR). Free Thursday afternoon?\n\nBest,\nMike Buesch",
+          de: "Hallo Stefan,\n\n±2 % ERP-GA4-Parität und +17 % YoY ROAS-Plus sind ein echtes Vorzeigeergebnis, lass uns dieses Margen-Feed-Setup direkt für euren DE/CH-Ausbau nutzen (+24.000 € ARR). Donnerstag Nachmittag Zeit?\n\nBeste Grüße\nMike Buesch",
         },
       },
       concise: {
@@ -2169,7 +2169,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     actionPlan: [{ id: "sp-m1", week: "Week 4", owner: "CSM", milestone: { en: "Deliver semi-annual Austrian industrial benchmark", de: "Halbjährlichen AT-Industrie-Benchmark liefern" }, exitCriteria: { en: "Early renewal commitment", de: "Frühzeitige Verlängerungszusage" }, completed: true }],
     emailDrafts: {
       pragmatic: { subject: { en: "Styria Parts: Semi-annual performance & benchmark note", de: "Styria Parts: Halbjahres-Benchmark & Status" }, body: { en: "Hi Gerhard,\n\nMetrics remain steady across Linz & Vienna B2B search. Sending over your semi-annual benchmark summary.\n\nBest,\nMike Buesch", de: "Hallo Gerhard,\n\ndie Kennzahlen bleiben stabil im gesamten AT-B2B-Bereich. Anbei euer Halbjahres-Benchmark.\n\nBeste Grüße\nMike Buesch" } },
-      concise: { subject: { en: "Semi-annual benchmark summary", de: "Halbjahres-Benchmark-Zusammenfassung" }, body: { en: "Hi Gerhard,\n\nAll health signals green—benchmark summary attached.\n\nBest,\nMike Buesch", de: "Hallo Gerhard,\n\nalle Signale grün – Benchmark anbei.\n\nBeste Grüße\nMike Buesch" } },
+      concise: { subject: { en: "Semi-annual benchmark summary", de: "Halbjahres-Benchmark-Zusammenfassung" }, body: { en: "Hi Gerhard,\n\nAll health signals green, benchmark summary attached.\n\nBest,\nMike Buesch", de: "Hallo Gerhard,\n\nalle Signale grün. Benchmark anbei.\n\nBeste Grüße\nMike Buesch" } },
     },
     ebr: {
       quarterLabel: "Q4 2026 Committed EBR",
@@ -2208,7 +2208,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     actionPlan: [{ id: "lg-m1", week: "Week 3", owner: "CSM", milestone: { en: "Invite as DACH agency reference customer", de: "Als DACH-Agentur-Referenzkunde einladen" }, exitCriteria: { en: "Reference quote published", de: "Referenz-Zitat freigegeben" }, completed: true }],
     emailDrafts: {
       pragmatic: { subject: { en: "Leipzig Growth: Great AI Max pilot results", de: "Leipzig Growth: Starke AI-Max-Pilot-Ergebnisse" }, body: { en: "Hi Moritz,\n\nGlad the AI Max discovery guardrails delivered clean results for your team. Always here if you want to stress-test the next client pitch.\n\nBest,\nMike Buesch", de: "Hallo Moritz,\n\nstark, dass die AI-Max-Leitplanken bei euren Kunden so sauber greifen. Sag jederzeit Bescheid für den nächsten Pitch!\n\nBeste Grüße\nMike Buesch" } },
-      concise: { subject: { en: "Quick check-in on Leipzig Growth", de: "Kurzer Check-in Leipzig Growth" }, body: { en: "Hi Moritz,\n\n100% seat adoption looking great—let me know if we can support your next Q1 pitch.\n\nBest,\nMike Buesch", de: "Hallo Moritz,\n\n100 % Auslastung sehen super aus – melde dich gern für euren nächsten Q1-Pitch.\n\nBeste Grüße\nMike Buesch" } },
+      concise: { subject: { en: "Quick check-in on Leipzig Growth", de: "Kurzer Check-in Leipzig Growth" }, body: { en: "Hi Moritz,\n\n100% seat adoption looking great, let me know if we can support your next Q1 pitch.\n\nBest,\nMike Buesch", de: "Hallo Moritz,\n\n100 % Auslastung sehen super aus, melde dich gern für euren nächsten Q1-Pitch.\n\nBeste Grüße\nMike Buesch" } },
     },
     ebr: {
       quarterLabel: "Q4 2026 Partner EBR",
@@ -2226,7 +2226,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
 ];
 
 // Additional 10 DACH committed & watch mid-market accounts bringing total to EXACTLY 24 accounts and €2,420,000 ARR.
-// Wait — let's verify count above! Count of objects above:
+// Wait: let's verify count above! Count of objects above:
 // 1 alpenwerk (165k), 2 bergmann (145k), 3 klangwerk (108k), 4 mainhattan (92k),
 // 5 nordlicht (115k), 6 rheinpeak (95k), 7 spree (88k), 8 isar (84k), 9 geneva (132k), 10 bern (90k), 11 wien (72k), 12 neckar (58k),
 // 13 helvetiamed (190k), 14 limmat (155k), 15 donau (120k), 16 elbtal (98k), 17 zuerich (86k), 18 ruhr (82k), 19 alpenblick (76k), 20 hansestadt (66k),

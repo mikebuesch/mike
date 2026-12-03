@@ -21,7 +21,7 @@ export interface AttributionAssumptions {
 export interface AttributionModelOutput {
   monthlyAttributedRevenueEur: number;
   unobservedSignalSharePct: number;
-  /** Existing revenue occurring in Shop/ERP that ad algorithms cannot observe — NOT lost sales. */
+  /** Existing revenue occurring in Shop/ERP that ad algorithms cannot observe, NOT lost sales. */
   unattributedMonthlyRevenueEur: number;
   biddingEfficiencyDragPct: number;
   recoverableBiddingLiftPct: number;
@@ -77,7 +77,7 @@ const SCENARIO_PARAMS: Record<
  * Models DACH GDPR consent opt-out conversion visibility gaps and realistic
  * Smart Bidding media-efficiency impact without double-counting unattributed sales.
  *
- * Crucial methodological rule: Unobserved conversions still happen in the shop/ERP—
+ * Crucial methodological rule: Unobserved conversions still happen in the shop/ERP: 
  * they are NOT lost revenue. The direct Euro impact is the CPA/ROAS bidding efficiency
  * regained (typically 2–5% of paid spend) once algorithms train on cleaner signals.
  */

@@ -384,7 +384,7 @@ export const TECH_SIGNATURES: TechSignature[] = [
     ],
   },
 
-  // 5. CMS & E-Commerce (strict technical asset/header patterns — zero prose false positives)
+  // 5. CMS & E-Commerce (strict technical asset/header patterns: zero prose false positives)
   {
     id: "shopify",
     name: "Shopify / Shopify Plus",

@@ -434,8 +434,8 @@ export function buildImportedPortfolio(
         severity: avg < 50 ? "high" : avg < 75 ? "medium" : "positive",
         category: "technical",
         statement: {
-          en: `Imported account record (${table.format.toUpperCase()}) — ${daysToRenewal}d to renewal.`,
-          de: `Importierter Account-Datensatz (${table.format.toUpperCase()}) – ${daysToRenewal} Tage bis Renewal.`,
+          en: `Imported account record (${table.format.toUpperCase()}): ${daysToRenewal}d to renewal.`,
+          de: `Importierter Account-Datensatz (${table.format.toUpperCase()}): ${daysToRenewal} Tage bis Renewal.`,
         },
         realitySignal: {
           en: `Observed pillars: Adoption ${productAdoption}/100, Technical ${technicalHealth}/100, Exec ${execEngagement}/100.`,
@@ -454,8 +454,8 @@ export function buildImportedPortfolio(
           de: `Datenqualitäts-Check: fehlende Spalten (${rowMissingMetrics.join(", ")}) in der Importdatei.`,
         },
         realitySignal: {
-          en: "Missing values defaulted neutrally to 70/100 (not penalized as churn) — validate live telemetry.",
-          de: "Fehlende Werte neutral auf 70/100 gesetzt (nicht als Churn bewertet) – Live-Telemetrie validieren.",
+          en: "Missing values defaulted neutrally to 70/100 (not penalized as churn), validate live telemetry.",
+          de: "Fehlende Werte neutral auf 70/100 gesetzt (nicht als Churn bewertet). Live-Telemetrie validieren.",
         },
       });
     } else {
@@ -638,11 +638,11 @@ export function buildImportedPortfolio(
   }
   if (rowsWithNeutralDefaults > 0) {
     warnings.push(
-      `${rowsWithNeutralDefaults} row(s) had missing health metrics — defaulted neutrally to 70/100 so missing data is never misread as churn.`
+      `${rowsWithNeutralDefaults} row(s) had missing health metrics, defaulted neutrally to 70/100 so missing data is never misread as churn.`
     );
   }
   if (isMrrColumn) {
-    warnings.push("Detected MRR revenue column — automatically annualized (×12) into ARR.");
+    warnings.push("Detected MRR revenue column, automatically annualized (×12) into ARR.");
   }
 
   const mappedColumnsCount = Object.values(mapping).filter(Boolean).length;

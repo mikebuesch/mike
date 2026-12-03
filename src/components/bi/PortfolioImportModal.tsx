@@ -160,8 +160,8 @@ export function PortfolioImportModal({
             <div className="inline-flex items-center gap-1.5 rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-primary)]">
               <Lock className="h-3 w-3" />
               {lang === "de"
-                ? "100 % lokal im Browser — kein Server-Upload"
-                : "100% Client-Side in Browser — Never Uploaded"}
+                ? "100 % lokal im Browser (kein Server-Upload)"
+                : "100% Client-Side in Browser (Never Uploaded)"}
             </div>
             <h2 className="mt-1.5 text-lg font-semibold text-[var(--ink-primary)]">
               {lang === "de"
@@ -286,7 +286,7 @@ export function PortfolioImportModal({
                       className="mt-1 w-full rounded-md border border-[var(--border-hairline)] bg-white px-2 py-1.5 text-xs text-[var(--ink-primary)] outline-none focus:border-[var(--accent-primary)]"
                     >
                       <option value="">
-                        {lang === "de" ? "— Nicht zugeordnet —" : "— Not mapped —"}
+                        {lang === "de" ? "(Nicht zugeordnet)" : "(Not mapped)"}
                       </option>
                       {rawTable.headers.map((h) => (
                         <option key={h} value={h}>

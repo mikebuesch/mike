@@ -345,12 +345,12 @@ export function PortfolioCommandView({
           <h1 className="mt-2 text-2xl font-semibold text-[var(--ink-primary)] sm:text-[26px]">
             {portfolioMode === "imported_data" && importedPortfolioMeta
               ? lang === "de"
-                ? `Importiertes Portfolio — ${importedPortfolioMeta.fileName}`
-                : `Imported Customer Portfolio — ${importedPortfolioMeta.fileName}`
+                ? `Importiertes Portfolio: ${importedPortfolioMeta.fileName}`
+                : `Imported Customer Portfolio: ${importedPortfolioMeta.fileName}`
               : simulatedPortfolioMeta
                 ? lang === "de"
-                  ? `${simulatedPortfolioMeta.companyDisplayName} — Simuliertes CS-Portfolio & NRR`
-                  : `${simulatedPortfolioMeta.companyDisplayName} — Simulated Customer Portfolio & NRR`
+                  ? `${simulatedPortfolioMeta.companyDisplayName}: Simuliertes CS-Portfolio & NRR`
+                  : `${simulatedPortfolioMeta.companyDisplayName}: Simulated Customer Portfolio & NRR`
                 : portfolioMode === "scaled_120"
                   ? lang === "de"
                     ? "Skaliertes DACH-CS-Portfolio (120 Accounts · High-Touch bis Digital CS)"
@@ -979,7 +979,7 @@ export function PortfolioCommandView({
         </div>
       </section>
 
-      {/* Customer Health Agent — AI Priority Queue */}
+      {/* Customer Health Agent: AI Priority Queue */}
       <AiPriorityQueuePanel
         items={priorityQueue}
         lang={lang}

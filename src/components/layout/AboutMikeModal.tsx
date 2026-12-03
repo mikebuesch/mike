@@ -34,7 +34,7 @@ export function AboutMikeModal({ open, onClose, lang }: AboutMikeModalProps) {
               id="about-mike-title"
               className="mt-1 text-xl font-semibold text-[var(--ink-primary)]"
             >
-              {MIKE_PROFILE.name} — {MIKE_PROFILE.roleHeadline[lang]}
+              {MIKE_PROFILE.name} · {MIKE_PROFILE.roleHeadline[lang]}
             </h2>
             <p className="mt-0.5 text-sm text-[var(--ink-secondary)]">
               {MIKE_PROFILE.location[lang]}

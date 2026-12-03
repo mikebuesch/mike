@@ -120,8 +120,8 @@ function buildPortfolioAccountFromInput(input: NewAccountInput): PortfolioAccoun
     techStack: input.techStack.length > 0 ? input.techStack : ["GA4", "GTM"],
     pillars: input.pillars,
     rootCauseSummary: {
-      en: `Custom DACH account (${input.domain}) added directly to the live workspace — technical health sits at ${input.pillars.technicalHealth}/100 with ${input.daysToRenewal} days until renewal.`,
-      de: `Eigener DACH-Account (${input.domain}) live im Workspace hinzugefügt – Technik-Health liegt bei ${input.pillars.technicalHealth}/100 bei ${input.daysToRenewal} Tagen bis Renewal.`,
+      en: `Custom DACH account (${input.domain}) added directly to the live workspace, technical health sits at ${input.pillars.technicalHealth}/100 with ${input.daysToRenewal} days until renewal.`,
+      de: `Eigener DACH-Account (${input.domain}) live im Workspace hinzugefügt. Technik-Health liegt bei ${input.pillars.technicalHealth}/100 bei ${input.daysToRenewal} Tagen bis Renewal.`,
     },
     signals: [
       {
@@ -531,8 +531,8 @@ export function CommandCenterApp() {
       setActionsModified(true);
       showToast(
         lang === "de"
-          ? "Entwurf freigegeben — jetzt bereit zum Kopieren / Ausführen & Messen"
-          : "Draft approved — ready to copy, send, and measure KPIs"
+          ? "Entwurf freigegeben, jetzt bereit zum Kopieren / Ausführen & Messen"
+          : "Draft approved, ready to copy, send, and measure KPIs"
       );
     },
     [lang, showToast]
@@ -930,7 +930,7 @@ export function CommandCenterApp() {
         !isWaf && !scan.hasPaidMediaTags && !scan.hasGtm && !scan.hasCmp;
       const isMature =
         !isWaf && scan.maturityScore >= 85 && scan.hasServerSideHint;
-      // Never treat a WAF block (maturityScore: 0) as a broken 0/100 account — use neutral 70/100 until verified
+      // Never treat a WAF block (maturityScore: 0) as a broken 0/100 account: use neutral 70/100 until verified
       const effectiveTechHealth = isWaf ? 70 : scan.maturityScore;
 
       const account = buildPortfolioAccountFromInput({

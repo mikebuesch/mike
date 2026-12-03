@@ -353,7 +353,7 @@ export function ActionMeasurementCenter({
                           )}
                           {act.impactNote && (
                             <span className="text-[11px] text-[var(--ink-secondary)]">
-                              — {act.impactNote}
+                              · {act.impactNote}
                             </span>
                           )}
                         </div>
@@ -742,7 +742,7 @@ export function ActionMeasurementCenter({
                   return (
                     <tr key={act.id} className="hover:bg-[var(--bg-canvas)]/60">
                       <td className="font-numeric px-4 py-3 text-[var(--ink-secondary)]">
-                        {act.executedAt?.slice(0, 10) ?? "—"}
+                        {act.executedAt?.slice(0, 10) ?? "N/A"}
                         <div className="text-[10px] text-[var(--ink-muted)]">
                           {act.approvedBy ?? act.owner}
                         </div>
@@ -780,7 +780,7 @@ export function ActionMeasurementCenter({
                             </span>
                           </div>
                         ) : (
-                          "—"
+                          "-"
                         )}
                       </td>
                       <td className="font-numeric px-3 py-3">
@@ -820,7 +820,7 @@ export function ActionMeasurementCenter({
                             </button>
                           </div>
                         ) : (
-                          <span className="text-[11px] text-[var(--ink-muted)]">—</span>
+                          <span className="text-[11px] text-[var(--ink-muted)]">-</span>
                         )}
                       </td>
                     </tr>

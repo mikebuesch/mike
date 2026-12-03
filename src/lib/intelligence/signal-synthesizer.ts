@@ -17,7 +17,7 @@ export function buildEvidenceSplitFromScan(
     return lang === "de"
       ? {
           confirmedFindings: [
-            `Automatisierter Server-Abruf von ${scan.domain} wurde durch Firewall/Bot-Schutz blockiert (${scan.wafReason || `HTTP ${scan.httpStatus}`}) – es wurden keine Tracking-Tags ausgelesen.`,
+            `Automatisierter Server-Abruf von ${scan.domain} wurde durch Firewall/Bot-Schutz blockiert (${scan.wafReason || `HTTP ${scan.httpStatus}`}). Es wurden keine Tracking-Tags ausgelesen.`,
           ],
           hypothesesToValidate: [
             "Gemeinsamer 5-Minuten-Check im Browser (Google Tag Assistant / DevTools) zur Verifizierung von CMP, GTM, Consent Mode v2 und First-Party-Endpunkten.",
@@ -26,7 +26,7 @@ export function buildEvidenceSplitFromScan(
         }
       : {
           confirmedFindings: [
-            `Automated server fetch of ${scan.domain} was blocked by firewall/bot protection (${scan.wafReason || `HTTP ${scan.httpStatus}`}) — no tracking tags were read.`,
+            `Automated server fetch of ${scan.domain} was blocked by firewall/bot protection (${scan.wafReason || `HTTP ${scan.httpStatus}`}). No tracking tags were read.`,
           ],
           hypothesesToValidate: [
             "Run a quick 5-minute live browser check (Tag Assistant / DevTools) to verify CMP, GTM, Consent Mode v2, and first-party endpoints.",

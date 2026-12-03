@@ -175,8 +175,8 @@ function assessTelemetryConfidence(account: EvaluatedAccount): {
     return {
       confidence: "missing_data",
       missingDataNote: {
-        en: "Limited telemetry observed (≤1 signal & minimal stack data) — validate live usage before escalating as confirmed churn risk.",
-        de: "Geringe Telemetrie-Dichte (≤1 Signal & kaum Stack-Daten) – Live-Nutzung vor Eskalation als bestätigtes Risiko validieren.",
+        en: "Limited telemetry observed (≤1 signal & minimal stack data), validate live usage before escalating as confirmed churn risk.",
+        de: "Geringe Telemetrie-Dichte (≤1 Signal & kaum Stack-Daten): Live-Nutzung vor Eskalation als bestätigtes Risiko validieren.",
       },
     };
   }
@@ -186,12 +186,12 @@ function assessTelemetryConfidence(account: EvaluatedAccount): {
       confidence: "partial_telemetry",
       missingDataNote: hasMissingExec
         ? {
-            en: "Executive buyer engagement unrecorded (missing sponsor data) — confirm business priority directly rather than assuming product failure.",
-            de: "Executive-Sponsor-Aktivität fehlt (Datenlücke) – Business-Priorität direkt verifizieren statt Produktproblem anzunehmen.",
+            en: "Executive buyer engagement unrecorded (missing sponsor data), confirm business priority directly rather than assuming product failure.",
+            de: "Executive-Sponsor-Aktivität fehlt (Datenlücke): Business-Priorität direkt verifizieren statt Produktproblem anzunehmen.",
           }
         : {
-            en: "Single observed telemetry signal — pair outreach with a quick tracking & usage verification.",
-            de: "Nur ein beobachtetes Telemetrie-Signal – Ansprache mit kurzem Tracking- & Nutzungs-Check kombinieren.",
+            en: "Single observed telemetry signal, pair outreach with a quick tracking & usage verification.",
+            de: "Nur ein beobachtetes Telemetrie-Signal: Ansprache mit kurzem Tracking- & Nutzungs-Check kombinieren.",
           },
     };
   }
@@ -295,8 +295,8 @@ export function buildPriorityQueue(accounts: EvaluatedAccount[]): PriorityQueueI
       severityComponent = Math.round(((100 - account.healthScore) / 100) * 38);
 
       headlineReason = {
-        en: `Health ${account.healthScore}/100 with ${account.daysToRenewal}d to renewal — weakest pillar is ${weakest.label.en} (${weakest.score}/100).`,
-        de: `Health ${account.healthScore}/100 bei ${account.daysToRenewal} Tagen bis Renewal – schwächste Säule: ${weakest.label.de} (${weakest.score}/100).`,
+        en: `Health ${account.healthScore}/100 with ${account.daysToRenewal}d to renewal, weakest pillar is ${weakest.label.en} (${weakest.score}/100).`,
+        de: `Health ${account.healthScore}/100 bei ${account.daysToRenewal} Tagen bis Renewal, schwächste Säule: ${weakest.label.de} (${weakest.score}/100).`,
       };
       recommendedPlay =
         lifecycle.coverageTier === "digital_cs"
@@ -315,8 +315,8 @@ export function buildPriorityQueue(accounts: EvaluatedAccount[]): PriorityQueueI
       severityComponent = Math.round(((100 - account.pillars.technicalHealth) / 100) * 34);
 
       headlineReason = {
-        en: `Onboarding at ${lifecycle.onboardingProgressPct}% completion — ${weakest.label.en} (${weakest.score}/100) is delaying Time-to-First-Value.`,
-        de: `Onboarding bei ${lifecycle.onboardingProgressPct} % Fortschritt – ${weakest.label.de} (${weakest.score}/100) verzögert die Time-to-First-Value.`,
+        en: `Onboarding at ${lifecycle.onboardingProgressPct}% completion: ${weakest.label.en} (${weakest.score}/100) is delaying Time-to-First-Value.`,
+        de: `Onboarding bei ${lifecycle.onboardingProgressPct} % Fortschritt: ${weakest.label.de} (${weakest.score}/100) verzögert die Time-to-First-Value.`,
       };
       recommendedPlay =
         lifecycle.coverageTier === "digital_cs"

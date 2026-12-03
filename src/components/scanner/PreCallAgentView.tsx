@@ -253,7 +253,7 @@ export function PreCallAgentView({
       ),
       ``,
       `---`,
-      `Generated via DACH CS Command Center — Mike Buesch (cs.mikebuesch.com)`,
+      `Generated via DACH CS Command Center | Mike Buesch (cs.mikebuesch.com)`,
     ];
     try {
       await navigator.clipboard.writeText(lines.join("\n"));
@@ -899,8 +899,8 @@ export function PreCallAgentView({
                 !activeScan.hasConsentModeV2Hint && (
                   <p className="text-[11px] leading-relaxed text-[var(--ink-muted)]">
                     {lang === "de"
-                      ? "Hinweis: Enterprise-CMP + GTM erkannt – Consent Mode v2 läuft evtl. bereits im CMP-Template. Checkbox umschalten, um Basic vs. Advanced zu vergleichen."
-                      : "Note: Enterprise CMP + GTM detected — Consent Mode v2 may already run inside your CMP template. Toggle the checkbox above to compare Basic vs. Advanced."}
+                      ? "Hinweis: Enterprise-CMP + GTM erkannt. Consent Mode v2 läuft evtl. bereits im CMP-Template. Checkbox umschalten, um Basic vs. Advanced zu vergleichen."
+                      : "Note: Enterprise CMP + GTM detected. Consent Mode v2 may already run inside your CMP template. Toggle the checkbox above to compare Basic vs. Advanced."}
                   </p>
                 )}
             </div>
@@ -980,20 +980,20 @@ export function PreCallAgentView({
               ) : isLeanSite ? (
                 <p className="mt-1">
                   {lang === "de"
-                    ? `Auf ${activeScan.domain} laufen aktuell keine Werbe-Pixel – es entsteht heute also kein Media-Streuverlust. Der Rechner zeigt realistisch, was vor dem Start bezahlter Kampagnen (Google Ads / Meta) mit sauberem Consent Mode v2 + sGTM geschützt wird.`
+                    ? `Auf ${activeScan.domain} laufen aktuell keine Werbe-Pixel, daher entsteht heute kein Media-Streuverlust. Der Rechner zeigt realistisch, was vor dem Start bezahlter Kampagnen (Google Ads / Meta) mit sauberem Consent Mode v2 + sGTM geschützt wird.`
                     : `No ad pixels are currently firing on ${activeScan.domain}, so there is zero media waste today. This calculator models what clean Consent Mode v2 + sGTM will protect before scaling paid campaigns.`}
                 </p>
               ) : roiModel.recoverableAnnualValueEur === 0 ? (
                 <p className="mt-1">
                   {lang === "de"
                     ? `Ihr technisches Fundament ist bereits stark: Consent Mode v2 + sGTM sichern schätzungsweise ~${formatEurFull(roiModel.protectedAnnualValueEur, lang)}/Jahr an Bidding-Effizienz (~${formatPct(roiModel.defendedBiddingLiftPct, lang)} des Budgets). Der nächste echte Gewinnhebel ist nicht Basis-Tracking, sondern Deckungsbeitrags-Bidding (Marge statt Brutto-ROAS) und CRM-Retention.`
-                    : `Your measurement foundation is already strong: Consent Mode v2 + sGTM protect an estimated ~${formatEurFull(roiModel.protectedAnnualValueEur, lang)}/yr in media efficiency (~${formatPct(roiModel.defendedBiddingLiftPct, lang)} of spend). Your next commercial growth lever isn't basic tagging—it's profit-margin bidding, LTV segmentation, and retention.`}
+                    : `Your measurement foundation is already strong: Consent Mode v2 + sGTM protect an estimated ~${formatEurFull(roiModel.protectedAnnualValueEur, lang)}/yr in media efficiency (~${formatPct(roiModel.defendedBiddingLiftPct, lang)} of spend). Your next commercial growth lever isn't basic tagging; it's profit-margin bidding, LTV segmentation, and retention.`}
                 </p>
               ) : (
                 <p className="mt-1">
                   {lang === "de"
-                    ? `Wichtig: Die ${formatEurCompact(roiModel.unattributedMonthlyRevenueEur, lang)}/Mo. sind KEIN verlorener Umsatz – Kunden kaufen im Shop weiterhin. Aber ohne diese Signale trainiert Smart Bidding auf unvollständigen Daten. Das Schließen der Lücke hebt den effektiven ROAS realistisch von ~${blendedRoas.toFixed(1)}x auf ~${roiModel.projectedRoasAfterFix.toFixed(2)}x (~${formatEurFull(roiModel.recoverableAnnualValueEur, lang)}/Jahr geringerer Streuverlust).`
-                    : `Important: The ${formatEurCompact(roiModel.unattributedMonthlyRevenueEur, lang)}/mo is NOT lost revenue—those orders still land in your shop/ERP. However, ad algorithms can't see them to bid optimally. Restoring +${roiModel.visibilityRestoredPts.toFixed(1)} pts of signal visibility typically improves blended ROAS from ~${blendedRoas.toFixed(1)}x to ~${roiModel.projectedRoasAfterFix.toFixed(2)}x (~${formatEurFull(roiModel.recoverableAnnualValueEur, lang)}/yr in recovered media efficiency).`}
+                    ? `Wichtig: Die ${formatEurCompact(roiModel.unattributedMonthlyRevenueEur, lang)}/Mo. sind KEIN verlorener Umsatz. Kunden kaufen im Shop weiterhin, aber ohne diese Signale trainiert Smart Bidding auf unvollständigen Daten. Das Schließen der Lücke hebt den effektiven ROAS realistisch von ~${blendedRoas.toFixed(1)}x auf ~${roiModel.projectedRoasAfterFix.toFixed(2)}x (~${formatEurFull(roiModel.recoverableAnnualValueEur, lang)}/Jahr geringerer Streuverlust).`
+                    : `Important: The ${formatEurCompact(roiModel.unattributedMonthlyRevenueEur, lang)}/mo is NOT lost revenue. Those orders still land in your shop/ERP, but ad algorithms can't see them to bid optimally. Restoring +${roiModel.visibilityRestoredPts.toFixed(1)} pts of signal visibility typically improves blended ROAS from ~${blendedRoas.toFixed(1)}x to ~${roiModel.projectedRoasAfterFix.toFixed(2)}x (~${formatEurFull(roiModel.recoverableAnnualValueEur, lang)}/yr in recovered media efficiency).`}
                 </p>
               )}
             </div>
@@ -1171,7 +1171,7 @@ export function PreCallAgentView({
 
                 <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
-                    S — Situation
+                    Situation
                   </div>
                   <p className="mt-1 text-sm leading-relaxed text-[var(--ink-primary)]">
                     {activeBrief.spiced.situation}
@@ -1180,7 +1180,6 @@ export function PreCallAgentView({
 
                 <div className="rounded-lg border border-[var(--border-hairline)] bg-white p-4">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--status-risk-ink)]">
-                    P —{" "}
                     {lang === "de"
                       ? "Pain & Technische Risikosignale"
                       : "Pain & Technical Risk Signals"}
@@ -1200,7 +1199,6 @@ export function PreCallAgentView({
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-primary)]">
-                      I —{" "}
                       {lang === "de" ? "Kommerzieller Impact" : "Commercial Impact"}
                     </div>
                     <p className="mt-1 text-sm leading-relaxed text-[var(--ink-primary)]">
@@ -1210,7 +1208,6 @@ export function PreCallAgentView({
 
                   <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--status-watch-ink)]">
-                      C —{" "}
                       {lang === "de"
                         ? "Kritisches Ereignis / Timing"
                         : "Critical Event"}
@@ -1223,7 +1220,6 @@ export function PreCallAgentView({
 
                 <div className="rounded-lg border border-[var(--border-hairline)] bg-white p-4">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--status-healthy-ink)]">
-                    E / D —{" "}
                     {lang === "de"
                       ? "Entscheidungskriterien (Executive & Technik)"
                       : "Expected Decision Criteria"}

@@ -1,6 +1,7 @@
 import { buildEvidenceSplitFromScan } from "@/lib/intelligence/signal-synthesizer";
 import type { Lang, ScanResult, SpicedBrief } from "@/types/cs";
 import { buildSpicedSystemPrompt, buildSpicedUserPrompt } from "./prompts";
+import { sanitizeAiPayloadDashes } from "./sanitize-copy";
 import { SpicedBriefPayloadSchema, type SpicedBriefPayload } from "./spiced-schema";
 
 function extractJsonObject(raw: string): string {
@@ -80,7 +81,7 @@ async function requestGeminiModel(
     const validated = SpicedBriefPayloadSchema.safeParse(parsedJson);
     if (!validated.success) return { status: 200, payload: null };
 
-    return { status: 200, payload: validated.data };
+    return { status: 200, payload: sanitizeAiPayloadDashes(validated.data) };
   } catch {
     return { status: 0, payload: null };
   } finally {
@@ -114,7 +115,7 @@ async function callGeminiFlash(
 
 /**
  * Evidence-backed deterministic SPICED Brief generator used when GEMINI_API_KEY
- * is not configured yet or when the daily budget cap triggers—ensuring live
+ * is not configured yet or when the daily budget cap triggers: ensuring live
  * URL scans always yield a credible, scan-grounded brief without crashing.
  */
 export function generateDeterministicSpicedBrief(
@@ -150,17 +151,17 @@ export function generateDeterministicSpicedBrief(
     const pains: string[] = [];
     if (isWaf) {
       pains.push(
-        `Firewall/Bot-Schutz (${scan.wafReason || `HTTP ${scan.httpStatus}`}) verhinderte den automatischen HTML-Abruf – ohne echte Tag-Daten werden bewusst keine Tracking-Fehler unterstellt.`
+        `Firewall/Bot-Schutz (${scan.wafReason || `HTTP ${scan.httpStatus}`}) verhinderte den automatischen HTML-Abruf, ohne echte Tag-Daten werden bewusst keine Tracking-Fehler unterstellt.`
       );
       pains.push(
-        "Unverifizierte Annahmen zu Tracking oder Consent führen im Erstgespräch zu Vertrauensverlust – eine kurze gemeinsame Prüfung per Tag Assistant liefert Klarheit in 5 Minuten."
+        "Unverifizierte Annahmen zu Tracking oder Consent führen im Erstgespräch zu Vertrauensverlust, eine kurze gemeinsame Prüfung per Tag Assistant liefert Klarheit in 5 Minuten."
       );
       pains.push(
         "Viele DACH-Teams kämpfen trotz aktiver Tools mit Abweichungen zwischen Plattform-ROAS und realem ERP-/CRM-Deckungsbeitrag."
       );
     } else if (isLean) {
       pains.push(
-        `Auf ${scan.domain} sind keine Third-Party-Werbeskripte im initialen HTML aktiv – das DSGVO-Risiko ist gering und es entsteht heute kein bezahlter Media-Streuverlust.`
+        `Auf ${scan.domain} sind keine Third-Party-Werbeskripte im initialen HTML aktiv. Das DSGVO-Risiko ist gering und es entsteht heute kein bezahlter Media-Streuverlust.`
       );
       pains.push(
         "Sobald Google Ads, Meta oder LinkedIn skaliert werden, braucht es von Tag 1 eine DSGVO-CMP mit Consent Mode v2, sonst trainiert Smart Bidding auf unvollständigen Signalen."
@@ -170,7 +171,7 @@ export function generateDeterministicSpicedBrief(
       );
     } else if (isMature) {
       pains.push(
-        `Starkes Fundament erkannt (${cmpName}, GTM und First-Party Server-Side-Tracking) – Basis-Tracking ist kein Engpass; der nächste Gewinnhebel liegt in kommerzieller Steuerung.`
+        `Starkes Fundament erkannt (${cmpName}, GTM und First-Party Server-Side-Tracking). Basis-Tracking ist kein Engpass; der nächste Gewinnhebel liegt in kommerzieller Steuerung.`
       );
       if (!scan.hasConsentModeV2Hint) {
         pains.push(
@@ -178,27 +179,27 @@ export function generateDeterministicSpicedBrief(
         );
       }
       pains.push(
-        `Brutto-ROAS in Ad-Plattformen berücksichtigt oft weder Retouren noch Produktmargen – die Verbindung von sGTM mit ERP-/CRM-Deckungsbeiträgen hebt den echten Profit.`
+        `Brutto-ROAS in Ad-Plattformen berücksichtigt oft weder Retouren noch Produktmargen. Die Verbindung von sGTM mit ERP-/CRM-Deckungsbeiträgen hebt den echten Profit.`
       );
     } else {
       if (scan.hasPaidMediaTags && !scan.hasCmp) {
         pains.push(
-          `Paid-Media-Tags feuern im initialen HTML ohne erkennbare DSGVO-CMP (${cmpName}) – unmittelbares rechtliches Risiko und instabile Datengrundlage im ${markets}-Markt.`
+          `Paid-Media-Tags feuern im initialen HTML ohne erkennbare DSGVO-CMP (${cmpName}), unmittelbares rechtliches Risiko und instabile Datengrundlage im ${markets}-Markt.`
         );
       }
       if (!scan.hasConsentModeV2Hint) {
         pains.push(
-          "Kein expliziter Consent-Mode-v2-Default im initialen HTML sichtbar – bei typischen 25–38 % DACH-Opt-out-Raten bleiben diese Conversions für Smart Bidding unsichtbar (der Umsatz entsteht im Shop, fehlt aber in der Gebotsoptimierung)."
+          "Kein expliziter Consent-Mode-v2-Default im initialen HTML sichtbar, bei typischen 25–38 % DACH-Opt-out-Raten bleiben diese Conversions für Smart Bidding unsichtbar (der Umsatz entsteht im Shop, fehlt aber in der Gebotsoptimierung)."
         );
       }
       if (!scan.hasServerSideHint) {
         pains.push(
-          "Reines Client-Side-Setup erkannt – Safari ITP und Ad-Blocker kosten bei akzeptiertem Consent realistisch ~6–11 % der messbaren Conversion-Signale."
+          "Reines Client-Side-Setup erkannt: Safari ITP und Ad-Blocker kosten bei akzeptiertem Consent realistisch ~6–11 % der messbaren Conversion-Signale."
         );
       }
       if (scan.hasCmp && scan.hasGtm && !scan.hasPaidMediaTags) {
         pains.push(
-          `Sauberes Pre-Consent-Gating über GTM + ${cmpName} aktiv – der kommerzielle Fokus verschiebt sich von Basis-Compliance auf Consent-Mode-v2-Qualität, sGTM-Evaluierung und Margen-Steuerung.`
+          `Sauberes Pre-Consent-Gating über GTM + ${cmpName} aktiv. Der kommerzielle Fokus verschiebt sich von Basis-Compliance auf Consent-Mode-v2-Qualität, sGTM-Evaluierung und Margen-Steuerung.`
         );
       }
       if (pains.length < 3) {
@@ -217,12 +218,12 @@ export function generateDeterministicSpicedBrief(
           : `${scan.domain} (${scan.businessContext.inferredModel}, Fokus ${markets}) erreicht im öffentlichen Tracking- & DSGVO-Check ${scoreDisplay} (${confirmedNames}). Der konkrete Business-Hebel: unsichtbare Conversions wieder fürs Smart Bidding nutzbar machen (~2–5 % reale Media-Effizienz) und Plattform-ROAS mit echten Finanz-KPIs verbinden.`;
 
     const impactText = isWaf
-      ? "Ohne verifizierte Tag-Daten lassen sich Signalverluste nicht seriös beziffern – nach kurzem manuellem Stack-Check lässt sich die reale Bidding-Effizienz (typisch ~2–5 % des Ad-Budgets) exakt im Rechner simulieren."
+      ? "Ohne verifizierte Tag-Daten lassen sich Signalverluste nicht seriös beziffern, nach kurzem manuellem Stack-Check lässt sich die reale Bidding-Effizienz (typisch ~2–5 % des Ad-Budgets) exakt im Rechner simulieren."
       : isLean
         ? "Heute entsteht mangels laufender Ad-Pixel kein Media-Streuverlust. Wer vor dem Skalieren von Paid Media sauber aufsetzt, spart sich teure Lernphasen und spätere DSGVO-Nacharbeiten."
         : isMature
           ? "Die technische Datenbasis schützt bereits ~2–5 % Smart-Bidding-Effizienz. Der nächste ergebniswirksame Hebel für CFO/CMO ist Profit-Bidding (Netto-Marge nach Retouren statt Brutto-Umsatz) und höhere Bestandskunden-Retention."
-          : "Wichtig für CFO/CMO: Unbeobachtete Conversions sind KEIN verlorener Umsatz – Kunden kaufen im Shop weiterhin. Aber bei ~25–38 % DACH-Opt-outs und ~8 % Browser-/ITP-Verlust optimiert Smart Bidding im Teil-Blindflug. Saubere Signale heben die Media-Effizienz realistisch um ~2–5 % des Ad-Budgets (weniger Streuverlust, stabilerer CPA).";
+          : "Wichtig für CFO/CMO: Unbeobachtete Conversions sind KEIN verlorener Umsatz. Kunden kaufen im Shop weiterhin. Aber bei ~25–38 % DACH-Opt-outs und ~8 % Browser-/ITP-Verlust optimiert Smart Bidding im Teil-Blindflug. Saubere Signale heben die Media-Effizienz realistisch um ~2–5 % des Ad-Budgets (weniger Streuverlust, stabilerer CPA).";
 
     const mspPhase2Milestones = isMature
       ? [
@@ -272,10 +273,10 @@ export function generateDeterministicSpicedBrief(
           primaryCareAbout:
             "Verlässliche Wachstums-KPIs (Deckungsbeitrag, CAC, Payback) statt aufgeblähter Plattform-ROAS-Zahlen.",
           openingHook: isMature
-            ? `Beim Check von ${scan.domain} fiel auf, dass das technische Fundament (${confirmedNames}, ${scoreDisplay}) bereits sehr weit ist – der echte Hebel liegt jetzt in Margen-Steuerung und Bestandskunden-Wachstum statt Basis-Tracking.`
+            ? `Beim Check von ${scan.domain} fiel auf, dass das technische Fundament (${confirmedNames}, ${scoreDisplay}) bereits sehr weit ist. Der echte Hebel liegt jetzt in Margen-Steuerung und Bestandskunden-Wachstum statt Basis-Tracking.`
             : isWaf
-              ? `Die Firewall von ${scan.domain} schützt die Website zuverlässig vor automatisierten Scans – im Gespräch klären wir kurz die echte Datenlage zwischen Marketing-Plattformen und Ihren internen Umsatzzahlen.`
-              : `Bei der Analyse von ${scan.domain} (${cmsName}, Reifegrad ${scoreDisplay}) zeigt sich ein typisches DACH-Muster: Verkäufe entstehen zwar im Shop/CRM, aber ein Teil der Signale fehlt im Ad-Bidding – genau dort lassen sich realistisch 2–5 % Media-Effizienz heben.`,
+              ? `Die Firewall von ${scan.domain} schützt die Website zuverlässig vor automatisierten Scans, im Gespräch klären wir kurz die echte Datenlage zwischen Marketing-Plattformen und Ihren internen Umsatzzahlen.`
+              : `Bei der Analyse von ${scan.domain} (${cmsName}, Reifegrad ${scoreDisplay}) zeigt sich ein typisches DACH-Muster: Verkäufe entstehen zwar im Shop/CRM, aber ein Teil der Signale fehlt im Ad-Bidding. Genau dort lassen sich realistisch 2–5 % Media-Effizienz heben.`,
           discoveryQuestions: [
             "Wie stark weichen Ihre internen Umsatz-/CRM-Zahlen heute vom gemeldeten Paid-Media-ROAS ab?",
             "Welche Kennzahl (Deckungsbeitrag, CAC, NRR) muss im nächsten Quartal stabil steigen, um zusätzliches Budget freizugeben?",
@@ -293,9 +294,9 @@ export function generateDeterministicSpicedBrief(
                 scan.hasConsentModeV2Hint
                   ? "Consent Mode v2 Hinweise sichtbar"
                   : "kein expliziter Consent-Mode-v2-Default im initialen HTML"
-              }) – mich interessiert, wie Sie Consent-Gating und Conversion-Qualität technisch balancieren.`,
+              }), mich interessiert, wie Sie Consent-Gating und Conversion-Qualität technisch balancieren.`,
           discoveryQuestions: [
-            "Läuft Consent Mode v2 bei Ihnen aktuell im Basic- oder Advanced-Modus – und sehen Sie das Modeling in GA4 und Google Ads sauber ankommen?",
+            "Läuft Consent Mode v2 bei Ihnen aktuell im Basic- oder Advanced-Modus, und sehen Sie das Modeling in GA4 und Google Ads sauber ankommen?",
             "Wie stellen Sie heute sicher, dass Conversion-Werte ohne Dubletten und netto (nach Stornos/Retouren) gemessen werden?",
             isMature
               ? "Nutzen Sie den First-Party sGTM-Endpunkt bereits für Margen-/CRM-Enrichment oder primär für Basis-Tag-Forwarding?"
@@ -308,8 +309,8 @@ export function generateDeterministicSpicedBrief(
           primaryCareAbout:
             "Verlässliche Kampagnen-Signale, schnelle Entblockung technischer Hürden und belastbare QBR-Argumentation beim Kunden.",
           openingHook: isMature
-            ? `Das Tracking-Setup von ${scan.domain} ist bereits stark aufgestellt – gemeinsam lässt sich jetzt der Schritt von Brutto-ROAS zu margenbasiertem Value-Based Bidding gehen.`
-            : "Viele DACH-Agenturen stecken zwischen strengen DSGVO-Vorgaben und ambitionierten CPA-Zielen fest – schon 2–5 % höhere Bidding-Effizienz durch saubere Signale verschaffen messbar Luft im Budget.",
+            ? `Das Tracking-Setup von ${scan.domain} ist bereits stark aufgestellt, gemeinsam lässt sich jetzt der Schritt von Brutto-ROAS zu margenbasiertem Value-Based Bidding gehen.`
+            : "Viele DACH-Agenturen stecken zwischen strengen DSGVO-Vorgaben und ambitionierten CPA-Zielen fest, schon 2–5 % höhere Bidding-Effizienz durch saubere Signale verschaffen messbar Luft im Budget.",
           discoveryQuestions: [
             "Wo bremsen fehlende Conversion-Signale oder lange Lernphasen aktuell Ihre Smart-Bidding- und PMax-Skalierung?",
             "Welche einzelne technische Klärung auf Kundenseite würde die Kampagnen-Effizienz im nächsten Monat direkt entlasten?",
@@ -362,7 +363,7 @@ export function generateDeterministicSpicedBrief(
         subject: `Kurzer Technik- & Business-Impact-Check zu ${scan.domain}`,
         body: `Guten Tag,\n\nich habe mir vorab die öffentliche Tracking- und DSGVO-Struktur von ${scan.domain} angesehen (${
           isWaf
-            ? "durch WAF geschützt – ohne Blindschätzung"
+            ? "durch WAF geschützt, ohne Blindschätzung"
             : `${confirmedNames}; Reifegrad ${scoreDisplay}`
         }).\n\nMein wichtigster Befund für die Praxis: ${
           pains[0]
@@ -375,17 +376,17 @@ export function generateDeterministicSpicedBrief(
   const painsEn: string[] = [];
   if (isWaf) {
     painsEn.push(
-      `Firewall / bot protection (${scan.wafReason || `HTTP ${scan.httpStatus}`}) blocked automated HTML inspection — no tracking defects or scores are guessed without evidence.`
+      `Firewall / bot protection (${scan.wafReason || `HTTP ${scan.httpStatus}`}) blocked automated HTML inspection. No tracking defects or scores are guessed without evidence.`
     );
     painsEn.push(
-      "Pitching unverified tracking claims destroys credibility with technical buyers — a 5-minute live Tag Assistant check establishes ground truth immediately."
+      "Pitching unverified tracking claims destroys credibility with technical buyers, a 5-minute live Tag Assistant check establishes ground truth immediately."
     );
     painsEn.push(
       "Even well-built DACH stacks frequently show gaps between ad-platform ROAS and finance-trusted ERP/CRM contribution margin."
     );
   } else if (isLean) {
     painsEn.push(
-      `${scan.domain} runs zero third-party ad pixels in initial HTML — privacy risk is low and there is zero paid-media waste today.`
+      `${scan.domain} runs zero third-party ad pixels in initial HTML, privacy risk is low and there is zero paid-media waste today.`
     );
     painsEn.push(
       "Before scaling Google Ads, LinkedIn, or Meta spend, deploying GTM + a DACH GDPR CMP with Consent Mode v2 ensures Smart Bidding learns cleanly from day one."
@@ -395,7 +396,7 @@ export function generateDeterministicSpicedBrief(
     );
   } else if (isMature) {
     painsEn.push(
-      `Strong technical foundation confirmed (${cmpName}, GTM, and first-party server-side tagging) — basic tracking is NOT the bottleneck; the next lever is commercial optimization.`
+      `Strong technical foundation confirmed (${cmpName}, GTM, and first-party server-side tagging), basic tracking is NOT the bottleneck; the next lever is commercial optimization.`
     );
     if (!scan.hasConsentModeV2Hint) {
       painsEn.push(
@@ -403,27 +404,27 @@ export function generateDeterministicSpicedBrief(
       );
     }
     painsEn.push(
-      `Gross platform ROAS ignores returns and SKU margins — feeding ERP/CRM net margin and LTV signals through sGTM unlocks real profit growth.`
+      `Gross platform ROAS ignores returns and SKU margins, feeding ERP/CRM net margin and LTV signals through sGTM unlocks real profit growth.`
     );
   } else {
     if (scan.hasPaidMediaTags && !scan.hasCmp) {
       painsEn.push(
-        `Paid media tags fire in initial HTML without a recognized GDPR CMP (${cmpName}) — immediate DACH compliance risk and fragile measurement governance.`
+        `Paid media tags fire in initial HTML without a recognized GDPR CMP (${cmpName}), immediate DACH compliance risk and fragile measurement governance.`
       );
     }
     if (!scan.hasConsentModeV2Hint) {
       painsEn.push(
-        "No explicit Consent Mode v2 default observed in initial HTML — at typical 25–38% DACH opt-out rates, those conversions still happen in the shop/ERP but remain invisible to Smart Bidding."
+        "No explicit Consent Mode v2 default observed in initial HTML, at typical 25–38% DACH opt-out rates, those conversions still happen in the shop/ERP but remain invisible to Smart Bidding."
       );
     }
     if (!scan.hasServerSideHint) {
       painsEn.push(
-        "Client-side tagging only — Safari ITP and ad blockers realistically erode ~6–11% of observable conversion signals even on consented traffic."
+        "Client-side tagging only: Safari ITP and ad blockers realistically erode ~6–11% of observable conversion signals even on consented traffic."
       );
     }
     if (scan.hasCmp && scan.hasGtm && !scan.hasPaidMediaTags) {
       painsEn.push(
-        `Clean pre-consent gating via GTM + ${cmpName} confirmed — the commercial focus moves from basic GDPR hygiene to Consent Mode v2 Advanced verification, sGTM payback, and margin alignment.`
+        `Clean pre-consent gating via GTM + ${cmpName} confirmed, the commercial focus moves from basic GDPR hygiene to Consent Mode v2 Advanced verification, sGTM payback, and margin alignment.`
       );
     }
     if (painsEn.length < 3) {
@@ -436,18 +437,18 @@ export function generateDeterministicSpicedBrief(
   const executiveSummaryEn = isWaf
     ? `Automated inspection of ${scan.domain} was blocked by firewall/bot protection (${scan.wafReason || `HTTP ${scan.httpStatus}`}), so no maturity score is guessed (N/A). Next step: a pragmatic 5-minute live browser check (Tag Assistant) to build an evidence-backed readout.`
     : isLean
-      ? `${scan.domain} (${scan.businessContext.inferredModel}, ${markets} footprint) is a lean, privacy-clean site with zero paid-media bloat (Maturity: ${scoreDisplay}). The commercial focus is pre-launch measurement readiness before scaling paid channels—not fixing broken tags.`
+      ? `${scan.domain} (${scan.businessContext.inferredModel}, ${markets} footprint) is a lean, privacy-clean site with zero paid-media bloat (Maturity: ${scoreDisplay}). The commercial focus is pre-launch measurement readiness before scaling paid channels, not fixing broken tags.`
       : isMature
         ? `${scan.domain} (${scan.businessContext.inferredModel}, ${markets} footprint) scores ${scoreDisplay} with confirmed GDPR gating and first-party server-side tagging (${confirmedNames}). Rather than pitching basic tracking fixes, the real business impact now lies in profit-margin bidding, LTV segmentation, and NRR expansion.`
         : `${scan.domain} (${scan.businessContext.inferredModel}, ${markets} footprint) scores ${scoreDisplay} on our public tracking & GDPR audit (${confirmedNames}). The business lever: restoring conversion visibility to Smart Bidding (~2–5% realistic media efficiency gain) and aligning ad spend with finance-trusted contribution margin.`;
 
   const impactEn = isWaf
-    ? "Without verified tag telemetry, signal loss cannot be quantified honestly—once validated via Manual Stack Mode, realistic Smart Bidding media savings (~2–5% of spend) can be modeled transparently."
+    ? "Without verified tag telemetry, signal loss cannot be quantified honestly, once validated via Manual Stack Mode, realistic Smart Bidding media savings (~2–5% of spend) can be modeled transparently."
     : isLean
       ? "Zero paid media pixels means zero ad-efficiency waste today. Establishing clean Consent Mode v2 governance ahead of future paid acquisition avoids costly learning resets and GDPR rework."
       : isMature
         ? "Your core stack already protects ~2–5% in Smart Bidding efficiency. The next meaningful P&L impact for the CFO/CMO comes from feeding net margin (post-returns) and customer LTV into bidding and lifecycle retention."
-        : "Key CFO/CMO clarification: unobserved conversions are NOT lost sales—customers still buy in your shop/ERP. However, with ~25–38% DACH consent opt-outs plus ~8% browser/ITP loss, Smart Bidding trains on partial truth. Closing the gap realistically recovers ~2–5% in media efficiency (lower CPA, steadier ROAS).";
+        : "Key CFO/CMO clarification: unobserved conversions are NOT lost sales, customers still buy in your shop/ERP. However, with ~25–38% DACH consent opt-outs plus ~8% browser/ITP loss, Smart Bidding trains on partial truth. Closing the gap realistically recovers ~2–5% in media efficiency (lower CPA, steadier ROAS).";
 
   const mspPhase2En = isMature
     ? [
@@ -495,11 +496,11 @@ export function generateDeterministicSpicedBrief(
         persona: "executive",
         title: "CMO / VP Marketing / Managing Director",
         primaryCareAbout:
-          "Trusted revenue attribution, net contribution margin, and predictable budget payback—not inflated platform ROAS.",
+          "Trusted revenue attribution, net contribution margin, and predictable budget payback, not inflated platform ROAS.",
         openingHook: isMature
-          ? `Reviewing ${scan.domain} (${confirmedNames}, ${scoreDisplay}) showed a mature measurement foundation already in place—the next commercial leap is profit-margin bidding and customer LTV growth, not basic tracking fixes.`
+          ? `Reviewing ${scan.domain} (${confirmedNames}, ${scoreDisplay}) showed a mature measurement foundation already in place, the next commercial leap is profit-margin bidding and customer LTV growth, not basic tracking fixes.`
           : isWaf
-            ? `${scan.domain}'s firewall properly blocks automated bots—let's align quickly on where your ad-platform reporting diverges most from actual finance/CRM revenue.`
+            ? `${scan.domain}'s firewall properly blocks automated bots, let's align quickly on where your ad-platform reporting diverges most from actual finance/CRM revenue.`
             : `Inspecting ${scan.domain} (${cmsName}, maturity ${scoreDisplay}) showed a classic DACH pattern: orders still land in your shop/ERP, but missing conversion signals leave ~2–5% of paid media efficiency on the table.`,
         discoveryQuestions: [
           "Where do your internal finance/CRM revenue numbers currently diverge most from platform-reported ROAS?",
@@ -518,7 +519,7 @@ export function generateDeterministicSpicedBrief(
               scan.hasConsentModeV2Hint
                 ? "Consent Mode v2 signals present"
                 : "no explicit Consent Mode v2 default state in initial HTML"
-            }) — curious how your team balances strict GDPR gating with signal quality.`,
+            }), curious how your team balances strict GDPR gating with signal quality.`,
         discoveryQuestions: [
           "Are you running Consent Mode v2 in Basic or Advanced mode today, and have you verified modeled conversions in GA4/Google Ads?",
           "How do you prevent duplicate conversions and ensure checkout/lead values reflect net revenue cleanly?",
@@ -534,7 +535,7 @@ export function generateDeterministicSpicedBrief(
           "Reliable bidding signals, fast technical unblocks, and defending strategic credibility in executive reviews.",
         openingHook: isMature
           ? `With ${scan.domain}'s tracking foundation already solid, the strongest joint win is evolving from gross ROAS targets to contribution-margin and LTV-weighted bidding.`
-          : "DACH agencies often sit between strict client privacy rules and tight CPA targets—recovering even 2–5% in Smart Bidding efficiency via cleaner signals creates immediate headroom.",
+          : "DACH agencies often sit between strict client privacy rules and tight CPA targets, recovering even 2–5% in Smart Bidding efficiency via cleaner signals creates immediate headroom.",
         discoveryQuestions: [
           "Where are missing conversion signals or prolonged learning phases currently capping Smart Bidding and PMax performance?",
           "Which single technical unblock on the client side would immediately improve campaign efficiency next month?",
@@ -587,7 +588,7 @@ export function generateDeterministicSpicedBrief(
       subject: `Quick MarTech & business-impact note for ${scan.domain}`,
       body: `Hi there,\n\nAhead of connecting, I ran a quick public tracking & GDPR review of ${scan.domain} (${
         isWaf
-          ? "protected by WAF — zero blind guesses"
+          ? "protected by WAF. Zero blind guesses"
           : `${confirmedNames}; maturity ${scoreDisplay}`
       }).\n\nKey practical takeaway: ${
         painsEn[0]

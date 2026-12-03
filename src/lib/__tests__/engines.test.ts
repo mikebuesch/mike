@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PORTFOLIO_ACCOUNTS } from "@/data/accounts";
 import { SCAN_PRESETS } from "@/data/scan-presets";
 import { generateDeterministicSpicedBrief } from "@/lib/ai/provider";
+import { sanitizeAiPayloadDashes } from "@/lib/ai/sanitize-copy";
 import { SpicedBriefPayloadSchema } from "@/lib/ai/spiced-schema";
 import { calculateAttributionImpact } from "@/lib/attribution-model";
 import {
@@ -789,6 +790,22 @@ describe("Executive BI Analytics & In-Browser CSV/JSON Importer (Phase 3)", () =
     expect(jsonImported.accounts[0].arr).toBe(92000);
     expect(jsonImported.accounts[0].country).toBe("AT");
     expect(jsonImported.accounts[0].provenance).toBe("imported_data");
+  });
+
+  it("strips AI em-dashes and spaced en-dashes from live AI payloads while preserving numeric ranges", () => {
+    const cleaned = sanitizeAiPayloadDashes({
+      headline: "Clean foundation \u2014 focus on Day 1\u201330 margin lift (2\u20135%)",
+      nested: ["Tracking solid \u2013 shift to retention"],
+    });
+    expect(cleaned.headline).not.toContain("\u2014");
+    expect(cleaned.headline).toContain("Day 1\u201330");
+    expect(cleaned.headline).toContain("2\u20135%");
+    expect(cleaned.nested[0]).not.toContain(" \u2013 ");
+
+    for (const preset of SCAN_PRESETS) {
+      expect(JSON.stringify(preset)).not.toContain("\u2014");
+      expect(JSON.stringify(preset)).not.toContain(" \u2013 ");
+    }
   });
 });
 
