@@ -925,6 +925,14 @@ export function CommandCenterApp() {
           .replace(/\b\w/g, (c) => c.toUpperCase()) +
         (country === "CH" ? " AG" : " GmbH");
 
+      const isWaf = Boolean(scan.wafBlocked);
+      const isLean =
+        !isWaf && !scan.hasPaidMediaTags && !scan.hasGtm && !scan.hasCmp;
+      const isMature =
+        !isWaf && scan.maturityScore >= 85 && scan.hasServerSideHint;
+      // Never treat a WAF block (maturityScore: 0) as a broken 0/100 account — use neutral 70/100 until verified
+      const effectiveTechHealth = isWaf ? 70 : scan.maturityScore;
+
       const account = buildPortfolioAccountFromInput({
         name: titleName,
         domain: scan.domain,
@@ -932,25 +940,135 @@ export function CommandCenterApp() {
         country,
         segment,
         arr: 115000,
-        expansionPotential: scan.maturityScore >= 65 ? 35000 : 20000,
+        expansionPotential: isMature
+          ? 40000
+          : effectiveTechHealth >= 70
+            ? 28000
+            : 15000,
         daysToRenewal: 90,
-        techStack: confirmedTags.length > 0 ? confirmedTags : ["GTM", "GA4"],
-        pillars: {
-          productAdoption: Math.min(88, Math.max(45, scan.maturityScore + 8)),
-          technicalHealth: scan.maturityScore,
-          businessRoi: Math.min(85, Math.max(42, scan.maturityScore + 4)),
-          execEngagement: 66,
-          supportSentiment: 74,
-        },
+        techStack:
+          confirmedTags.length > 0
+            ? confirmedTags
+            : isWaf
+              ? ["WAF-Protected (Verify Live)"]
+              : ["Lean Stack"],
+        pillars: isWaf
+          ? {
+              productAdoption: 70,
+              technicalHealth: 70,
+              businessRoi: 70,
+              execEngagement: 68,
+              supportSentiment: 72,
+            }
+          : isMature
+            ? {
+                productAdoption: 86,
+                technicalHealth: effectiveTechHealth,
+                businessRoi: 84,
+                execEngagement: 78,
+                supportSentiment: 82,
+              }
+            : isLean
+              ? {
+                  productAdoption: 74,
+                  technicalHealth: effectiveTechHealth,
+                  businessRoi: 72,
+                  execEngagement: 70,
+                  supportSentiment: 76,
+                }
+              : {
+                  productAdoption: Math.min(86, Math.max(48, effectiveTechHealth + 4)),
+                  technicalHealth: effectiveTechHealth,
+                  businessRoi: Math.min(82, Math.max(46, effectiveTechHealth + 2)),
+                  execEngagement: 66,
+                  supportSentiment: 74,
+                },
       });
 
-      // Attach real SPICED executive summary, outreach email & explicit provenance from the scan!
+      // Attach real SPICED executive summary, tailored action plan, outreach & explicit provenance from the scan
       account.provenance = resolveScanProvenance(scan);
       account.sourceTimestamp = scan.scannedAt;
       account.rootCauseSummary = {
         en: brief.executiveSummary,
         de: brief.executiveSummary,
       };
+      account.actionPlan = isWaf
+        ? [
+            {
+              id: `${account.id}-m1`,
+              week: "Week 1",
+              owner: "Tech Lead",
+              milestone: {
+                en: `Run 5-min live Tag Assistant inspection of ${scan.domain} behind WAF`,
+                de: `5-Minuten Live-Tag-Assistant-Check auf ${scan.domain} hinter der WAF durchführen`,
+              },
+              exitCriteria: {
+                en: "Verified CMP, GTM, Consent Mode v2 & sGTM inventory documented",
+                de: "Verifiziertes CMP-, GTM-, Consent-Mode-v2- & sGTM-Inventar dokumentiert",
+              },
+              completed: false,
+            },
+            {
+              id: `${account.id}-m2`,
+              week: "Week 3",
+              owner: "Customer Exec",
+              milestone: {
+                en: "Reconcile ad-platform ROAS against ERP/CRM net contribution margin",
+                de: "Plattform-ROAS mit realem ERP-/CRM-Deckungsbeitrag abgleichen",
+              },
+              exitCriteria: {
+                en: "Shared quarterly KPI baseline signed off by leadership",
+                de: "Gemeinsame Quartals-KPI-Baseline durch Management bestätigt",
+              },
+              completed: false,
+            },
+          ]
+        : isMature
+          ? [
+              {
+                id: `${account.id}-m1`,
+                week: "Week 2",
+                owner: "Tech Lead",
+                milestone: {
+                  en: `Verify Consent Mode v2 Advanced mode inside ${scan.domain}'s CMP + first-party sGTM container`,
+                  de: `Consent Mode v2 Advanced im CMP- & First-Party-sGTM-Setup von ${scan.domain} bestätigen`,
+                },
+                exitCriteria: {
+                  en: "Modeled opt-out conversions & Enhanced Conversions verified",
+                  de: "Modellierte Opt-out-Conversions & Enhanced Conversions bestätigt",
+                },
+                completed: false,
+              },
+              {
+                id: `${account.id}-m2`,
+                week: "Week 5",
+                owner: "Customer Exec",
+                milestone: {
+                  en: "Launch profit-margin / LTV value-based bidding pilot via existing sGTM pipeline",
+                  de: "Margen-/LTV-basiertes Value-Based Bidding über bestehenden sGTM-Kanal pilotieren",
+                },
+                exitCriteria: {
+                  en: "Expansion case validated on contribution margin lift",
+                  de: "Expansions-Business-Case über Deckungsbeitragszuwachs validiert",
+                },
+                completed: false,
+              },
+            ]
+          : scan.diagnostics.slice(0, 3).map((diag, idx) => ({
+              id: `${account.id}-m${idx + 1}`,
+              week: idx === 0 ? "Week 1" : idx === 1 ? "Week 3" : "Week 6",
+              owner: idx === 0 ? "CSM" : idx === 1 ? "Tech Lead" : "Agency",
+              milestone: {
+                en: diag.title.en,
+                de: diag.title.de,
+              },
+              exitCriteria: {
+                en: diag.csHook.en,
+                de: diag.csHook.de,
+              },
+              completed: false,
+            }));
+
       account.emailDrafts.pragmatic = {
         subject: { en: brief.outreachDraft.subject, de: brief.outreachDraft.subject },
         body: { en: brief.outreachDraft.body, de: brief.outreachDraft.body },

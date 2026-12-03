@@ -323,11 +323,11 @@ describe("SSRF Guard & Live HTML MarTech Analyzer", () => {
     expect(briefEn.hypothesesToValidate.some((h) => h.includes("sgtm.alpenshop.de"))).toBe(true);
   });
 
-  it("orders Conservative < Base < Upside attribution estimates and exposes transparent assumptions", () => {
+  it("orders Conservative < Base < Upside attribution estimates with realistic zero-double-counting DACH bounds", () => {
     const common = {
       monthlyAdSpendEur: 100000,
       blendedRoas: 4.0,
-      consentOptOutRatePct: 44,
+      consentOptOutRatePct: 32,
       hasConsentModeV2: false,
       hasServerSideGtm: false,
     };
@@ -338,9 +338,118 @@ describe("SSRF Guard & Live HTML MarTech Analyzer", () => {
     expect(conservative.recoverableAnnualValueEur).toBeLessThan(base.recoverableAnnualValueEur);
     expect(base.recoverableAnnualValueEur).toBeLessThan(upside.recoverableAnnualValueEur);
     expect(base.assumptions.scenario).toBe("base");
-    expect(base.assumptions.clientSideBrowserLossPct).toBe(12);
-    expect(base.assumptions.consentModeRecoveryFactorPct).toBe(62);
-    expect(conservative.assumptions.consentModeRecoveryFactorPct).toBe(45);
+    expect(base.assumptions.clientSideBrowserLossPct).toBe(8);
+    expect(base.assumptions.consentModeRecoveryFactorPct).toBe(65);
+    expect(conservative.assumptions.consentModeRecoveryFactorPct).toBe(50);
+
+    // Guardrail against inflated revenue double-counting:
+    // On €100k/mo spend (€1.2M/yr), Base DACH Smart Bidding lift is ~3.5% (~€42k/yr), never €300k+.
+    expect(base.recoverableBiddingLiftPct).toBeGreaterThanOrEqual(2.5);
+    expect(base.recoverableBiddingLiftPct).toBeLessThanOrEqual(5.0);
+    expect(base.recoverableAnnualValueEur).toBeGreaterThanOrEqual(30000);
+    expect(base.recoverableAnnualValueEur).toBeLessThanOrEqual(60000);
+    expect(base.visibilityRestoredPts).toBeGreaterThan(15);
+    expect(base.projectedRoasAfterFix).toBeGreaterThan(4.0);
+  });
+
+  it("accurately detects Stape sGTM, Pandectes CMP + Klaviyo ID paths, ignores Clarity/UET/Pandectes-blocklist false positives, and handles lean & WAF sites honestly", () => {
+    // 1. Shopify + Pandectes CMP (with blocked Pinterest in PandectesRulesSettings + Clarity camelCase consentv2)
+    const shopifyHtml = `
+      <!doctype html>
+      <html lang="de">
+        <head>
+          <title>DACH DTC Socks Store</title>
+          <script>
+            window.PandectesRulesSettings = {"blocker":{"rules":{"4":["s.pinimg.com/ct/core.js","connect.facebook.net"]}}};
+          </script>
+          <script>
+            window.PandectesSettings = {"blocker":{"isActive":true,"googleConsentMode":{"isActive":true,"analyticsId":"G-12345ABCDE"}}};
+          </script>
+          <script>
+            window.clarity('consentv2', { ad_Storage: 'denied', analytics_Storage: 'denied' });
+          </script>
+          <script>
+            window.uetq = window.uetq || [];
+            window.uetq.push('consent', 'default', { 'ad_storage': 'denied' });
+          </script>
+          <script src="https://cdn.shopify.com/s/files/theme.js"></script>
+          <script src="https://static.klaviyo.com/onsite/js/JeZXHw/klaviyo.js"></script>
+          <script src="https://www.googletagmanager.com/gtm.js?id=GTM-PD78QM6"></script>
+        </head>
+        <body><h1>DACH DTC Store</h1><a href="/warenkorb">Warenkorb</a></body>
+      </html>
+    `;
+    const shopifyRes = analyzePublicHtml({
+      domain: "dtc-demo.de",
+      finalUrl: "https://dtc-demo.de",
+      httpStatus: 200,
+      durationMs: 110,
+      headers: {},
+      html: shopifyHtml,
+    });
+    expect(shopifyRes.hasCmp).toBe(true);
+    expect(shopifyRes.hasConsentModeV2Hint).toBe(true);
+    expect(shopifyRes.hasPaidMediaTags).toBe(false); // Blocked Pinterest & UET consent-default must NOT flag active pixels
+    expect(shopifyRes.signals.some((s) => s.id === "pandectes" && s.confidence === "confirmed")).toBe(true);
+    expect(shopifyRes.signals.some((s) => s.id === "klaviyo" && s.confidence === "confirmed")).toBe(true);
+    expect(shopifyRes.signals.some((s) => s.id === "pinterest_tag")).toBe(false);
+    expect(shopifyRes.diagnostics.some((d) => d.id === "consent-mode-v1-only")).toBe(false);
+    expect(shopifyRes.maturityScore).toBeGreaterThanOrEqual(88);
+
+    // 2. Stape Custom Loader first-party sGTM (e.g. sst.company.com/u2/...)
+    const stapeHtml = `
+      <!doctype html>
+      <html lang="en">
+        <head>
+          <title>Enterprise Platform</title>
+          <script src="https://app.usercentrics.eu/browser-ui/latest/loader.js" data-settings-id="ABC987"></script>
+          <script src="https://sst.enterprise-demo.com/u2/1or33sco35phjakn"></script>
+          <script src="https://www.googletagmanager.com/gtm.js?id=GTM-STAPE1"></script>
+        </head>
+        <body><h1>Enterprise SaaS</h1></body>
+      </html>
+    `;
+    const stapeRes = analyzePublicHtml({
+      domain: "enterprise-demo.com",
+      finalUrl: "https://enterprise-demo.com",
+      httpStatus: 200,
+      durationMs: 90,
+      headers: {},
+      html: stapeHtml,
+    });
+    expect(stapeRes.hasServerSideHint).toBe(true);
+    expect(stapeRes.signals.some((s) => s.id === "sgtm" && s.confidence === "confirmed")).toBe(true);
+    expect(stapeRes.maturityScore).toBeGreaterThanOrEqual(90);
+
+    // 3. Lean privacy-clean corporate/consulting site (zero ad pixels -> fair 72/100, NOT broken 38/100)
+    const leanRes = analyzePublicHtml({
+      domain: "clean-advisor.com",
+      finalUrl: "https://clean-advisor.com",
+      httpStatus: 200,
+      durationMs: 65,
+      headers: {},
+      html: `<html lang="en"><head><title>Advisory</title><script src="/_next/static/chunks/main.js"></script></head><body><h1>Consulting</h1></body></html>`,
+    });
+    expect(leanRes.maturityScore).toBe(72);
+    expect(leanRes.diagnostics[0].id).toBe("lean-privacy-clean");
+
+    // 4. WAF-blocked site returns score 0 (displayed as N/A) and honest warning (never fake 50/100)
+    const wafRes = analyzePublicHtml({
+      domain: "waf-protected.de",
+      finalUrl: "https://waf-protected.de",
+      httpStatus: 429,
+      durationMs: 85,
+      headers: { server: "cloudflare" },
+      html: "<html><head><title>Just a moment...</title></head><body>Cloudflare</body></html>",
+      wafBlocked: true,
+      wafReason: "Cloudflare WAF blocked automated fetch (HTTP 429)",
+    });
+    expect(wafRes.wafBlocked).toBe(true);
+    expect(wafRes.maturityScore).toBe(0);
+    expect(wafRes.diagnostics[0].id).toBe("waf-blocked-inspection");
+    const wafBrief = generateDeterministicSpicedBrief(wafRes, "en");
+    expect(SpicedBriefPayloadSchema.safeParse(wafBrief).success).toBe(true);
+    expect(wafBrief.executiveSummary).toContain("N/A");
   });
 });
 

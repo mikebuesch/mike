@@ -10,6 +10,68 @@ export function buildEvidenceSplitFromScan(
 ): { confirmedFindings: string[]; hypothesesToValidate: string[] } {
   const confirmed = scan.signals.filter((s) => s.confidence === "confirmed");
   const gated = scan.signals.filter((s) => s.confidence === "consent_gated");
+  const isLeanSite =
+    !scan.wafBlocked && !scan.hasPaidMediaTags && !scan.hasGtm && !scan.hasCmp;
+
+  if (scan.wafBlocked) {
+    return lang === "de"
+      ? {
+          confirmedFindings: [
+            `Automatisierter Server-Abruf von ${scan.domain} wurde durch Firewall/Bot-Schutz blockiert (${scan.wafReason || `HTTP ${scan.httpStatus}`}) – es wurden keine Tracking-Tags ausgelesen.`,
+          ],
+          hypothesesToValidate: [
+            "Gemeinsamer 5-Minuten-Check im Browser (Google Tag Assistant / DevTools) zur Verifizierung von CMP, GTM, Consent Mode v2 und First-Party-Endpunkten.",
+            "Abgleich zwischen Plattform-Attribution und internen ERP-/CRM-Zahlen als Basis für messbare Quartalsziele.",
+          ],
+        }
+      : {
+          confirmedFindings: [
+            `Automated server fetch of ${scan.domain} was blocked by firewall/bot protection (${scan.wafReason || `HTTP ${scan.httpStatus}`}) — no tracking tags were read.`,
+          ],
+          hypothesesToValidate: [
+            "Run a quick 5-minute live browser check (Tag Assistant / DevTools) to verify CMP, GTM, Consent Mode v2, and first-party endpoints.",
+            "Review alignment between ad-platform reporting and finance-trusted ERP/CRM numbers before sizing optimization impact.",
+          ],
+        };
+  }
+
+  if (isLeanSite) {
+    return lang === "de"
+      ? {
+          confirmedFindings:
+            confirmed.length > 0
+              ? confirmed
+                  .slice(0, 4)
+                  .map(
+                    (s) =>
+                      `${s.name} direkt im statischen HTML bestätigt (${s.evidence}).`
+                  )
+              : [
+                  `Statischer Scan auf ${scan.domain} (HTTP ${scan.httpStatus}) zeigt eine schlanke Website ohne Third-Party-Ad-Pixel oder Tracking-Container.`,
+                ],
+          hypothesesToValidate: [
+            "Klären, ob aktuell bezahlte Kampagnen (Google Ads / LinkedIn / Meta) geplant sind oder ob Lead-Gewinnung primär organisch erfolgt.",
+            "Falls Paid Media hochgefahren wird: vor Kampagnenstart GTM + DSGVO-CMP mit Consent Mode v2 einrichten, um saubere Signale ohne Compliance-Risiko zu sichern.",
+          ],
+        }
+      : {
+          confirmedFindings:
+            confirmed.length > 0
+              ? confirmed
+                  .slice(0, 4)
+                  .map(
+                    (s) =>
+                      `${s.name} confirmed directly in static HTML (${s.evidence}).`
+                  )
+              : [
+                  `Static scan of ${scan.domain} (HTTP ${scan.httpStatus}) shows a lean site with zero third-party ad pixels or tracking containers exposed.`,
+                ],
+          hypothesesToValidate: [
+            "Confirm whether paid acquisition (Google Ads / LinkedIn / Meta) is active or planned versus purely organic/referral lead generation.",
+            "Before scaling paid campaigns, establish GTM + a DACH GDPR CMP with Consent Mode v2 so bidding algorithms train on clean signals from day one.",
+          ],
+        };
+  }
 
   if (lang === "de") {
     const confirmedFindings =
@@ -40,7 +102,7 @@ export function buildEvidenceSplitFromScan(
     }
     if (!scan.hasServerSideHint) {
       hypothesesToValidate.push(
-        "Klären, ob ein First-Party Server-Side-Tracking (sGTM) geplant ist, um Safari-ITP- und Ad-Blocker-Verluste zu reduzieren."
+        "Klären, ob ein First-Party Server-Side-Tracking (sGTM) sinnvoll ist, um die typischen ~6–11 % Browser-/Safari-ITP-Verluste zu reduzieren."
       );
     }
     if (
@@ -60,7 +122,7 @@ export function buildEvidenceSplitFromScan(
     }
     if (hypothesesToValidate.length < 2) {
       hypothesesToValidate.push(
-        "Abgleich zwischen Plattform-ROAS und realem ERP-/CRM-Deckungsbeitrag als Entscheidungsgrundlage für kommende Quartalsbudgets validieren."
+        "Abgleich zwischen Plattform-ROAS und realem ERP-/CRM-Deckungsbeitrag (Marge nach Retouren) als Steuerungsgrundlage für Quartalsbudgets validieren."
       );
     }
 
@@ -98,7 +160,7 @@ export function buildEvidenceSplitFromScan(
   }
   if (!scan.hasServerSideHint) {
     hypothesesToValidate.push(
-      "Validate whether a first-party server-side GTM endpoint (sGTM) is planned to mitigate Safari ITP and ad-blocker signal loss."
+      "Evaluate whether a first-party server-side GTM endpoint (sGTM) pays back against the ~6–11% browser/Safari ITP measurement loss on consented sessions."
     );
   }
   if (
@@ -118,7 +180,7 @@ export function buildEvidenceSplitFromScan(
   }
   if (hypothesesToValidate.length < 2) {
     hypothesesToValidate.push(
-      "Verify alignment between platform-reported ROAS and finance-trusted ERP/CRM contribution margin ahead of upcoming budget reviews."
+      "Verify alignment between platform-reported ROAS and finance-trusted ERP/CRM contribution margin (post-returns) ahead of upcoming budget reviews."
     );
   }
 

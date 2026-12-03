@@ -102,28 +102,28 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             de: "Client-Side Paid-Tags aktiv ohne Consent-Mode-v2-Default",
           },
           detail: {
-            en: "Cookiebot + GTM + Google Ads (AW-948271042) are present, but no pre-GTM Consent Mode v2 default denied state is initialized—leaving ~44% of German checkout conversions unmodeled.",
-            de: "Cookiebot + GTM + Google Ads (AW-948271042) sind aktiv, jedoch fehlt der Consent-Mode-v2-Default vor dem GTM-Load – rund 44 % der deutschen Checkout-Conversions bleiben unmodelliert.",
+            en: "Cookiebot + GTM + Google Ads (AW-948271042) are present, but no pre-GTM Consent Mode v2 default denied state is initialized—leaving ~32% of German opt-out conversions unmodeled in Smart Bidding.",
+            de: "Cookiebot + GTM + Google Ads (AW-948271042) sind aktiv, jedoch fehlt der Consent-Mode-v2-Default vor dem GTM-Load – rund 32 % der deutschen Opt-out-Conversions bleiben für Smart Bidding unmodelliert.",
           },
           csHook: {
-            en: "Quantify the Smart Bidding blind spot with the CFO/CMO using the ROAS Impact Calculator before pitching technical fixes.",
-            de: "Bidding-Blindflug direkt im ROAS-Rechner mit CFO/CMO quantifizieren, bevor technische Maßnahmen besprochen werden.",
+            en: "Business impact: Orders still land in Shopware, but Smart Bidding trains on ~37% fewer signals—fixing CMv2 + sGTM typically improves media efficiency by ~3–4% (~€35k/yr on €85k/mo spend).",
+            de: "Business-Impact: Bestellungen landen weiterhin in Shopware, aber Smart Bidding lernt mit ~37 % weniger Signalen – CMv2 + sGTM heben die Media-Effizienz realistisch um ~3–4 % (~35 T€/Jahr bei 85 T€/Mo. Budget).",
           },
         },
         {
           id: "sgtm-expansion",
           severity: "opportunity",
           title: {
-            en: "Client-Side Only — Strong Server-Side GTM Expansion Case",
-            de: "Reines Client-Side-Setup – starker Business Case für Server-Side GTM",
+            en: "Client-Side Only — Strong Server-Side GTM Evaluation Case",
+            de: "Reines Client-Side-Setup – klarer Business Case für Server-Side GTM",
           },
           detail: {
-            en: "High-AOV outdoor equipment buyers have 14–28 day consideration cycles heavily truncated by Safari ITP 7-day cookie caps.",
-            de: "Bei höherpreisigem Outdoor-Equipment verkürzt Safari ITP (7-Tage-Limit) die 14–28-tägige Customer Journey erheblich.",
+            en: "High-AOV outdoor equipment buyers have 14–28 day consideration cycles where Safari ITP (7-day cookie limit) and ad blockers typically cut ~6–11% of consented conversion signals.",
+            de: "Bei höherpreisigem Outdoor-Equipment verkürzt Safari ITP (7-Tage-Limit) die 14–28-tägige Kaufentscheidung und kostet realistisch ~6–11 % der Conversion-Signale trotz Einwilligung.",
           },
           csHook: {
-            en: "Position sGTM + Enhanced Conversions as a Q2 margin-protection initiative alongside their agency.",
-            de: "sGTM + Enhanced Conversions gemeinsam mit der Agentur als Q2-Margenschutz-Initiative positionieren.",
+            en: "Business impact: First-party sGTM + Enhanced Conversions stabilizes PMax attribution and protects peak-season CPA alongside their agency.",
+            de: "Business-Impact: First-Party sGTM + Enhanced Conversions stabilisieren die PMax-Attribution und schützen den CPA in der Hauptsaison.",
           },
         },
       ],
@@ -145,22 +145,22 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         engine: "preset",
         cached: true,
         executiveSummary:
-          "AlpenTrail Outdoors runs a multi-market DACH Shopware store with active Google Ads & Meta investment, yet lacks observable Consent Mode v2 initialization and server-side tagging (Maturity: 54/100). With ~44% typical German opt-out rates, Smart Bidding is optimizing on roughly half of actual demand—creating an immediate commercial value hook.",
+          "AlpenTrail Outdoors runs a multi-market DACH Shopware store with active Google Ads & Meta investment, yet lacks observable Consent Mode v2 initialization and server-side tagging (Maturity: 54/100). At a realistic ~32% German opt-out rate plus ~8% browser/ITP loss, ~37% of conversions remain invisible to Smart Bidding—creating a clean ~3–4% (~€35k/yr) media-efficiency opportunity.",
         spiced: {
           situation:
             "Mid-market DACH Shopware retailer running GTM, GA4, Google Ads (AW-948271042), Meta Pixel, Klaviyo, and Cookiebot across DE/AT/CH.",
           painAndRiskSignals: [
             "Cookiebot detected without explicit pre-GTM Consent Mode v2 default state — conversion modeling in Google Ads is likely degraded or inactive.",
-            "Client-side tagging exposes 14–28 day outdoor equipment purchase journeys to Safari ITP cookie expiration.",
+            "Client-side tagging exposes 14–28 day outdoor equipment purchase journeys to Safari ITP cookie expiration (~6–11% signal loss on consented sessions).",
             "Google Ads & Meta scripts visible directly in HTML risk firing inconsistently across Shopware checkout updates.",
           ],
           impact:
-            "At €85k/mo ad spend and 4.2x target ROAS, missing modeled signals and ITP loss quietly hide €150k+/mo in attributed revenue and create ~10–14% Smart Bidding efficiency drag.",
+            "At €85k/mo ad spend and 4.2x blended ROAS, ~€134k/mo of existing Shopware sales remain invisible to ad algorithms (NOT lost sales, but missing bidding data). Restoring ~23.5 pts of signal visibility typically improves Smart Bidding media efficiency by ~3.5% (~€35k/yr saved; effective ROAS ~4.2x → ~4.35x).",
           criticalEvent:
             "Spring/Summer outdoor peak season ramp-up and Q2 PMax budget sign-off require CFO-trusted attribution within 60 days.",
           expectedDecisionCriteria: [
             "Clean GDPR compliance across DE/AT/CH without reducing opt-in UX",
-            "Verifiable uplift in Google Ads conversion volume & CPA stability within 45 days",
+            "Verifiable uplift in observable/modeled conversion visibility & CPA stability within 45–60 days",
             "Minimal Shopware developer hours via containerized GTM/sGTM rollout",
           ],
         },
@@ -171,11 +171,11 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Contribution margin after returns, reliable ROAS truth vs. ERP revenue, scaling peak season without wasted spend.",
             openingHook:
-              "When reviewing alpentrail-outdoors.de, Cookiebot and Google Ads are both active—but without Consent Mode v2 defaults, roughly 40%+ of your German buyers become invisible to automated bidding.",
+              "When reviewing alpentrail-outdoors.de, Cookiebot and Google Ads are both active—but without Consent Mode v2 defaults, roughly a third of your German buyers remain invisible to automated bidding (orders still happen in Shopware, but Google Ads bids with partial data).",
             discoveryQuestions: [
               "How large is the current gap between your Shopware ERP revenue and what Google Ads + Meta report each month?",
               "Which product categories are hardest to scale profitably in PMax right now?",
-              "If we recover 10–15% bidding efficiency before summer peak, where would you reinvest that margin?",
+              "If cleaner conversion signals recover ~3–4% in Smart Bidding efficiency (~€35k/yr) before summer peak, which margin categories would you prioritize?",
             ],
           },
           {
@@ -197,7 +197,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Strong PMax/Shopping signal volume, Merchant Center feed stability, proving incremental value to leadership.",
             openingHook:
-              "Your PMax campaigns are likely fighting with one hand tied behind their back due to unmodeled German consent opt-outs—fixing upstream signals will lift ROAS without needing higher bids.",
+              "Your PMax campaigns are training without modeled German opt-out conversions—restoring +20–25 pts of conversion visibility lets Smart Bidding stabilize CPA without pushing bids higher.",
             discoveryQuestions: [
               "Have you noticed PMax volatility or rising CPAs on non-brand categories over the last two quarters?",
               "How are you currently separating high-margin core gear from high-return apparel in your Merchant Center feed?",
@@ -225,26 +225,26 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             milestones: [
               "Launch first-party sGTM endpoint (metrics.alpentrail-outdoors.de)",
               "Align Merchant Center custom labels to net margin & return rate tiers",
-              "Compare modeled vs. pre-fix CPA/ROAS across core PMax campaigns",
+              "Compare before/after CPA and ROAS stability across core PMax campaigns",
             ],
             exitCriteria:
-              "+18–25% recovered conversion signal visibility and cleaner margin-weighted bidding.",
+              "+20–25 pts recovered conversion signal visibility and cleaner margin-weighted bidding.",
           },
           {
             phase: "Day 61–90",
             theme: "Peak-Season Executive Business Review",
             owner: "CSM + Head of E-Commerce",
             milestones: [
-              "Deliver EBR quantifying recovered ad efficiency & contribution margin lift",
+              "Deliver EBR quantifying recovered media efficiency (~3–4% target corridor) & ERP parity",
               "Lock multi-market AT/CH expansion budget and Q3 retention roadmap",
             ],
             exitCriteria:
-              "Executive Sponsor confirms ROI payback and approves expansion tier.",
+              "Executive Sponsor confirms realistic payback and approves expansion tier.",
           },
         ],
         outreachDraft: {
           subject: "Quick DACH tracking & PMax signal note for alpentrail-outdoors.de",
-          body: "Hi [Name],\n\nAhead of connecting, I ran a quick public MarTech & GDPR check on alpentrail-outdoors.de. Cookiebot, Shopware, GTM, and Google Ads are all in place—however, there is no explicit Consent Mode v2 default state initializing before GTM.\n\nIn DACH e-commerce (~44% opt-out rates), that gap typically hides 35–45% of checkout signals from Smart Bidding and inflates PMax CPA heading into peak season.\n\nI mapped a concrete 30/60/90-day fix and ROAS impact estimate—open to a pragmatic 15-minute walkthrough next week?\n\nBest regards,\nMike Buesch",
+          body: "Hi [Name],\n\nAhead of connecting, I ran a quick public MarTech & GDPR check on alpentrail-outdoors.de. Cookiebot, Shopware, GTM, and Google Ads are all in place—however, there is no explicit Consent Mode v2 default state initializing before GTM.\n\nAt typical DACH opt-out rates (~32%) plus browser/ITP limits, roughly 35–40% of completed orders stay invisible to Smart Bidding—quietly costing ~3–4% in paid media efficiency heading into peak season.\n\nI mapped a realistic 30/60/90-day fix and grounded efficiency estimate—open to a pragmatic 15-minute walkthrough next week?\n\nBest regards,\nMike Buesch",
         },
       },
       de: {
@@ -254,22 +254,22 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         engine: "preset",
         cached: true,
         executiveSummary:
-          "AlpenTrail Outdoors betreibt einen DACH-Shopware-Store mit aktivem Google-Ads- & Meta-Budget, jedoch ohne sichtbaren Consent-Mode-v2-Default und ohne Server-Side-Tracking (Reifegrad: 54/100). Bei typischen ~44 % deutschen Opt-out-Raten optimiert Smart Bidding im Blindflug – ein unmittelbarer kommerzieller Gesprächshebel.",
+          "AlpenTrail Outdoors betreibt einen DACH-Shopware-Store mit aktivem Google-Ads- & Meta-Budget, jedoch ohne sichtbaren Consent-Mode-v2-Default und ohne Server-Side-Tracking (Reifegrad: 54/100). Bei realistischen ~32 % DACH-Opt-out plus ~8 % Browser-/ITP-Verlust bleiben ~37 % der Conversions fürs Smart Bidding unsichtbar – ein sauberer ~3–4 % (~35 T€/Jahr) Effizienzhebel.",
         spiced: {
           situation:
             "Mittelständischer DACH-Shopware-Händler mit GTM (GTM-K84M2Q9), GA4, Google Ads (AW-948271042), Meta Pixel, Klaviyo und Cookiebot in DE/AT/CH.",
           painAndRiskSignals: [
             "Cookiebot erkannt, aber kein Consent-Mode-v2-Default vor dem GTM-Load sichtbar – Conversion-Modeling in Google Ads greift vermutlich nur eingeschränkt.",
-            "Reines Client-Side-Setup verkürzt 14–28-tägige Kaufentscheidungen im Outdoor-Segment durch Safari ITP (7-Tage-Cookie-Grenze).",
+            "Reines Client-Side-Setup verkürzt 14–28-tägige Kaufentscheidungen im Outdoor-Segment durch Safari ITP (~6–11 % Signalverlust trotz Einwilligung).",
             "Direkt im HTML sichtbare Ads-/Meta-Skripte erhöhen das Risiko inkonsistenter Auslösung nach Shopware-Checkout-Updates.",
           ],
           impact:
-            "Bei 85.000 €/Monat Media-Budget und 4,2x Ziel-ROAS bleiben monatlich >150.000 € Umsatz unattribuiert – das erzeugt ca. 10–14 % Effizienzverlust im Smart Bidding.",
+            "Bei 85.000 €/Monat Media-Budget und 4,2x ROAS bleiben ~134 T€/Monat an realen Shopware-Bestellungen fürs Ad-Bidding unsichtbar (KEIN verlorener Umsatz, aber fehlende Trainingsdaten). Das Schließen dieser Lücke (+23,5 Pkt. Sichtbarkeit) spart realistisch ~3,5 % Budgeteffizienz (~35 T€/Jahr; ROAS ~4,2x → ~4,35x).",
           criticalEvent:
             "Der Hochlauf zur Frühjahr/Sommer-Saison und die Q2-Budgetfreigabe für PMax erfordern binnen 60 Tagen belastbare, CFO-feste Attributionszahlen.",
           expectedDecisionCriteria: [
             "Lückenlose DSGVO-Konformität in DE/AT/CH ohne Verlust bei der Opt-in-Rate",
-            "Messbarer Anstieg der Conversion-Signale & stabilerer CPA innerhalb von 45 Tagen",
+            "Messbarer Anstieg der Conversion-Sichtbarkeit & stabilerer CPA innerhalb von 45–60 Tagen",
             "Geringer Shopware-Entwicklungsaufwand durch sauberen GTM-/sGTM-Rollout",
           ],
         },
@@ -280,11 +280,11 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Deckungsbeitrag nach Retouren, verlässlicher Abgleich zwischen ERP-Umsatz und Plattform-ROAS, skalierbare Peak-Season.",
             openingHook:
-              "Bei der Prüfung von alpentrail-outdoors.de waren Cookiebot und Google Ads aktiv – ohne vorgeschalteten Consent Mode v2 fehlen dem Bidding jedoch oft über 40 % der deutschen Käufersignale.",
+              "Bei der Prüfung von alpentrail-outdoors.de waren Cookiebot und Google Ads aktiv – ohne vorgeschalteten Consent Mode v2 bleibt rund ein Drittel der deutschen Käufe fürs Smart Bidding unsichtbar (der Umsatz landet in Shopware, fehlt aber in der Gebotssteuerung).",
             discoveryQuestions: [
               "Wie groß ist aktuell die Abweichung zwischen Ihrem Shopware-ERP-Umsatz und den gemeldeten Google-Ads-/Meta-Umsätzen?",
               "In welchen Sortimenten fällt Ihnen die profitable Skalierung über PMax derzeit am schwersten?",
-              "Wohin würden Sie 10–15 % zurückgewonnene Media-Effizienz vor der Sommersaison am liebsten reinvestieren?",
+              "Wenn saubere Signale realistisch ~3–4 % Media-Effizienz (~35 T€/Jahr) vor der Sommersaison freisetzen, welche margenstarken Kategorien priorisieren Sie?",
             ],
           },
           {
@@ -306,7 +306,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Starke PMax-/Shopping-Datendichte, stabile Merchant-Center-Feeds und belastbarer Erfolgsnachweis beim Kunden.",
             openingHook:
-              "Ihre PMax-Kampagnen arbeiten durch unmodellierte DSGVO-Opt-outs vermutlich mit halber Datenbasis – saubere Signale heben den ROAS ohne höhere Gebote.",
+              "Ihre PMax-Kampagnen trainieren derzeit ohne modellierte DACH-Opt-out-Conversions – +20–25 Pkt. mehr Signal-Sichtbarkeit stabilisieren den CPA ohne höhere Gebote.",
             discoveryQuestions: [
               "Beobachten Sie in den letzten zwei Quartalen höhere PMax-Schwankungen oder steigende CPAs im Non-Brand-Bereich?",
               "Wie trennen Sie margenstarke Kernprodukte und retourenintensive Bekleidung derzeit über Merchant-Center-Labels?",
@@ -337,23 +337,23 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
               "Vorher-/Nachher-Vergleich von CPA und ROAS in den Kern-PMax-Kampagnen",
             ],
             exitCriteria:
-              "+18–25 % mehr erfasste/modellierte Conversion-Signale & stabileres Bidding.",
+              "+20–25 Pkt. wiederhergestellte Conversion-Sichtbarkeit & stabileres Margen-Bidding.",
           },
           {
             phase: "Day 61–90",
             theme: "Peak-Season Executive Business Review",
             owner: "CSM + Head of E-Commerce",
             milestones: [
-              "EBR mit quantifiziertem Effizienz- und Deckungsbeitragsgewinn",
+              "EBR mit quantifizierter Media-Effizienz (~3–4 % Zielkorridor) & ERP-Parität",
               "Freigabe der AT/CH-Ausbaustufe und Q3-Wachstums-Roadmap",
             ],
             exitCriteria:
-              "Executive Sponsor bestätigt ROI-Payback und gibt Expansionsstufe frei.",
+              "Executive Sponsor bestätigt realistischen Payback und gibt Expansionsstufe frei.",
           },
         ],
         outreachDraft: {
           subject: "Kurzer DACH-Tracking- & PMax-Impuls für alpentrail-outdoors.de",
-          body: "Guten Tag [Name],\n\nvorab habe ich mir das öffentliche MarTech- & DSGVO-Setup auf alpentrail-outdoors.de angesehen. Shopware, Cookiebot, GTM und Google Ads sind im Einsatz – allerdings startet vor dem GTM kein expliziter Consent-Mode-v2-Default.\n\nBei typischen ~44 % Opt-out-Raten im DACH-E-Commerce verliert Smart Bidding dadurch rund ein Drittel bis die Hälfte der Conversion-Signale – gerade vor der Peak-Season ein teurer Hebel.\n\nIch habe dazu ein kompaktes 30/60/90-Tage-Brief inkl. ROAS-Rechnung erstellt. Passen nächste Woche 15 Minuten für einen kurzen, praxisnahen Austausch?\n\nBeste Grüße\nMike Buesch",
+          body: "Guten Tag [Name],\n\nvorab habe ich mir das öffentliche MarTech- & DSGVO-Setup auf alpentrail-outdoors.de angesehen. Shopware, Cookiebot, GTM und Google Ads sind im Einsatz – allerdings startet vor dem GTM kein expliziter Consent-Mode-v2-Default.\n\nBei realistischen ~32 % DACH-Opt-out plus Browser-/ITP-Verlust bleiben ~35–40 % der abgeschlossenen Käufe fürs Smart Bidding unsichtbar – das kostet vor der Peak-Season typischerweise ~3–4 % Media-Effizienz.\n\nIch habe dazu ein kompaktes 30/60/90-Tage-Brief mit geerdeter Effizienz-Rechnung erstellt. Passen nächste Woche 15 Minuten für einen praxisnahen Austausch?\n\nBeste Grüße\nMike Buesch",
         },
       },
     },

@@ -45,7 +45,21 @@ function extractTechnicalSurface(html: string): string {
     if (type !== "application/ld+json") {
       const inline = $(el).html();
       if (inline && inline.length > 0) {
-        parts.push(inline.slice(0, 25000));
+        // Pandectes CMP embeds a large JSON config listing *blocked* third-party domains & cookie
+        // declarations (e.g. pinterest, clarity). Strip that JSON payload so blocked/declared entries
+        // never trigger false-positive active pixel detections, while preserving real CMP + GCM flags.
+        if (/\bPandectes(?:Rules)?Settings\b/.test(inline)) {
+          parts.push('window.PandectesSettings = "__PANDECTES_DETECTED__";');
+          if (/"googleConsentMode"\s*:\s*\{[^}]{0,260}"isActive"\s*:\s*true/i.test(inline)) {
+            parts.push("/* pandectes_gcm_v2_active */");
+          }
+          const gtmInPandectes = inline.match(/\bGTM-[A-Z0-9]{5,10}\b/);
+          if (gtmInPandectes) {
+            parts.push(`pandectes_gtm="${gtmInPandectes[0]}"`);
+          }
+        } else {
+          parts.push(inline.slice(0, 25000));
+        }
       }
     }
   });
@@ -88,9 +102,17 @@ function inspectConsentModeParams(techSurface: string): {
   hasV2Params: boolean;
   isV1Only: boolean;
 } {
+  // Strip non-Google consent calls that share similar parameter names:
+  // 1. Microsoft Clarity consentv2 (camelCase ad_Storage / analytics_Storage)
+  // 2. Microsoft UET uetq.push('consent', 'default', { ad_storage: 'denied' })
+  const googleSurface = techSurface
+    .replace(/['"]consentv2['"]\s*,\s*\{[^}]{0,300}\}/g, "")
+    .replace(/uetq\.push\s*\(\s*['"]consent['"]\s*,\s*['"][^'"]+['"]\s*,\s*\{[^}]{0,250}\}\s*\)/gi, "");
+
+  const hasPandectesGcm = /pandectes_gcm_v2_active/.test(googleSurface);
   const hasDefaultCall =
-    /gtag\s*\(\s*['"]consent['"]\s*,\s*['"]default['"]/i.test(techSurface) ||
-    /['"]consent['"]\s*,\s*['"]default['"]/i.test(techSurface);
+    /gtag\s*\(\s*['"]consent['"]\s*,\s*['"]default['"]/i.test(googleSurface) ||
+    /['"]consent['"]\s*,\s*['"]default['"]/i.test(googleSurface);
   const candidateParams = [
     "ad_storage",
     "analytics_storage",
@@ -100,11 +122,17 @@ function inspectConsentModeParams(techSurface: string): {
     "url_passthrough",
     "ads_data_redaction",
   ];
+  // Strictly lowercase per Google Consent Mode specification (avoids Clarity ad_Storage false positives)
   const foundParams = candidateParams.filter((param) =>
-    new RegExp(`['"]?${param}['"]?\\s*[:=]`, "i").test(techSurface)
+    new RegExp(`['"]?${param}['"]?\\s*[:=]`).test(googleSurface)
   );
+  if (hasPandectesGcm && foundParams.length === 0) {
+    foundParams.push("CMP-managed Google Consent Mode (Pandectes)");
+  }
   const hasV2Params =
-    foundParams.includes("ad_user_data") || foundParams.includes("ad_personalization");
+    hasPandectesGcm ||
+    foundParams.includes("ad_user_data") ||
+    foundParams.includes("ad_personalization");
   const isV1Only =
     (hasDefaultCall || foundParams.includes("ad_storage")) && !hasV2Params;
   return { hasDefaultCall, foundParams, hasV2Params, isV1Only };
@@ -400,30 +428,68 @@ function buildDiagnosticsAndScore(params: {
   hasCmp: boolean;
   hasGtm: boolean;
   hasServerSideHint: boolean;
+  hasConfirmedServerSide?: boolean;
   hasConsentModeV2Hint: boolean;
   isConsentModeV1Only?: boolean;
   hasPaidMediaTags: boolean;
   hasGa4OrAnalytics: boolean;
+  hasAnalyticsOrGated?: boolean;
   context: ScanBusinessContext;
 }): { maturityScore: number; diagnostics: DiagnosticFlag[] } {
   const {
     hasCmp,
     hasGtm,
     hasServerSideHint,
+    hasConfirmedServerSide,
     hasConsentModeV2Hint,
     isConsentModeV1Only,
     hasPaidMediaTags,
     hasGa4OrAnalytics,
+    hasAnalyticsOrGated,
   } = params;
 
-  let score = 38;
   const diagnostics: DiagnosticFlag[] = [];
+  const analyticsPresent = hasGa4OrAnalytics || Boolean(hasAnalyticsOrGated);
+  const isLeanPrivacyClean = !hasPaidMediaTags && !hasGtm && !hasCmp && !isConsentModeV1Only;
 
+  // Case A: Lean site without ad pixels or heavy client tracking (e.g. corporate/consulting site)
+  // Do not punish privacy-clean sites with a low "broken tracking" score.
+  if (isLeanPrivacyClean) {
+    diagnostics.push({
+      id: "lean-privacy-clean",
+      severity: "positive",
+      title: {
+        en: "Lean, Privacy-Clean Site — Zero Paid-Media Bloat Observed",
+        de: "Schlanke, datenschutzfreundliche Website – keine Ad-Pixel im HTML",
+      },
+      detail: {
+        en: "No third-party ad pixels or heavy tracking containers were observed in initial HTML. There is no immediate GDPR banner exposure unless paid media or cookie-based analytics fire post-hydration.",
+        de: "Im initialen HTML wurden keine Third-Party-Werbeskripte oder Tracking-Container erkannt. Ohne nachgeladene Marketing-Cookies besteht kein akutes DSGVO-Risiko.",
+      },
+      csHook: {
+        en: "Business impact: Low compliance risk today. Before scaling Google Ads or LinkedIn spend, deploy GTM + a DACH CMP with Consent Mode v2 so bidding algorithms receive clean conversion signals from day one.",
+        de: "Business-Impact: Geringes Compliance-Risiko heute. Vor dem Hochfahren von Google Ads oder LinkedIn-Budgets zuerst GTM + DACH-CMP mit Consent Mode v2 aufsetzen, damit Smart Bidding von Tag 1 sauber lernt.",
+      },
+    });
+    return { maturityScore: analyticsPresent ? 76 : 72, diagnostics };
+  }
+
+  // Case B: Active MarTech / Paid Media / Tag Management stack — score verified capabilities honestly
+  let score = 40;
   if (hasCmp) score += 20;
-  if (hasGtm) score += 14;
-  if (hasConsentModeV2Hint) score += 14;
-  if (hasServerSideHint) score += 10;
-  if (hasGa4OrAnalytics) score += 8;
+  if (hasGtm) score += 12;
+  if (analyticsPresent) score += 8;
+
+  if (hasConsentModeV2Hint) {
+    score += 12;
+  } else if (hasCmp && hasGtm && !isConsentModeV1Only) {
+    // Enterprise CMP + GTM often inject Consent Mode v2 inside the CMP template (not raw inline HTML)
+    score += 4;
+  }
+
+  if (hasServerSideHint) {
+    score += hasConfirmedServerSide ? 10 : 6;
+  }
 
   if (hasPaidMediaTags && !hasCmp) {
     score -= 22;
@@ -431,16 +497,34 @@ function buildDiagnosticsAndScore(params: {
       id: "paid-without-cmp",
       severity: "critical",
       title: {
-        en: "Paid Media Tags Detected Without Observable GDPR CMP",
-        de: "Paid-Media-Tags ohne erkennbare DSGVO-CMP erkannt",
+        en: "Paid Media Pixels Detected Without Observable GDPR CMP",
+        de: "Paid-Media-Pixel ohne erkennbare DSGVO-CMP erkannt",
       },
       detail: {
-        en: "Advertising scripts appear directly in initial HTML without a recognized Consent Management Platform (e.g., Usercentrics, Cookiebot, OneTrust).",
-        de: "Werbe-Skripte werden im initialen HTML ohne erkannte Consent-Management-Plattform (z. B. Usercentrics, Cookiebot, OneTrust) geladen.",
+        en: "Advertising scripts appear directly in initial HTML without a recognized Consent Management Platform (e.g., Usercentrics, Cookiebot, OneTrust, Pandectes).",
+        de: "Werbe-Skripte werden im initialen HTML ohne erkannte Consent-Management-Plattform (z. B. Usercentrics, Cookiebot, OneTrust, Pandectes) geladen.",
       },
       csHook: {
-        en: "High-priority DACH compliance & conversion-loss hook: audit pre-consent tag firing and establish Consent Mode v2 before scaling spend.",
-        de: "DACH-Compliance- & Conversion-Hebel: Pre-Consent-Tag-Ausspielung prüfen und Consent Mode v2 vor Budget-Skalierung absichern.",
+        en: "Business impact: Direct GDPR/TDDDG legal risk in DACH plus unmodeled ad attribution. Fixing CMP + Consent Mode v2 protects compliance and restores conversion visibility for Smart Bidding.",
+        de: "Business-Impact: Direktes DSGVO-/TDDDG-Risiko im DACH-Raum sowie unzuverlässige Ad-Attribution. Ein sauberes CMP + Consent Mode v2 sichert Compliance und belastbare Smart-Bidding-Signale.",
+      },
+    });
+  } else if (hasPaidMediaTags && hasCmp) {
+    score -= 4;
+    diagnostics.push({
+      id: "paid-tags-with-cmp-verify",
+      severity: "warning",
+      title: {
+        en: "Ad Pixels Present in Initial HTML Alongside CMP — Verify Pre-Consent Blocking",
+        de: "Ad-Pixel neben CMP im initialen HTML – Pre-Consent-Blockierung prüfen",
+      },
+      detail: {
+        en: "A GDPR CMP is active, while one or more advertising scripts also appear in initial HTML. Verify in browser DevTools that pixels stay blocked or restricted until consent is granted.",
+        de: "Eine DSGVO-CMP ist aktiv, gleichzeitig stehen Werbe-Skripte im initialen HTML. In DevTools prüfen, ob diese vor Opt-in sauber blockiert oder eingeschränkt bleiben.",
+      },
+      csHook: {
+        en: "Business impact: Prevents unintended pre-consent firing while ensuring consented conversions pass cleanly into ad bidding without duplicate or dropped events.",
+        de: "Business-Impact: Verhindert ungewolltes Pre-Consent-Feuern und stellt sicher, dass freigegebene Conversions verlustfrei im Bidding ankommen.",
       },
     });
   }
@@ -451,16 +535,16 @@ function buildDiagnosticsAndScore(params: {
       id: "consent-mode-v1-only",
       severity: "critical",
       title: {
-        en: "Legacy Consent Mode v1 Detected — Missing Mandatory EEA v2 Parameters",
-        de: "Veralteter Consent Mode v1 erkannt – Pflichtparameter für v2 fehlen",
+        en: "Legacy Google Consent Mode v1 Detected — Missing EEA v2 Parameters",
+        de: "Veralteter Google Consent Mode v1 erkannt – EWR-v2-Parameter fehlen",
       },
       detail: {
-        en: "Found gtag('consent', 'default') or ad_storage without ad_user_data and ad_personalization, which Google requires across DACH/EEA for audience remarketing and Smart Bidding conversion modeling.",
-        de: "gtag('consent', 'default') bzw. ad_storage gefunden, jedoch ohne ad_user_data und ad_personalization – diese sind im EWR/DACH-Raum für Remarketing und Conversion-Modellierung zwingend erforderlich.",
+        en: "Found Google Consent Mode v1 defaults (ad_storage / analytics_storage) without ad_user_data and ad_personalization, which Google requires in DACH/EEA for remarketing audiences and conversion modeling.",
+        de: "Google Consent Mode v1 (ad_storage / analytics_storage) gefunden, jedoch ohne ad_user_data und ad_personalization – im EWR/DACH-Raum zwingend für Remarketing und Conversion-Modellierung.",
       },
       csHook: {
-        en: "Immediate high-trust technical win: add ad_user_data and ad_personalization defaults in the CMP/GTM template before peak budget cycles.",
-        de: "Schneller technischer Vertrauensgewinn: ad_user_data und ad_personalization im CMP-/GTM-Template ergänzen, bevor Budgets skaliert werden.",
+        en: "Business impact: Without v2 parameters, Google Ads remarketing lists degrade and Smart Bidding cannot model the ~25–38% DACH consent opt-out gap (typically costing ~2–5% CPA efficiency).",
+        de: "Business-Impact: Ohne v2-Parameter schrumpfen Google-Ads-Remarketing-Listen und Smart Bidding kann die ~25–38 % DACH-Opt-out-Lücke nicht modellieren (typisch ~2–5 % CPA-Effizienzverlust).",
       },
     });
   }
@@ -470,36 +554,50 @@ function buildDiagnosticsAndScore(params: {
       id: "consent-gated-hygiene",
       severity: "positive",
       title: {
-        en: "Clean Pre-Consent Gating via GTM + DACH CMP",
-        de: "Sauberes Pre-Consent-Gating über GTM + DACH-CMP",
+        en: "Clean Pre-Consent Gating via Tag Manager + DACH CMP",
+        de: "Sauberes Pre-Consent-Gating über Tag Manager + DACH-CMP",
       },
       detail: {
-        en: "Tag Manager and a GDPR CMP are confirmed while marketing pixels are absent from raw pre-consent HTML—indicating proper consent gating rather than missing tracking.",
-        de: "Tag Manager und DSGVO-CMP sind bestätigt, während Marketing-Pixel im unbestätigten HTML nicht feuern – ein positives Zeichen für sauberes Consent-Gating.",
+        en: "Tag Management and a GDPR CMP are confirmed while marketing pixels are withheld from raw pre-consent HTML—a strong indicator of proper GDPR consent gating.",
+        de: "Tag Manager und DSGVO-CMP sind bestätigt, während Marketing-Pixel im unbestätigten HTML nicht feuern – ein klares Zeichen für sauberes DSGVO-Consent-Gating.",
       },
       csHook: {
-        en: "Position as a maturity upgrade: verify Consent Mode v2 Advanced modeling & server-side GTM to recover the ~35–50% DACH opt-out signal gap.",
-        de: "Als Reifegrad-Upgrade positionieren: Consent Mode v2 Advanced & Server-Side GTM prüfen, um die ~35–50 % DACH-Opt-out-Datenlücke zu schließen.",
+        en: hasServerSideHint
+          ? "Business impact: Tracking hygiene is already strong. Shift executive conversations from basic setup to contribution-margin bidding, LTV cohorts, and ERP-to-Ads attribution parity."
+          : "Business impact: Strong GDPR baseline. Next practical step is verifying Consent Mode v2 Advanced modeling and evaluating server-side GTM to recover ~5 pts of Safari ITP/ad-blocker signal loss.",
+        de: hasServerSideHint
+          ? "Business-Impact: Sehr solide Tracking-Basis. Gespräch direkt auf Deckungsbeitrags-Bidding, LTV-Kohorten und ERP-zu-Ads-Datenparität statt Basis-Fixes ausrichten."
+          : "Business-Impact: Starke DSGVO-Basis. Nächster Hebel ist die Prüfung von Consent Mode v2 Advanced und Server-Side GTM gegen ~5 Pkt. Safari-ITP-/Ad-Blocker-Signalverlust.",
       },
     });
   }
 
   if ((hasGtm || hasPaidMediaTags) && !hasConsentModeV2Hint && !isConsentModeV1Only) {
-    score -= 8;
+    if (!hasCmp) {
+      score -= 8;
+    }
     diagnostics.push({
       id: "no-cmv2-default",
-      severity: "warning",
+      severity: hasCmp ? "opportunity" : "warning",
       title: {
-        en: "No Explicit Consent Mode v2 Default State Observed",
-        de: "Kein expliziter Consent-Mode-v2-Default im HTML sichtbar",
+        en: hasCmp
+          ? "Consent Mode v2 Not Hardcoded in HTML — Verify CMP Template Config"
+          : "No Google Consent Mode v2 Default Observed",
+        de: hasCmp
+          ? "Consent Mode v2 nicht im statischen HTML – CMP-Template prüfen"
+          : "Kein Google Consent Mode v2 Default im HTML erkannt",
       },
       detail: {
-        en: "No gtag('consent', 'default') or ad_user_data / ad_personalization initialization appeared in initial HTML (may still be injected dynamically by CMP).",
-        de: "Kein gtag('consent', 'default') bzw. ad_user_data / ad_personalization im initialen HTML gefunden (ggf. dynamisch über CMP gesteuert).",
+        en: hasCmp
+          ? "No inline gtag('consent', 'default') block appeared in raw HTML; modern CMPs (Usercentrics, Cookiebot, OneTrust, Pandectes) frequently manage v2 inside their own loader or GTM template."
+          : "No gtag('consent', 'default') or ad_user_data / ad_personalization initialization appeared in initial HTML.",
+        de: hasCmp
+          ? "Kein statisches gtag('consent', 'default') im HTML sichtbar; moderne CMPs (Usercentrics, Cookiebot, OneTrust, Pandectes) steuern v2 oft direkt im CMP-Loader oder GTM-Template."
+          : "Kein gtag('consent', 'default') bzw. ad_user_data / ad_personalization im initialen HTML gefunden.",
       },
       csHook: {
-        en: "Ask Technical Owner to verify Basic vs. Advanced Consent Mode v2; Smart Bidding loses significant modeling accuracy without default denied signals.",
-        de: "Technischen Ansprechpartner nach Basic vs. Advanced Consent Mode v2 fragen – ohne Default-Signale verliert Smart Bidding spürbar an Genauigkeit.",
+        en: "Business impact: Confirm Basic vs. Advanced Consent Mode v2 in GTM Preview—Advanced mode recovers ~60–70% of opt-out conversion visibility so Smart Bidding stays stable without losing GDPR compliance.",
+        de: "Business-Impact: Im GTM-Preview prüfen, ob Basic oder Advanced Consent Mode v2 läuft – Advanced gewinnt ~60–70 % der Opt-out-Conversion-Sichtbarkeit für Smart Bidding DSGVO-konform zurück.",
       },
     });
   }
@@ -509,16 +607,16 @@ function buildDiagnosticsAndScore(params: {
       id: "sgtm-expansion-opportunity",
       severity: "opportunity",
       title: {
-        en: "Client-Side Tagging Only — Server-Side Expansion Opportunity",
-        de: "Reines Client-Side-Tracking – Potenzial für Server-Side GTM",
+        en: "Client-Side Tagging Only — Server-Side GTM Evaluation Opportunity",
+        de: "Client-Side-Tracking – Potenzialprüfung für Server-Side GTM",
       },
       detail: {
-        en: "No first-party server-side collection endpoint (sGTM) was detected. Client-side cookies remain exposed to Safari ITP and ad blockers.",
-        de: "Kein First-Party Server-Side-Endpunkt (sGTM) erkannt. Client-seitige Cookies bleiben anfällig für Safari ITP und Ad-Blocker.",
+        en: "No first-party server-side collection endpoint (sGTM, Stape, or JENTIS) was detected. Client-side cookies remain exposed to Safari ITP 7-day caps and ad blockers (~6–10% consented signal loss in DACH).",
+        de: "Kein First-Party Server-Side-Endpunkt (sGTM, Stape oder JENTIS) erkannt. Client-seitige Cookies bleiben anfällig für Safari-ITP-7-Tage-Limits und Ad-Blocker (~6–10 % Verlust bei bestätigtem Traffic).",
       },
       csHook: {
-        en: "Frame around commercial ROI (not tech jargon): quantify recoverable ROAS & attribution accuracy in the calculator below.",
-        de: "Über kommerziellen ROI statt Technik-Jargon führen: den rückgewinnbaren ROAS- & Attributions-Effekt direkt im Rechner quantifizieren.",
+        en: "Business impact: Worth prioritizing once paid spend exceeds ~€15k–€25k/month—extends first-party cookie lifetimes and typically lifts measurable attribution & CPA efficiency by ~1–2%.",
+        de: "Business-Impact: Lohnt sich besonders ab ca. 15–25 T€ monatlichem Ad-Spend – verlängert First-Party-Cookies und verbessert messbare Attribution & CPA-Effizienz typischerweise um ~1–2 %.",
       },
     });
   } else if (hasServerSideHint) {
@@ -526,16 +624,16 @@ function buildDiagnosticsAndScore(params: {
       id: "sgtm-confirmed",
       severity: "positive",
       title: {
-        en: "First-Party / Server-Side Tagging Signal Detected",
-        de: "First-Party- / Server-Side-Tracking-Signal erkannt",
+        en: "First-Party / Server-Side Tagging Detected",
+        de: "First-Party- / Server-Side-Tagging erkannt",
       },
       detail: {
-        en: "Observed a custom first-party tracking host or transport_url indicating elevated data engineering maturity.",
-        de: "Eigene First-Party-Tracking-Domain bzw. transport_url erkannt – deutet auf hohen Daten- & Tracking-Reifegrad hin.",
+        en: "Observed a first-party server-side tracking endpoint (sGTM / Stape / JENTIS / transport_url), indicating high measurement & data-engineering maturity.",
+        de: "Eigener First-Party Server-Side-Endpunkt (sGTM / Stape / JENTIS / transport_url) erkannt – Zeichen für sehr hohen Tracking- & Daten-Reifegrad.",
       },
       csHook: {
-        en: "Skip basic tracking pitches—elevate immediately to profit-margin bidding, LTV cohorts, and multi-touch executive reporting.",
-        de: "Basis-Tracking-Pitches überspringen – direkt auf Deckungsbeitrags-Bidding, LTV-Kohorten und Executive-Reporting einsteigen.",
+        en: "Business impact: Basic signal loss is largely solved. Focus commercial conversations on profit-margin bidding, offline/CRM conversion imports, and CFO-aligned LTV:CAC reporting.",
+        de: "Business-Impact: Basis-Signalverlust ist weitgehend gelöst. Fokus direkt auf Deckungsbeitrags-Bidding, Offline-/CRM-Conversion-Imports und CFO-taugliches LTV:CAC-Reporting legen.",
       },
     });
   }
@@ -543,6 +641,7 @@ function buildDiagnosticsAndScore(params: {
   const prodSchema = params.context.productSchema;
   if (prodSchema?.detected) {
     if (prodSchema.missingMerchantFields.length > 0) {
+      score -= 4;
       diagnostics.push({
         id: "merchant-schema-gaps",
         severity: "warning",
@@ -551,15 +650,16 @@ function buildDiagnosticsAndScore(params: {
           de: "JSON-LD Product-Schema aktiv – Lücken für Merchant Center erkannt",
         },
         detail: {
-          en: `Observed Product schema (${prodSchema.observedFields.join(", ")}) without ${prodSchema.missingMerchantFields.join(", ")}. Missing price/availability or GTIN/MPN structured data weakens automated Merchant Center item updates and Shopping/PMax eligibility.`,
-          de: `Product-Schema erkannt (${prodSchema.observedFields.join(", ")}), jedoch ohne ${prodSchema.missingMerchantFields.join(", ")}. Fehlende Preis-, Verfügbarkeits- oder GTIN/MPN-Daten schwächen automatische Merchant-Center-Updates und Shopping-/PMax-Ausspielung.`,
+          en: `Observed Product schema (${prodSchema.observedFields.join(", ")}) without ${prodSchema.missingMerchantFields.join(", ")}. Missing price/availability or GTIN/MPN weakens automated Google Merchant Center updates.`,
+          de: `Product-Schema erkannt (${prodSchema.observedFields.join(", ")}), jedoch ohne ${prodSchema.missingMerchantFields.join(", ")}. Fehlende Preis-, Verfügbarkeits- oder GTIN/MPN-Daten schwächen automatische Merchant-Center-Updates.`,
         },
         csHook: {
-          en: "High-credibility Google Ads / Merchant Center hook: align on-page JSON-LD Product markup with Merchant Center feed attributes to prevent price/availability mismatches and account disapprovals.",
-          de: "Starker Google-Ads-/Merchant-Center-Hebel: On-Page-JSON-LD-Markup mit dem Merchant-Center-Feed synchronisieren, um Preis-/Verfügbarkeits-Abweichungen und Ablehnungen vorzubeugen.",
+          en: "Business impact: Aligning PDP JSON-LD markup with the Merchant Center feed prevents SKU disapprovals and protects Google Shopping / PMax revenue continuity.",
+          de: "Business-Impact: Sauberes On-Page-JSON-LD verhindert Artikel-Ablehnungen im Merchant Center und schützt laufende Google-Shopping-/PMax-Umsätze.",
         },
       });
     } else {
+      score += 4;
       diagnostics.push({
         id: "merchant-schema-healthy",
         severity: "positive",
@@ -569,11 +669,11 @@ function buildDiagnosticsAndScore(params: {
         },
         detail: {
           en: `Structured Product markup includes ${prodSchema.observedFields.join(", ")}, supporting clean Google Merchant Center automatic item updates and Shopping feed parity.`,
-          de: `Strukturierte Produktdaten enthalten ${prodSchema.observedFields.join(", ")} – starke Basis für automatische Merchant-Center-Updates und saubere Shopping-Feed-Parität.`,
+          de: `Strukturierte Produktdaten enthalten ${prodSchema.observedFields.join(", ")} – starke Basis für automatische Merchant-Center-Updates und Shopping-Feed-Parität.`,
         },
         csHook: {
-          en: "Focus Shopping / PMax conversations on margin-tier custom labels and stockout bid protection rather than basic schema fixes.",
-          de: "Shopping-/PMax-Gespräche direkt auf Margen-Custom-Labels und Bestands-Steuerung statt Basis-Schema-Korrekturen lenken.",
+          en: "Business impact: Feed hygiene is solid—shift Shopping/PMax optimization to profit-margin custom labels and stockout bid protection.",
+          de: "Business-Impact: Feed-Hygiene passt – Fokus auf Margen-Custom-Labels und automatische Bestands-Steuerung im Shopping/PMax legen.",
         },
       });
     }
@@ -582,35 +682,16 @@ function buildDiagnosticsAndScore(params: {
       id: "merchant-schema-pdp-check",
       severity: "opportunity",
       title: {
-        en: "No JSON-LD Product Schema on Scanned URL — Verify Product Pages",
-        de: "Kein JSON-LD Product-Schema auf dieser URL – Produktseiten prüfen",
+        en: "No JSON-LD Product Schema on Homepage — Verify Product Detail Pages",
+        de: "Kein Product-Schema auf der Startseite – Produktdetailseiten prüfen",
       },
       detail: {
-        en: "E-Commerce storefront detected without JSON-LD Product markup on the scanned URL (normal on homepages, but critical to verify on PDPs for Google Merchant Center price/availability crawls).",
-        de: "E-Commerce-Storefront ohne Product-JSON-LD auf der gescannten URL erkannt (auf Startseiten normal, auf Produktdetailseiten jedoch entscheidend für Merchant-Center-Crawls).",
+        en: "Normal on an E-Commerce homepage, but worth testing a live product URL to verify price, availability, and GTIN parity for Google Merchant Center.",
+        de: "Auf Startseiten völlig normal – im nächsten Schritt gezielt eine Produktdetailseite (PDP) auf Preis-, Verfügbarkeits- und GTIN-Parität für das Merchant Center testen.",
       },
       csHook: {
-        en: "Run a product detail URL through the scanner or inspect PDP structured data on the call to confirm Merchant Center feed parity.",
-        de: "Im Gespräch gezielt eine Produktdetailseite prüfen, um saubere Preis-/Verfügbarkeits-Parität mit dem Google Merchant Center sicherzustellen.",
-      },
-    });
-  }
-
-  if (diagnostics.length === 0) {
-    diagnostics.push({
-      id: "minimal-signals",
-      severity: "opportunity",
-      title: {
-        en: "Lean or Dynamically Hydrated MarTech Footprint",
-        de: "Schlanker oder dynamisch geladener MarTech-Stack",
-      },
-      detail: {
-        en: "Few marketing tags appeared in initial static HTML—either a privacy-first stack or SPA tags hydrated post-interaction.",
-        de: "Im initialen HTML wurden wenige Marketing-Tags gefunden – entweder ein Privacy-First-Setup oder dynamisch geladene SPA-Tags.",
-      },
-      csHook: {
-        en: "Open with curiosity in discovery: map how acquisition spend, CRM pipeline, and attribution currently connect.",
-        de: "Im Discovery-Gespräch gezielt klären, wie Acquisition-Spend, CRM-Pipeline und Attribution heute verbunden sind.",
+        en: "Business impact: Prevents silent Merchant Center price/stock mismatch disapprovals on top-selling SKUs.",
+        de: "Business-Impact: Verhindert unbemerkte Merchant-Center-Ablehnungen bei umsatzstarken Top-SKUs.",
       },
     });
   }
@@ -745,9 +826,12 @@ export function analyzePublicHtml(params: {
       TECH_SIGNATURES.find((sig) => sig.id === s.id)?.isTagManager
     ) ||
     filteredCspGated.some((s) => s.id === "gtm");
+  const hasConfirmedServerSide = confirmed.some(
+    (s) => s.id === "sgtm" || s.id === "jentis"
+  );
   const hasServerSideHint =
-    confirmed.some((s) => s.id === "sgtm") ||
-    filteredCspGated.some((s) => s.id === "sgtm");
+    hasConfirmedServerSide ||
+    filteredCspGated.some((s) => s.id === "sgtm" || s.id === "jentis");
   const hasConsentModeV2Hint = cmInspection.hasV2Params;
   const hasPaidMediaTags = confirmed.some((s) =>
     TECH_SIGNATURES.find((sig) => sig.id === s.id)?.isPaidMedia
@@ -755,10 +839,11 @@ export function analyzePublicHtml(params: {
   const hasAnalytics = confirmed.some((s) => s.category === "analytics");
   const hasCspAnalytics = filteredCspGated.some((s) => s.category === "analytics");
   const hasCspPaidMedia = filteredCspGated.some((s) => s.category === "paid_media");
+  const hasAnalyticsOrGated = hasAnalytics || hasCspAnalytics || (hasCmp && hasGtm);
 
   const signals: DetectedTechSignal[] = [...confirmed, ...filteredCspGated];
 
-  if (!hasAnalytics && !hasCspAnalytics) {
+  if (!wafBlocked && !hasAnalytics && !hasCspAnalytics) {
     signals.push({
       id: "analytics_status",
       name: "GA4 / Web Analytics",
@@ -781,7 +866,7 @@ export function analyzePublicHtml(params: {
     });
   }
 
-  if (!hasPaidMediaTags && !hasCspPaidMedia) {
+  if (!wafBlocked && !hasPaidMediaTags && !hasCspPaidMedia) {
     signals.push({
       id: "paid_media_status",
       name: "Google Ads / Social Pixels",
@@ -801,7 +886,7 @@ export function analyzePublicHtml(params: {
     });
   }
 
-  if (!hasCmp) {
+  if (!wafBlocked && !hasCmp) {
     signals.push({
       id: "cmp_status",
       name: "DACH Consent Management (CMP)",
@@ -815,17 +900,41 @@ export function analyzePublicHtml(params: {
     });
   }
 
-  const { maturityScore, diagnostics } = buildDiagnosticsAndScore({
-    signals,
-    hasCmp,
-    hasGtm,
-    hasServerSideHint,
-    hasConsentModeV2Hint,
-    isConsentModeV1Only: cmInspection.isV1Only,
-    hasPaidMediaTags,
-    hasGa4OrAnalytics: hasAnalytics,
-    context: businessContext,
-  });
+  const evaluated = wafBlocked
+    ? {
+        maturityScore: 0,
+        diagnostics: [
+          {
+            id: "waf-blocked-inspection",
+            severity: "warning" as const,
+            title: {
+              en: "Automated Scan Blocked by Firewall / Bot Protection",
+              de: "Automatischer Scan durch Firewall / Bot-Schutz blockiert",
+            },
+            detail: {
+              en: `The server returned ${wafReason || `HTTP ${httpStatus}`} instead of the storefront HTML. Because tags could not be read reliably, no maturity score is guessed (shown as N/A).`,
+              de: `Der Server lieferte ${wafReason || `HTTP ${httpStatus}`} statt des Website-HTML. Da keine Tags ausgelesen werden konnten, wird bewusst kein Reifegrad-Score geschätzt (Anzeige: N/A).`,
+            },
+            csHook: {
+              en: "Business impact: Never pitch tracking fixes on blind guesses. Open Manual Mode above (check observed Tag Assistant tools or paste <head> HTML) for an evidence-based business readout.",
+              de: "Business-Impact: Niemals Tracking-Maßnahmen ohne echte Daten empfehlen. Oben den manuellen Modus öffnen (Tag-Assistant-Tools anhaken oder <head>-HTML einfügen) für eine belastbare Auswertung.",
+            },
+          },
+        ],
+      }
+    : buildDiagnosticsAndScore({
+        signals,
+        hasCmp,
+        hasGtm,
+        hasServerSideHint,
+        hasConfirmedServerSide,
+        hasConsentModeV2Hint,
+        isConsentModeV1Only: cmInspection.isV1Only,
+        hasPaidMediaTags,
+        hasGa4OrAnalytics: hasAnalytics,
+        hasAnalyticsOrGated,
+        context: businessContext,
+      });
 
   return {
     domain,
@@ -836,14 +945,14 @@ export function analyzePublicHtml(params: {
     durationMs,
     wafBlocked,
     wafReason,
-    maturityScore: wafBlocked ? 50 : maturityScore,
+    maturityScore: evaluated.maturityScore,
     hasCmp,
     hasGtm,
     hasServerSideHint,
     hasConsentModeV2Hint,
     hasPaidMediaTags,
     signals,
-    diagnostics,
+    diagnostics: evaluated.diagnostics,
     businessContext,
   };
 }
@@ -888,7 +997,9 @@ export function buildManualScanResult(params: {
   const hasGtm = confirmed.some((s) =>
     TECH_SIGNATURES.find((sig) => sig.id === s.id)?.isTagManager
   );
-  const hasServerSideHint = confirmed.some((s) => s.id === "sgtm");
+  const hasServerSideHint = confirmed.some(
+    (s) => s.id === "sgtm" || s.id === "jentis"
+  );
   const hasConsentModeV2Hint = confirmed.some((s) => s.id === "consent_mode_v2");
   const hasPaidMediaTags = confirmed.some((s) =>
     TECH_SIGNATURES.find((sig) => sig.id === s.id)?.isPaidMedia
@@ -923,9 +1034,11 @@ export function buildManualScanResult(params: {
     hasCmp,
     hasGtm,
     hasServerSideHint,
+    hasConfirmedServerSide: hasServerSideHint,
     hasConsentModeV2Hint,
     hasPaidMediaTags,
     hasGa4OrAnalytics: hasAnalytics,
+    hasAnalyticsOrGated: hasAnalytics || (hasCmp && hasGtm),
     context,
   });
 

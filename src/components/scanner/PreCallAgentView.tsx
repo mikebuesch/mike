@@ -83,6 +83,7 @@ const CONFIDENCE_STYLE: Record<SignalConfidence, string> = {
 const QUICK_MANUAL_IDS = [
   "gtm",
   "sgtm",
+  "jentis",
   "ga4",
   "google_ads",
   "meta_pixel",
@@ -90,6 +91,7 @@ const QUICK_MANUAL_IDS = [
   "usercentrics",
   "cookiebot",
   "onetrust",
+  "pandectes",
   "hubspot_cmp",
   "borlabs",
   "consent_mode_v2",
@@ -145,7 +147,7 @@ export function PreCallAgentView({
   // Attribution & Signal-Loss Calculator state (auto-synced on new scan)
   const [monthlySpend, setMonthlySpend] = useState(defaultSpendMonthly);
   const [blendedRoas, setBlendedRoas] = useState(defaultRoas);
-  const [optOutRate, setOptOutRate] = useState(44);
+  const [optOutRate, setOptOutRate] = useState(32);
   const [calcCmV2, setCalcCmV2] = useState(activeScan.hasConsentModeV2Hint);
   const [calcSgtm, setCalcSgtm] = useState(activeScan.hasServerSideHint);
   const [calcScenario, setCalcScenario] = useState<AttributionScenario>("base");
@@ -222,9 +224,12 @@ export function PreCallAgentView({
   };
 
   const handleCopyMarkdownBrief = async () => {
+    const scoreLabel = activeScan.wafBlocked
+      ? "N/A (WAF blocked)"
+      : `${activeScan.maturityScore}/100`;
     const lines = [
       `# Pre-Call CS Brief: ${activeScan.domain}`,
-      `Maturity Score: ${activeScan.maturityScore}/100 | Model: ${activeScan.businessContext.inferredModel}`,
+      `Maturity Score: ${scoreLabel} | Model: ${activeScan.businessContext.inferredModel}`,
       ``,
       `## Executive Summary`,
       activeBrief.executiveSummary,
@@ -276,8 +281,15 @@ export function PreCallAgentView({
     );
   };
 
-  const maturityColor =
-    activeScan.maturityScore >= 75
+  const isLeanSite =
+    !activeScan.wafBlocked &&
+    !activeScan.hasPaidMediaTags &&
+    !activeScan.hasGtm &&
+    !activeScan.hasCmp;
+
+  const maturityColor = activeScan.wafBlocked
+    ? "text-[var(--ink-muted)]"
+    : activeScan.maturityScore >= 75
       ? "text-[var(--status-healthy-ink)]"
       : activeScan.maturityScore >= 50
         ? "text-[var(--status-watch-ink)]"
@@ -602,10 +614,16 @@ export function PreCallAgentView({
                   {lang === "de" ? "Reifegrad" : "Maturity"}
                 </div>
                 <div className={`font-numeric text-2xl font-bold ${maturityColor}`}>
-                  {activeScan.maturityScore}
-                  <span className="text-xs font-normal text-[var(--ink-muted)]">
-                    /100
-                  </span>
+                  {activeScan.wafBlocked ? (
+                    "N/A"
+                  ) : (
+                    <>
+                      {activeScan.maturityScore}
+                      <span className="text-xs font-normal text-[var(--ink-muted)]">
+                        /100
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -875,19 +893,37 @@ export function PreCallAgentView({
                   </span>
                 </label>
               </div>
+
+              {activeScan.hasCmp &&
+                activeScan.hasGtm &&
+                !activeScan.hasConsentModeV2Hint && (
+                  <p className="text-[11px] leading-relaxed text-[var(--ink-muted)]">
+                    {lang === "de"
+                      ? "Hinweis: Enterprise-CMP + GTM erkannt – Consent Mode v2 läuft evtl. bereits im CMP-Template. Checkbox umschalten, um Basic vs. Advanced zu vergleichen."
+                      : "Note: Enterprise CMP + GTM detected — Consent Mode v2 may already run inside your CMP template. Toggle the checkbox above to compare Basic vs. Advanced."}
+                  </p>
+                )}
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--border-hairline)] pt-4">
+            <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[var(--border-hairline)] pt-4 sm:grid-cols-2">
               <div className="rounded-lg bg-[var(--bg-canvas)] p-3">
                 <div className="text-[11px] text-[var(--ink-muted)]">
                   {copy.unobservedSignals}
                 </div>
-                <div className="font-numeric mt-0.5 text-lg font-semibold text-[var(--status-risk-ink)]">
+                <div
+                  className={`font-numeric mt-0.5 text-lg font-semibold ${
+                    roiModel.unobservedSignalSharePct > 25
+                      ? "text-[var(--status-watch-ink)]"
+                      : "text-[var(--ink-primary)]"
+                  }`}
+                >
                   {formatPct(roiModel.unobservedSignalSharePct, lang)}
                 </div>
                 <div className="font-numeric text-[11px] text-[var(--ink-secondary)]">
                   {formatEurCompact(roiModel.unattributedMonthlyRevenueEur, lang)} / mo{" "}
-                  {lang === "de" ? "unattribuiert" : "unattributed"}
+                  {lang === "de"
+                    ? "im Shop erzielt, aber unsichtbar fürs Bidding"
+                    : "sold in ERP/Shop, invisible to ad bidding"}
                 </div>
               </div>
 
@@ -898,27 +934,67 @@ export function PreCallAgentView({
                   </div>
                   <div className="font-numeric mt-0.5 text-lg font-semibold text-[var(--accent-primary)]">
                     +{formatEurFull(roiModel.recoverableAnnualValueEur, lang)}
+                    <span className="text-xs font-normal">/yr</span>
                   </div>
                   <div className="font-numeric text-[11px] text-[var(--ink-secondary)]">
-                    {copy.biddingDrag}:{" "}
-                    {formatPct(roiModel.biddingEfficiencyDragPct, lang)}
+                    +{formatPct(roiModel.recoverableBiddingLiftPct, lang)}{" "}
+                    {lang === "de" ? "Media-Effizienz" : "media efficiency"} · +
+                    {roiModel.visibilityRestoredPts.toFixed(1)}{" "}
+                    {lang === "de" ? "Pkt. Sichtbarkeit" : "pts visibility"}
                   </div>
                 </div>
               ) : (
                 <div className="rounded-lg bg-[var(--status-healthy-bg)] p-3">
                   <div className="text-[11px] font-medium text-[var(--status-healthy-ink)]">
                     {lang === "de"
-                      ? "Geschützter Jahreswert (CMv2 + sGTM)"
-                      : "Protected Annual Value (CMv2 + sGTM)"}
+                      ? "Geschützte Bidding-Effizienz (CMv2 + sGTM)"
+                      : "Protected Bidding Efficiency (CMv2 + sGTM)"}
                   </div>
                   <div className="font-numeric mt-0.5 text-lg font-semibold text-[var(--status-healthy-ink)]">
                     {formatEurFull(roiModel.protectedAnnualValueEur, lang)}
+                    <span className="text-xs font-normal">/yr</span>
                   </div>
                   <div className="font-numeric text-[11px] text-[var(--ink-secondary)]">
-                    {lang === "de" ? "Umsatz-Basis:" : "Attributed rev:"}{" "}
-                    {formatEurCompact(roiModel.monthlyAttributedRevenueEur, lang)}/mo
+                    {formatPct(roiModel.defendedBiddingLiftPct, lang)}{" "}
+                    {lang === "de"
+                      ? "Budget-Effizienz geschützt"
+                      : "spend efficiency defended"}
                   </div>
                 </div>
+              )}
+            </div>
+
+            {/* Plain-Language Business Impact Translation */}
+            <div className="mt-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-xs leading-relaxed text-[var(--ink-secondary)]">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
+                {lang === "de"
+                  ? "Was das fürs Geschäft bedeutet"
+                  : "What This Means for the Business"}
+              </div>
+              {activeScan.wafBlocked ? (
+                <p className="mt-1">
+                  {lang === "de"
+                    ? "Da die Firewall den automatischen Scan blockiert hat, zeigt der Rechner oben ein reines Szenario-Beispiel. Öffnen Sie den manuellen Modus für eine exakte Auswertung Ihres echten Setups."
+                    : "Because a firewall blocked the automated scan, the calculator above shows a benchmark scenario only. Use Manual Mode above to model your actual observed stack."}
+                </p>
+              ) : isLeanSite ? (
+                <p className="mt-1">
+                  {lang === "de"
+                    ? `Auf ${activeScan.domain} laufen aktuell keine Werbe-Pixel – es entsteht heute also kein Media-Streuverlust. Der Rechner zeigt realistisch, was vor dem Start bezahlter Kampagnen (Google Ads / Meta) mit sauberem Consent Mode v2 + sGTM geschützt wird.`
+                    : `No ad pixels are currently firing on ${activeScan.domain}, so there is zero media waste today. This calculator models what clean Consent Mode v2 + sGTM will protect before scaling paid campaigns.`}
+                </p>
+              ) : roiModel.recoverableAnnualValueEur === 0 ? (
+                <p className="mt-1">
+                  {lang === "de"
+                    ? `Ihr technisches Fundament ist bereits stark: Consent Mode v2 + sGTM sichern schätzungsweise ~${formatEurFull(roiModel.protectedAnnualValueEur, lang)}/Jahr an Bidding-Effizienz (~${formatPct(roiModel.defendedBiddingLiftPct, lang)} des Budgets). Der nächste echte Gewinnhebel ist nicht Basis-Tracking, sondern Deckungsbeitrags-Bidding (Marge statt Brutto-ROAS) und CRM-Retention.`
+                    : `Your measurement foundation is already strong: Consent Mode v2 + sGTM protect an estimated ~${formatEurFull(roiModel.protectedAnnualValueEur, lang)}/yr in media efficiency (~${formatPct(roiModel.defendedBiddingLiftPct, lang)} of spend). Your next commercial growth lever isn't basic tagging—it's profit-margin bidding, LTV segmentation, and retention.`}
+                </p>
+              ) : (
+                <p className="mt-1">
+                  {lang === "de"
+                    ? `Wichtig: Die ${formatEurCompact(roiModel.unattributedMonthlyRevenueEur, lang)}/Mo. sind KEIN verlorener Umsatz – Kunden kaufen im Shop weiterhin. Aber ohne diese Signale trainiert Smart Bidding auf unvollständigen Daten. Das Schließen der Lücke hebt den effektiven ROAS realistisch von ~${blendedRoas.toFixed(1)}x auf ~${roiModel.projectedRoasAfterFix.toFixed(2)}x (~${formatEurFull(roiModel.recoverableAnnualValueEur, lang)}/Jahr geringerer Streuverlust).`
+                    : `Important: The ${formatEurCompact(roiModel.unattributedMonthlyRevenueEur, lang)}/mo is NOT lost revenue—those orders still land in your shop/ERP. However, ad algorithms can't see them to bid optimally. Restoring +${roiModel.visibilityRestoredPts.toFixed(1)} pts of signal visibility typically improves blended ROAS from ~${blendedRoas.toFixed(1)}x to ~${roiModel.projectedRoasAfterFix.toFixed(2)}x (~${formatEurFull(roiModel.recoverableAnnualValueEur, lang)}/yr in recovered media efficiency).`}
+                </p>
               )}
             </div>
 
@@ -947,27 +1023,27 @@ export function PreCallAgentView({
                 <div className="mt-3 space-y-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
                   <p className="font-medium text-[var(--ink-primary)]">
                     {lang === "de"
-                      ? "Transparenz-Hinweis: Alle Euro-Werte sind modellierte Benchmark-Szenarien (kein tatsächlicher Kundenumsatz)."
-                      : "Transparency note: All Euro outputs are benchmark scenario estimates, not verified client revenue."}
+                      ? "Keine Doppelzählung: Nicht attribuierte Verkäufe finden im Shop/ERP statt und werden NICHT als entgangener Umsatz gewertet. Der Jahreswert bildet ausschließlich die direkte Smart-Bidding-Budgeteffizienz ab."
+                      : "Zero double-counting: Unattributed orders still occur in your shop/ERP and are NOT counted as lost revenue. Annual Euro outputs reflect solely direct Smart Bidding media efficiency saved."}
                   </p>
                   <ul className="font-numeric space-y-1">
                     <li>
                       •{" "}
                       {lang === "de"
-                        ? `Browser-/ITP-Verlust: ${roiModel.assumptions.clientSideBrowserLossPct}% Client-Side vs. ${roiModel.assumptions.serverSideBrowserLossPct}% mit First-Party sGTM.`
-                        : `Browser/ITP signal loss: ${roiModel.assumptions.clientSideBrowserLossPct}% client-side vs. ${roiModel.assumptions.serverSideBrowserLossPct}% with first-party sGTM.`}
+                        ? `Browser-/ITP-Messverlust (auf Consent-Traffic): ${roiModel.assumptions.clientSideBrowserLossPct}% Client-Side vs. ${roiModel.assumptions.serverSideBrowserLossPct}% mit First-Party sGTM.`
+                        : `Browser/ITP signal loss (on consented traffic): ${roiModel.assumptions.clientSideBrowserLossPct}% client-side vs. ${roiModel.assumptions.serverSideBrowserLossPct}% with first-party sGTM.`}
                     </li>
                     <li>
                       •{" "}
                       {lang === "de"
-                        ? `Consent Mode v2 Modeling-Rückgewinnung: ${roiModel.assumptions.consentModeRecoveryFactorPct}% der Opt-out-Lücke.`
-                        : `Consent Mode v2 modeled recovery: ${roiModel.assumptions.consentModeRecoveryFactorPct}% of opt-out blindness.`}
+                        ? `Consent Mode v2 Advanced Modeling: stellt ${roiModel.assumptions.consentModeRecoveryFactorPct}% der Opt-out-Conversion-Sichtbarkeit für Bidding & Reporting wieder her.`
+                        : `Consent Mode v2 Advanced modeling: restores ${roiModel.assumptions.consentModeRecoveryFactorPct}% of opt-out conversion visibility for bidding & reporting.`}
                     </li>
                     <li>
                       •{" "}
                       {lang === "de"
-                        ? `Smart-Bidding-Drag: Unobserved Share × ${roiModel.assumptions.biddingDragSlope} (Cap ${roiModel.assumptions.biddingDragCapPct}%), inkrementeller Attributions-Hebel ${roiModel.assumptions.incrementalLiftFactorPct}%.`
-                        : `Smart Bidding drag: unobserved share × ${roiModel.assumptions.biddingDragSlope} (capped at ${roiModel.assumptions.biddingDragCapPct}%), incremental attribution lift ${roiModel.assumptions.incrementalLiftFactorPct}%.`}
+                        ? `Smart-Bidding-Elastizität: Unobserved Share × ${roiModel.assumptions.biddingDragSlope} (Cap ${roiModel.assumptions.biddingDragCapPct}%) → realistische ~2–5 % Media-Effizienz statt überhöhter Umsatz-Multiplikatoren.`
+                        : `Smart Bidding elasticity: unobserved share × ${roiModel.assumptions.biddingDragSlope} (capped at ${roiModel.assumptions.biddingDragCapPct}%) → realistic ~2–5% media efficiency lift, never inflated revenue multipliers.`}
                     </li>
                   </ul>
                 </div>
