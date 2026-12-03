@@ -52,11 +52,13 @@ export function WowJourneyStrip({
         ? isSimulatedForCurrent
           ? 4
           : 3
-        : activeTab === "playbooks"
-          ? 5
-          : activeTab === "ebr"
-            ? 6
-            : 2;
+        : activeTab === "bi"
+          ? 4
+          : activeTab === "playbooks"
+            ? 5
+            : activeTab === "ebr"
+              ? 6
+              : 2;
 
   const steps = [
     {
@@ -121,7 +123,7 @@ export function WowJourneyStrip({
     ctaAction = isSimulatedForCurrent
       ? () => onJumpToTab("portfolio")
       : onSimulatePortfolioForScan;
-  } else if (activeTab === "portfolio") {
+  } else if (activeTab === "portfolio" || activeTab === "bi") {
     ctaLabel =
       lang === "de"
         ? `Priorität #1 öffnen (${topPriorityAccountName.split(" ")[0]})`

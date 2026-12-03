@@ -21,6 +21,17 @@ import {
   summarizeActionLedger,
 } from "@/lib/intelligence/action-ledger";
 import {
+  computeExecutiveBiSnapshot,
+  generateDeterministicBiAnalysis,
+} from "@/lib/intelligence/bi-analytics";
+import {
+  SAMPLE_IMPORT_CSV_TEMPLATE,
+  autoDetectColumnMapping,
+  buildImportedPortfolio,
+  parseCsvText,
+  parseJsonText,
+} from "@/lib/intelligence/csv-importer";
+import {
   detectVerticalArchetype,
   generateSimulatedPortfolioForScan,
   inferCompanyDisplayName,
@@ -574,6 +585,104 @@ describe("Action & Measurement Center (Human Approval Gate & Impact Ledger)", ()
     expect(scanDraft.draftSubject).toBe(preset.briefs.en.outreachDraft.subject);
   });
 });
+
+describe("Executive BI Analytics & In-Browser CSV/JSON Importer (Phase 3)", () => {
+  it("reconciles Executive BI KPIs, segments, regions, and churn drivers 100% with active accounts and cites valid account IDs", () => {
+    const evaluated = evaluatePortfolio(PORTFOLIO_ACCOUNTS, DEFAULT_HEALTH_WEIGHTS);
+    const seedActions = createSeedActionQueue(evaluated, "en");
+    const snapshot = computeExecutiveBiSnapshot(
+      evaluated,
+      {
+        mode: "macro",
+        savedAccountIds: [],
+        expandedAccountIds: [],
+        macroSaveRatePct: 65,
+        macroExpansionRatePct: 70,
+      },
+      seedActions
+    );
+
+    expect(snapshot.totalArrEur).toBe(2_420_000);
+    expect(snapshot.mrrEur).toBe(Math.round(2_420_000 / 12));
+    expect(snapshot.quarterlySeries).toHaveLength(4);
+    expect(snapshot.quarterlySeries[3].arrEur).toBe(2_420_000);
+
+    // Segment & regional totals reconcile 100% to totalArrEur
+    const segArrSum = snapshot.segmentCohorts.reduce((s, r) => s + r.arrEur, 0);
+    const regArrSum = snapshot.regionalBreakdown.reduce((s, r) => s + r.arrEur, 0);
+    const driverArrSum = snapshot.churnDrivers.reduce((s, d) => s + d.exposedArrEur, 0);
+    expect(segArrSum).toBe(2_420_000);
+    expect(regArrSum).toBe(2_420_000);
+    expect(driverArrSum).toBe(snapshot.churnExposureArrEur);
+    expect(snapshot.unitEconomics.ltvToCacRatio).toBeGreaterThan(2);
+    expect(snapshot.unitEconomics.cacPaybackMonths).toBeGreaterThan(0);
+
+    // Deterministic Business Analyst Agent cites strictly valid account IDs
+    const validIds = new Set(evaluated.map((a) => a.id));
+    const reportEn = generateDeterministicBiAnalysis(snapshot, evaluated, "en");
+    const reportDe = generateDeterministicBiAnalysis(snapshot, evaluated, "de");
+    expect(reportEn.findings.length).toBeGreaterThanOrEqual(2);
+    expect(reportDe.findings.length).toBeGreaterThanOrEqual(2);
+    for (const f of reportEn.findings) {
+      for (const c of f.citedAccounts) {
+        expect(validIds.has(c.id)).toBe(true);
+      }
+    }
+  });
+
+  it("parses standard CSV template, German semicolon Excel CSV (with MRR annualization), and JSON arrays while neutrally handling missing fields", () => {
+    // 1. Sample comma-delimited CSV template
+    const table = parseCsvText(SAMPLE_IMPORT_CSV_TEMPLATE);
+    expect(table.delimiter).toBe(",");
+    expect(table.rows).toHaveLength(6);
+
+    const mapping = autoDetectColumnMapping(table.headers);
+    expect(mapping.name).toBe("Company");
+    expect(mapping.arr).toBe("ARR");
+
+    const imported = buildImportedPortfolio(table, mapping);
+    expect(imported.accounts).toHaveLength(6);
+    expect(imported.audit.rowsWithNeutralDefaults).toBe(1);
+    for (const acc of imported.accounts) {
+      expect(acc.provenance).toBe("imported_data");
+    }
+    // Row 6 (AareBrands Retail AG) omitted Adoption & Technical Health -> neutral 70 (NOT 0!)
+    const aare = imported.accounts.find((a) => a.name === "AareBrands Retail AG")!;
+    expect(aare.pillars.productAdoption).toBe(70);
+    expect(aare.pillars.technicalHealth).toBe(70);
+
+    // 2. German Excel semicolon CSV with European number format & MRR column
+    const deCsv = [
+      "Firma;Domain;MRR;Land;Stadt;Adoption",
+      "AlpenCloud GmbH;alpencloud.de;12.500,00;DE;München;84",
+      "ZürichData AG;zuerichdata.ch;8.000;CH;Zürich;",
+    ].join("\n");
+    const deTable = parseCsvText(deCsv);
+    expect(deTable.delimiter).toBe(";");
+    const deMap = autoDetectColumnMapping(deTable.headers);
+    const deImported = buildImportedPortfolio(deTable, deMap);
+    expect(deImported.accounts).toHaveLength(2);
+    expect(deImported.accounts[0].arr).toBe(150_000); // €12,500 MRR × 12
+    expect(deImported.accounts[1].country).toBe("CH");
+    expect(deImported.accounts[1].pillars.productAdoption).toBe(70);
+
+    // 3. JSON array upload
+    const jsonTable = parseJsonText(
+      JSON.stringify([
+        { Company: "WienTech GmbH", Domain: "wientech.at", ARR: 92000, Country: "AT" },
+      ])
+    );
+    const jsonImported = buildImportedPortfolio(
+      jsonTable,
+      autoDetectColumnMapping(jsonTable.headers)
+    );
+    expect(jsonImported.accounts).toHaveLength(1);
+    expect(jsonImported.accounts[0].arr).toBe(92000);
+    expect(jsonImported.accounts[0].country).toBe("AT");
+    expect(jsonImported.accounts[0].provenance).toBe("imported_data");
+  });
+});
+
 
 
 

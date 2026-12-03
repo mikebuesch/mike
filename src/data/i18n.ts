@@ -5,6 +5,7 @@ export interface UiCopy {
   nav: {
     scanner: string;
     portfolio: string;
+    bi: string;
     playbooks: string;
     ebr: string;
     proof: string;
@@ -192,9 +193,10 @@ export const UI_COPY: Record<Lang, UiCopy> = {
     nav: {
       scanner: "Pre-Call Agent",
       portfolio: "Portfolio & NRR",
-      playbooks: "Playbooks & Signals",
+      bi: "BI & Analytics",
+      playbooks: "Playbooks & Actions",
       ebr: "EBR Studio",
-      proof: "Real Track Record",
+      proof: "Track Record",
     },
     topBar: {
       quickScanPlaceholder: "Scan any public domain (e.g. channable.com)...",
@@ -389,9 +391,10 @@ export const UI_COPY: Record<Lang, UiCopy> = {
     nav: {
       scanner: "Pre-Call-Agent",
       portfolio: "Portfolio & NRR",
-      playbooks: "Playbooks & Signale",
+      bi: "BI & Analytics",
+      playbooks: "Playbooks & Aktionen",
       ebr: "EBR-Studio",
-      proof: "Praxis & Case Studies",
+      proof: "Praxis & Cases",
     },
     topBar: {
       quickScanPlaceholder: "Beliebige Domain prüfen (z. B. channable.com)...",

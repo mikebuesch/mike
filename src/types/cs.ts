@@ -8,6 +8,7 @@ export interface BilingualText {
 export type WorkspaceTab =
   | "scanner"
   | "portfolio"
+  | "bi"
   | "playbooks"
   | "ebr"
   | "proof";
@@ -85,6 +86,7 @@ export interface EbrMetrics {
 export type DataProvenance =
   | "live_connected"
   | "public_scan"
+  | "imported_data"
   | "manual_input"
   | "simulated_demo";
 

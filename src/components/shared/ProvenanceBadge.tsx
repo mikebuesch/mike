@@ -14,6 +14,7 @@ interface ProvenanceBadgeProps {
 const LABELS: Record<DataProvenance, { en: string; de: string }> = {
   live_connected: { en: "Live Connected", de: "Live Verbunden" },
   public_scan: { en: "Live Public Scan", de: "Öffentlicher Live-Scan" },
+  imported_data: { en: "Imported Data", de: "Importierte Daten" },
   manual_input: { en: "Manual Input", de: "Manuelle Eingabe" },
   simulated_demo: { en: "Simulated Demo", de: "Simulierte Demo" },
 };
@@ -21,6 +22,7 @@ const LABELS: Record<DataProvenance, { en: string; de: string }> = {
 const STYLES: Record<DataProvenance, string> = {
   live_connected: "bg-[#1f1f1f] text-[#fcfaf7]",
   public_scan: "bg-[var(--status-healthy-bg)] text-[var(--status-healthy-ink)]",
+  imported_data: "bg-[var(--accent-soft)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/20",
   manual_input: "bg-[var(--status-expansion-bg)] text-[var(--status-expansion-ink)]",
   simulated_demo: "bg-[var(--bg-subtle)] text-[var(--ink-secondary)] border border-[var(--border-hairline)]",
 };
@@ -28,6 +30,7 @@ const STYLES: Record<DataProvenance, string> = {
 const DOT_STYLES: Record<DataProvenance, string> = {
   live_connected: "bg-[#6ee7b7]",
   public_scan: "bg-[var(--status-healthy-ink)]",
+  imported_data: "bg-[var(--accent-primary)]",
   manual_input: "bg-[var(--status-expansion-ink)]",
   simulated_demo: "bg-[var(--ink-muted)]",
 };

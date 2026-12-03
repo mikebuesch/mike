@@ -12,6 +12,7 @@ import {
   RotateCcw,
   Search,
   SlidersHorizontal,
+  Upload,
   X,
 } from "lucide-react";
 import {
@@ -61,12 +62,21 @@ import type {
 import { AiPriorityQueuePanel } from "./AiPriorityQueuePanel";
 import { LifecycleCoverageStrip } from "./LifecycleCoverageStrip";
 
-export type PortfolioScaleMode = "benchmark_24" | "scaled_120" | "simulated_icp";
+export type PortfolioScaleMode =
+  | "benchmark_24"
+  | "scaled_120"
+  | "simulated_icp"
+  | "imported_data";
 
 export interface SimulatedPortfolioMeta {
   sourceDomain: string;
   companyDisplayName: string;
   archetypeLabel: BilingualText;
+}
+
+export interface ImportedPortfolioMeta {
+  fileName: string;
+  completenessPct: number;
 }
 
 export interface NewAccountInput {
@@ -95,7 +105,9 @@ interface PortfolioCommandViewProps {
   portfolioMode?: PortfolioScaleMode;
   onSwitchPortfolioMode?: (mode: "benchmark_24" | "scaled_120") => void;
   simulatedPortfolioMeta?: SimulatedPortfolioMeta | null;
+  importedPortfolioMeta?: ImportedPortfolioMeta | null;
   onSwitchToBenchmarkPortfolio?: () => void;
+  onOpenImportModal?: () => void;
   lang: Lang;
 }
 
@@ -118,7 +130,9 @@ export function PortfolioCommandView({
   portfolioMode = "benchmark_24",
   onSwitchPortfolioMode,
   simulatedPortfolioMeta,
+  importedPortfolioMeta,
   onSwitchToBenchmarkPortfolio,
+  onOpenImportModal,
   lang,
 }: PortfolioCommandViewProps) {
   const copy = UI_COPY[lang].portfolio;
@@ -295,53 +309,68 @@ export function PortfolioCommandView({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <ProvenanceBadge
-              provenance="simulated_demo"
+              provenance={
+                portfolioMode === "imported_data" ? "imported_data" : "simulated_demo"
+              }
               lang={lang}
               customLabel={
-                simulatedPortfolioMeta
+                portfolioMode === "imported_data" && importedPortfolioMeta
                   ? lang === "de"
-                    ? `Simulierte Kunden für ${simulatedPortfolioMeta.sourceDomain} · ${accounts.length} Accounts`
-                    : `Simulated Fictional Customers for ${simulatedPortfolioMeta.sourceDomain} · ${accounts.length} Accounts`
-                  : portfolioMode === "scaled_120"
+                    ? `Importierte Daten (${importedPortfolioMeta.fileName}) · ${accounts.length} Accounts · ${importedPortfolioMeta.completenessPct}% vollständig`
+                    : `Imported Data (${importedPortfolioMeta.fileName}) · ${accounts.length} Accounts · ${importedPortfolioMeta.completenessPct}% complete`
+                  : simulatedPortfolioMeta
                     ? lang === "de"
-                      ? `Skaliertes DACH-Betriebsmodell (Simuliert) · ${accounts.length} Accounts`
-                      : `Scaled DACH CS Operating Model (Simulated) · ${accounts.length} Accounts`
-                    : `${copy.simulatedBadge} · ${accounts.length} Accounts`
+                      ? `Simulierte Kunden für ${simulatedPortfolioMeta.sourceDomain} · ${accounts.length} Accounts`
+                      : `Simulated Fictional Customers for ${simulatedPortfolioMeta.sourceDomain} · ${accounts.length} Accounts`
+                    : portfolioMode === "scaled_120"
+                      ? lang === "de"
+                        ? `Skaliertes DACH-Betriebsmodell (Simuliert) · ${accounts.length} Accounts`
+                        : `Scaled DACH CS Operating Model (Simulated) · ${accounts.length} Accounts`
+                      : `${copy.simulatedBadge} · ${accounts.length} Accounts`
               }
             />
-            {accounts.some((a) => a.provenance && a.provenance !== "simulated_demo") && (
-              <ProvenanceBadge
-                provenance="public_scan"
-                lang={lang}
-                customLabel={
-                  lang === "de"
-                    ? `${accounts.filter((a) => a.provenance && a.provenance !== "simulated_demo").length} Eigene/Gescannte`
-                    : `${accounts.filter((a) => a.provenance && a.provenance !== "simulated_demo").length} Scanned / Custom`
-                }
-              />
-            )}
+            {portfolioMode !== "imported_data" &&
+              accounts.some((a) => a.provenance && a.provenance !== "simulated_demo") && (
+                <ProvenanceBadge
+                  provenance="public_scan"
+                  lang={lang}
+                  customLabel={
+                    lang === "de"
+                      ? `${accounts.filter((a) => a.provenance && a.provenance !== "simulated_demo").length} Eigene/Gescannte`
+                      : `${accounts.filter((a) => a.provenance && a.provenance !== "simulated_demo").length} Scanned / Custom`
+                  }
+                />
+              )}
           </div>
           <h1 className="mt-2 text-2xl font-semibold text-[var(--ink-primary)] sm:text-[26px]">
-            {simulatedPortfolioMeta
+            {portfolioMode === "imported_data" && importedPortfolioMeta
               ? lang === "de"
-                ? `${simulatedPortfolioMeta.companyDisplayName} — Simuliertes CS-Portfolio & NRR`
-                : `${simulatedPortfolioMeta.companyDisplayName} — Simulated Customer Portfolio & NRR`
-              : portfolioMode === "scaled_120"
+                ? `Importiertes Portfolio — ${importedPortfolioMeta.fileName}`
+                : `Imported Customer Portfolio — ${importedPortfolioMeta.fileName}`
+              : simulatedPortfolioMeta
                 ? lang === "de"
-                  ? "Skaliertes DACH-CS-Portfolio (120 Accounts · High-Touch bis Digital CS)"
-                  : "Scaled DACH CS Operating Model (120 Accounts · High-Touch to Digital CS)"
-                : copy.title}
+                  ? `${simulatedPortfolioMeta.companyDisplayName} — Simuliertes CS-Portfolio & NRR`
+                  : `${simulatedPortfolioMeta.companyDisplayName} — Simulated Customer Portfolio & NRR`
+                : portfolioMode === "scaled_120"
+                  ? lang === "de"
+                    ? "Skaliertes DACH-CS-Portfolio (120 Accounts · High-Touch bis Digital CS)"
+                    : "Scaled DACH CS Operating Model (120 Accounts · High-Touch to Digital CS)"
+                  : copy.title}
           </h1>
           <p className="mt-1 max-w-3xl text-sm text-[var(--ink-secondary)]">
-            {simulatedPortfolioMeta
+            {portfolioMode === "imported_data" && importedPortfolioMeta
               ? lang === "de"
-                ? `Fiktives Demo-Portfolio (${simulatedPortfolioMeta.archetypeLabel.de}), modelliert auf Basis des Live-Scans von ${simulatedPortfolioMeta.sourceDomain}. Alle ARR-, Health- und NRR-Werte sind klar markierte Simulationen.`
-                : `Fictional demo customer book (${simulatedPortfolioMeta.archetypeLabel.en}) tailored to the live scan of ${simulatedPortfolioMeta.sourceDomain}. All ARR, health, and NRR outcomes shown are clearly labeled simulations.`
-              : portfolioMode === "scaled_120"
+                ? `100 % lokal im Browser verarbeitet (${importedPortfolioMeta.completenessPct} % Daten-Vollständigkeit). Health-Scoring, NRR-Simulator, AI-Prioritätenliste, BI & EBRs laufen live auf Ihren importierten Daten.`
+                : `Processed 100% client-side in your browser (${importedPortfolioMeta.completenessPct}% data completeness). Health scoring, NRR simulator, AI Priority Queue, BI, and EBRs are running live on your imported book.`
+              : simulatedPortfolioMeta
                 ? lang === "de"
-                  ? "Demonstrationsmodell für 100+ Kunden: 24 High-Touch Strategic Accounts + 36 Mid-Touch Pod Accounts + 60 automatisierte Digital-CS-Accounts (~8,4 Mio. € ARR) mit KI-Prioritätenliste."
-                  : "100+ account CS operating model: 24 High-Touch Strategic + 36 Mid-Touch Pod + 60 automated Digital CS accounts (~€8.4M ARR) prioritized by the Customer Health Agent."
-                : copy.subtitle}
+                  ? `Fiktives Demo-Portfolio (${simulatedPortfolioMeta.archetypeLabel.de}), modelliert auf Basis des Live-Scans von ${simulatedPortfolioMeta.sourceDomain}. Alle ARR-, Health- und NRR-Werte sind klar markierte Simulationen.`
+                  : `Fictional demo customer book (${simulatedPortfolioMeta.archetypeLabel.en}) tailored to the live scan of ${simulatedPortfolioMeta.sourceDomain}. All ARR, health, and NRR outcomes shown are clearly labeled simulations.`
+                : portfolioMode === "scaled_120"
+                  ? lang === "de"
+                    ? "Demonstrationsmodell für 100+ Kunden: 24 High-Touch Strategic Accounts + 36 Mid-Touch Pod Accounts + 60 automatisierte Digital-CS-Accounts (~8,4 Mio. € ARR) mit KI-Prioritätenliste."
+                    : "100+ account CS operating model: 24 High-Touch Strategic + 36 Mid-Touch Pod + 60 automated Digital CS accounts (~€8.4M ARR) prioritized by the Customer Health Agent."
+                  : copy.subtitle}
           </p>
         </div>
 
@@ -352,6 +381,11 @@ export function PortfolioCommandView({
               role="group"
               aria-label={lang === "de" ? "Portfolio-Skalierung" : "Portfolio Operating Scale"}
             >
+              {portfolioMode === "imported_data" && importedPortfolioMeta && (
+                <span className="rounded-md bg-[var(--accent-primary)] px-2.5 py-1.5 font-medium text-white">
+                  {lang === "de" ? "Import" : "Imported"} ({accounts.length})
+                </span>
+              )}
               {portfolioMode === "simulated_icp" && simulatedPortfolioMeta && (
                 <span className="rounded-md bg-[var(--ink-primary)] px-2.5 py-1.5 font-medium text-[#fcfaf7]">
                   {simulatedPortfolioMeta.companyDisplayName} ({accounts.length})
@@ -392,6 +426,18 @@ export function PortfolioCommandView({
                 {lang === "de" ? "Skaliert (120 · 8,4 Mio. €)" : "Scaled CS (120 · €8.4M)"}
               </button>
             </div>
+          )}
+
+          {onOpenImportModal && (
+            <button
+              id="portfolio-open-import-btn"
+              type="button"
+              onClick={onOpenImportModal}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-xs font-medium text-[var(--ink-primary)] transition hover:bg-[var(--bg-subtle)]"
+            >
+              <Upload className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+              {lang === "de" ? "CSV / JSON" : "Import CSV"}
+            </button>
           )}
 
           {simulatedPortfolioMeta && onSwitchToBenchmarkPortfolio && !onSwitchPortfolioMode && (

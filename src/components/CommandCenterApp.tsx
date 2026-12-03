@@ -41,6 +41,8 @@ import type {
   SpicedBrief,
   WorkspaceTab,
 } from "@/types/cs";
+import { BusinessIntelligenceView } from "./bi/BusinessIntelligenceView";
+import { PortfolioImportModal } from "./bi/PortfolioImportModal";
 import { EbrStudioView } from "./ebr/EbrStudioView";
 import { AboutMikeModal } from "./layout/AboutMikeModal";
 import { WowJourneyStrip } from "./layout/WowJourneyStrip";
@@ -50,6 +52,7 @@ import {
 } from "./playbooks/PlaybooksSignalsView";
 import {
   PortfolioCommandView,
+  type ImportedPortfolioMeta,
   type NewAccountInput,
   type PortfolioScaleMode,
   type SimulatedPortfolioMeta,
@@ -290,10 +293,13 @@ export function CommandCenterApp() {
     )
   );
   const [actionsModified, setActionsModified] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
   const [portfolioMode, setPortfolioMode] =
     useState<PortfolioScaleMode>("benchmark_24");
   const [simulatedPortfolioMeta, setSimulatedPortfolioMeta] =
     useState<SimulatedPortfolioMeta | null>(null);
+  const [importedPortfolioMeta, setImportedPortfolioMeta] =
+    useState<ImportedPortfolioMeta | null>(null);
   const [hasPersistedEdits, setHasPersistedEdits] = useState(false);
   const storageHydrated = useRef(false);
 
@@ -316,6 +322,7 @@ export function CommandCenterApp() {
         simConfig?: NrrSimulationConfig;
         completedActionIds?: Record<string, boolean>;
         simulatedPortfolioMeta?: SimulatedPortfolioMeta | null;
+        importedPortfolioMeta?: ImportedPortfolioMeta | null;
         queuedActions?: QueuedActionItem[];
       };
       if (saved.portfolioMode === "scaled_120") {
@@ -347,6 +354,9 @@ export function CommandCenterApp() {
       if (saved.simulatedPortfolioMeta) {
         setSimulatedPortfolioMeta(saved.simulatedPortfolioMeta);
       }
+      if (saved.importedPortfolioMeta) {
+        setImportedPortfolioMeta(saved.importedPortfolioMeta);
+      }
       if (Array.isArray(saved.queuedActions)) {
         setQueuedActions(saved.queuedActions);
         setActionsModified(true);
@@ -364,6 +374,7 @@ export function CommandCenterApp() {
         actionsModified ||
         portfolioMode !== "benchmark_24" ||
         Boolean(simulatedPortfolioMeta) ||
+        Boolean(importedPortfolioMeta) ||
         portfolioAccounts.length !== PORTFOLIO_ACCOUNTS.length ||
         Object.keys(completedActionIds).length > 0 ||
         JSON.stringify(healthWeights) !== JSON.stringify(DEFAULT_HEALTH_WEIGHTS) ||
@@ -381,6 +392,7 @@ export function CommandCenterApp() {
             simConfig,
             completedActionIds,
             simulatedPortfolioMeta,
+            importedPortfolioMeta,
             queuedActions: actionsModified ? queuedActions : undefined,
           })
         );
@@ -399,6 +411,7 @@ export function CommandCenterApp() {
     simConfig,
     completedActionIds,
     simulatedPortfolioMeta,
+    importedPortfolioMeta,
   ]);
 
   const handleResetWorkspace = useCallback(() => {
@@ -408,6 +421,7 @@ export function CommandCenterApp() {
     setSimConfig({ ...DEFAULT_SIM_CONFIG });
     setCompletedActionIds({});
     setSimulatedPortfolioMeta(null);
+    setImportedPortfolioMeta(null);
     setQueuedActions(
       createSeedActionQueue(
         evaluatePortfolio(PORTFOLIO_ACCOUNTS, DEFAULT_HEALTH_WEIGHTS),
@@ -578,10 +592,79 @@ export function CommandCenterApp() {
     setActionsModified(true);
   }, []);
 
+  const handleQueueBiIntervention = useCallback(
+    (account: EvaluatedAccount, rationale: string) => {
+      const channel =
+        account.healthBand === "healthy" && account.expansionPotential > 0
+          ? "ebr_proposal"
+          : "email";
+      const draft = createDraftActionFromAccount({
+        account,
+        source: "priority_queue",
+        channel,
+        lang,
+        customRationale: rationale,
+      });
+      setQueuedActions((prev) => [draft, ...prev]);
+      setActionsModified(true);
+      setSelectedAccountId(account.id);
+      setPlaybooksSubView("actions");
+      setActiveTab("playbooks");
+      showToast(
+        lang === "de"
+          ? `BI-Empfehlung für ${account.name} im Freigabe-Gate eingereiht`
+          : `Queued BI recommendation for ${account.name} in Human Approval Gate`
+      );
+    },
+    [lang, showToast]
+  );
+
+  const handleConfirmPortfolioImport = useCallback(
+    (payload: {
+      fileName: string;
+      accounts: PortfolioAccount[];
+      completenessPct: number;
+    }) => {
+      const evaluated = evaluatePortfolio(payload.accounts, healthWeights);
+      const savedIds = evaluated
+        .filter((a) => a.healthBand === "risk" || a.contractionRisk > 0)
+        .map((a) => a.id);
+      const expandedIds = evaluated
+        .filter((a) => a.healthBand === "healthy" && a.expansionPotential > 0)
+        .map((a) => a.id);
+
+      setPortfolioAccounts(payload.accounts);
+      setPortfolioMode("imported_data");
+      setSimulatedPortfolioMeta(null);
+      setImportedPortfolioMeta({
+        fileName: payload.fileName,
+        completenessPct: payload.completenessPct,
+      });
+      setSimConfig({
+        mode: payload.accounts.length > 35 ? "macro" : "accounts",
+        savedAccountIds: savedIds,
+        expandedAccountIds: expandedIds,
+        macroSaveRatePct: 65,
+        macroExpansionRatePct: 70,
+      });
+      setCompletedActionIds({});
+      if (payload.accounts[0]) {
+        setSelectedAccountId(payload.accounts[0].id);
+      }
+      showToast(
+        lang === "de"
+          ? `${payload.accounts.length} Accounts aus ${payload.fileName} lokal importiert (Importierte Daten)`
+          : `Imported ${payload.accounts.length} real accounts from ${payload.fileName} locally (Imported Data)`
+      );
+    },
+    [healthWeights, lang, showToast]
+  );
+
   const handleSimulatePortfolioForScan = useCallback(() => {
     const bundle = generateSimulatedPortfolioForScan(activeScan, activeBrief);
     setPortfolioAccounts(bundle.accounts);
     setPortfolioMode("simulated_icp");
+    setImportedPortfolioMeta(null);
     setSimulatedPortfolioMeta({
       sourceDomain: bundle.sourceDomain,
       companyDisplayName: bundle.companyDisplayName,
@@ -608,6 +691,7 @@ export function CommandCenterApp() {
     setPortfolioAccounts(PORTFOLIO_ACCOUNTS);
     setPortfolioMode("benchmark_24");
     setSimulatedPortfolioMeta(null);
+    setImportedPortfolioMeta(null);
     setSimConfig({ ...DEFAULT_SIM_CONFIG });
     setSelectedAccountId(PORTFOLIO_ACCOUNTS[0].id);
     showToast(
@@ -627,6 +711,7 @@ export function CommandCenterApp() {
       setPortfolioAccounts(scaled.accounts);
       setPortfolioMode("scaled_120");
       setSimulatedPortfolioMeta(null);
+      setImportedPortfolioMeta(null);
       setSimConfig({
         mode: "macro",
         savedAccountIds: scaled.defaultSavedIds,
@@ -931,7 +1016,7 @@ export function CommandCenterApp() {
     const viewParam = params.get("view") as WorkspaceTab | null;
     if (
       viewParam &&
-      ["scanner", "portfolio", "playbooks", "ebr", "proof"].includes(viewParam)
+      ["scanner", "portfolio", "bi", "playbooks", "ebr", "proof"].includes(viewParam)
     ) {
       setActiveTab(viewParam);
     }
@@ -985,6 +1070,21 @@ export function CommandCenterApp() {
     (a) => a.healthBand === "risk"
   ).length;
 
+  const activeDatasetProvenance =
+    portfolioMode === "imported_data" ? "imported_data" : "simulated_demo";
+  const activeDatasetLabel =
+    portfolioMode === "imported_data" && importedPortfolioMeta
+      ? `${lang === "de" ? "Import" : "Imported"}: ${importedPortfolioMeta.fileName}`
+      : portfolioMode === "simulated_icp" && simulatedPortfolioMeta
+        ? `${lang === "de" ? "Simuliert für" : "Simulated for"} ${simulatedPortfolioMeta.sourceDomain}`
+        : portfolioMode === "scaled_120"
+          ? lang === "de"
+            ? "Skaliertes DACH CS-Modell"
+            : "Scaled DACH CS Model"
+          : lang === "de"
+            ? "Simuliertes DACH-Benchmark-Portfolio"
+            : "Simulated DACH Benchmark Portfolio";
+
   const navItems: Array<{
     id: WorkspaceTab;
     label: string;
@@ -992,6 +1092,7 @@ export function CommandCenterApp() {
   }> = [
     { id: "scanner", label: copy.nav.scanner },
     { id: "portfolio", label: copy.nav.portfolio },
+    { id: "bi", label: copy.nav.bi },
     {
       id: "playbooks",
       label: copy.nav.playbooks,
@@ -1014,13 +1115,13 @@ export function CommandCenterApp() {
             >
               Mike Buesch
             </button>
-            <span className="hidden text-xs text-[var(--ink-muted)] sm:inline">
+            <span className="hidden text-xs text-[var(--ink-muted)] xl:inline">
               / Customer Success OS
             </span>
           </div>
 
           <nav
-            className="hidden items-center gap-6 md:flex"
+            className="hidden items-center gap-5 md:flex"
             aria-label="Workspace Navigation"
           >
             {navItems.map((item) => {
@@ -1205,8 +1306,32 @@ export function CommandCenterApp() {
               portfolioMode={portfolioMode}
               onSwitchPortfolioMode={handleSwitchPortfolioMode}
               simulatedPortfolioMeta={simulatedPortfolioMeta}
+              importedPortfolioMeta={importedPortfolioMeta}
               onSwitchToBenchmarkPortfolio={handleSwitchToBenchmarkPortfolio}
+              onOpenImportModal={() => setImportModalOpen(true)}
               lang={lang}
+            />
+          )}
+
+          {activeTab === "bi" && (
+            <BusinessIntelligenceView
+              accounts={evaluatedAccounts}
+              simConfig={simConfig}
+              executedActions={queuedActions}
+              datasetProvenance={activeDatasetProvenance}
+              datasetLabel={activeDatasetLabel}
+              lang={lang}
+              onOpenImportModal={() => setImportModalOpen(true)}
+              onOpenPlaybook={(id) => {
+                setSelectedAccountId(id);
+                setPlaybooksSubView("playbook");
+                setActiveTab("playbooks");
+              }}
+              onOpenEbr={(id) => {
+                setSelectedAccountId(id);
+                setActiveTab("ebr");
+              }}
+              onQueueAccountIntervention={handleQueueBiIntervention}
             />
           )}
 
@@ -1309,6 +1434,13 @@ export function CommandCenterApp() {
         open={aboutOpen}
         onClose={() => setAboutOpen(false)}
         lang={lang}
+      />
+
+      <PortfolioImportModal
+        open={importModalOpen}
+        lang={lang}
+        onClose={() => setImportModalOpen(false)}
+        onConfirmImport={handleConfirmPortfolioImport}
       />
     </div>
   );
