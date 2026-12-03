@@ -819,7 +819,7 @@ export function CommandCenterApp() {
         setActivePresetId(null);
         setActiveScan(data.scan);
         setDefaultSpend(
-          data.scan.businessContext.inferredModel === "E-Commerce" ? 75000 : 50000
+          data.scan.businessContext.inferredModel === "E-Commerce" ? 6000 : 5000
         );
         setDefaultRoas(
           data.scan.businessContext.inferredModel === "E-Commerce" ? 4.0 : 3.5

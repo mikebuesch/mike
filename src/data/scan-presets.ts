@@ -16,7 +16,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
     },
     industry: "E-Commerce",
     country: "DE",
-    defaultSpendMonthly: 85000,
+    defaultSpendMonthly: 5000,
     defaultRoas: 4.2,
     scan: {
       domain: "alpentrail-outdoors.de",
@@ -106,8 +106,8 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             de: "Cookiebot + GTM + Google Ads (AW-948271042) sind aktiv, jedoch fehlt der Consent-Mode-v2-Default vor dem GTM-Load, rund 32 % der deutschen Opt-out-Conversions bleiben für Smart Bidding unmodelliert.",
           },
           csHook: {
-            en: "Business impact: Orders still land in Shopware, but Smart Bidding trains on ~37% fewer signals, fixing CMv2 + sGTM typically improves media efficiency by ~3–4% (~€35k/yr on €85k/mo spend).",
-            de: "Business-Impact: Bestellungen landen weiterhin in Shopware, aber Smart Bidding lernt mit ~37 % weniger Signalen. CMv2 + sGTM heben die Media-Effizienz realistisch um ~3–4 % (~35 T€/Jahr bei 85 T€/Mo. Budget).",
+            en: "Business impact: Orders still land in Shopware, but Smart Bidding trains on ~37% fewer signals, fixing CMv2 + sGTM typically improves media efficiency by ~3–4% (~€2.1k/yr on €5k/mo spend).",
+            de: "Business-Impact: Bestellungen landen weiterhin in Shopware, aber Smart Bidding lernt mit ~37 % weniger Signalen. CMv2 + sGTM heben die Media-Effizienz realistisch um ~3–4 % (~2,1 T€/Jahr bei 5 T€/Mo. Budget).",
           },
         },
         {
@@ -145,7 +145,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         engine: "preset",
         cached: true,
         executiveSummary:
-          "AlpenTrail Outdoors runs a multi-market DACH Shopware store with active Google Ads & Meta investment, yet lacks observable Consent Mode v2 initialization and server-side tagging (Maturity: 54/100). At a realistic ~32% German opt-out rate plus ~8% browser/ITP loss, ~37% of conversions remain invisible to Smart Bidding, creating a clean ~3–4% (~€35k/yr) media-efficiency opportunity.",
+          "AlpenTrail Outdoors runs a multi-market DACH Shopware store with active Google Ads & Meta investment, yet lacks observable Consent Mode v2 initialization and server-side tagging (Maturity: 54/100). At a realistic ~32% German opt-out rate plus ~8% browser/ITP loss, ~37% of conversions remain invisible to Smart Bidding, creating a clean ~3–4% (~€2.1k/yr on €5k/mo spend) media-efficiency opportunity.",
         spiced: {
           situation:
             "Mid-market DACH Shopware retailer running GTM, GA4, Google Ads (AW-948271042), Meta Pixel, Klaviyo, and Cookiebot across DE/AT/CH.",
@@ -155,7 +155,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             "Google Ads & Meta scripts visible directly in HTML risk firing inconsistently across Shopware checkout updates.",
           ],
           impact:
-            "At €85k/mo ad spend and 4.2x blended ROAS, ~€134k/mo of existing Shopware sales remain invisible to ad algorithms (NOT lost sales, but missing bidding data). Restoring ~23.5 pts of signal visibility typically improves Smart Bidding media efficiency by ~3.5% (~€35k/yr saved; effective ROAS ~4.2x → ~4.35x).",
+            "At €5k/mo ad spend and 4.2x blended ROAS, ~€7.9k/mo of existing Shopware sales remain invisible to ad algorithms (NOT lost sales, but missing bidding data). Restoring ~23.6 pts of signal visibility typically improves Smart Bidding media efficiency by ~3.5% (~€2.1k/yr saved; effective ROAS ~4.2x → ~4.35x).",
           criticalEvent:
             "Spring/Summer outdoor peak season ramp-up and Q2 PMax budget sign-off require CFO-trusted attribution within 60 days.",
           expectedDecisionCriteria: [
@@ -254,7 +254,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         engine: "preset",
         cached: true,
         executiveSummary:
-          "AlpenTrail Outdoors betreibt einen DACH-Shopware-Store mit aktivem Google-Ads- & Meta-Budget, jedoch ohne sichtbaren Consent-Mode-v2-Default und ohne Server-Side-Tracking (Reifegrad: 54/100). Bei realistischen ~32 % DACH-Opt-out plus ~8 % Browser-/ITP-Verlust bleiben ~37 % der Conversions fürs Smart Bidding unsichtbar, ein sauberer ~3–4 % (~35 T€/Jahr) Effizienzhebel.",
+          "AlpenTrail Outdoors betreibt einen DACH-Shopware-Store mit aktivem Google-Ads- & Meta-Budget, jedoch ohne sichtbaren Consent-Mode-v2-Default und ohne Server-Side-Tracking (Reifegrad: 54/100). Bei realistischen ~32 % DACH-Opt-out plus ~8 % Browser-/ITP-Verlust bleiben ~37 % der Conversions fürs Smart Bidding unsichtbar, ein sauberer ~3–4 % (~2,1 T€/Jahr bei 5 T€/Mo. Budget) Effizienzhebel.",
         spiced: {
           situation:
             "Mittelständischer DACH-Shopware-Händler mit GTM (GTM-K84M2Q9), GA4, Google Ads (AW-948271042), Meta Pixel, Klaviyo und Cookiebot in DE/AT/CH.",
@@ -264,7 +264,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             "Direkt im HTML sichtbare Ads-/Meta-Skripte erhöhen das Risiko inkonsistenter Auslösung nach Shopware-Checkout-Updates.",
           ],
           impact:
-            "Bei 85.000 €/Monat Media-Budget und 4,2x ROAS bleiben ~134 T€/Monat an realen Shopware-Bestellungen fürs Ad-Bidding unsichtbar (KEIN verlorener Umsatz, aber fehlende Trainingsdaten). Das Schließen dieser Lücke (+23,5 Pkt. Sichtbarkeit) spart realistisch ~3,5 % Budgeteffizienz (~35 T€/Jahr; ROAS ~4,2x → ~4,35x).",
+            "Bei 5.000 €/Monat Media-Budget und 4,2x ROAS bleiben ~7,9 T€/Monat an realen Shopware-Bestellungen fürs Ad-Bidding unsichtbar (KEIN verlorener Umsatz, aber fehlende Trainingsdaten). Das Schließen dieser Lücke (+23,6 Pkt. Sichtbarkeit) spart realistisch ~3,5 % Budgeteffizienz (~2,1 T€/Jahr; ROAS ~4,2x → ~4,35x).",
           criticalEvent:
             "Der Hochlauf zur Frühjahr/Sommer-Saison und die Q2-Budgetfreigabe für PMax erfordern binnen 60 Tagen belastbare, CFO-feste Attributionszahlen.",
           expectedDecisionCriteria: [
@@ -367,7 +367,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
     },
     industry: "B2B SaaS",
     country: "DE",
-    defaultSpendMonthly: 120000,
+    defaultSpendMonthly: 6000,
     defaultRoas: 3.6,
     scan: {
       domain: "feedflow-dach.io",
@@ -698,7 +698,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
     },
     industry: "Industrial D2C",
     country: "CH",
-    defaultSpendMonthly: 55000,
+    defaultSpendMonthly: 4000,
     defaultRoas: 3.1,
     scan: {
       domain: "helvetiamed-diagnostics.ch",
@@ -993,12 +993,12 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
     id: "klangwerk-shopify",
     label: "KlangWerk.de",
     tagline: {
-      en: "Berlin Shopify Plus DTC: Heavy Ad Spend, No sGTM",
-      de: "Berliner Shopify Plus DTC: Hohes Ad-Budget, kein sGTM",
+      en: "Berlin Shopify Plus DTC: Multi-Channel Paid Spend, No sGTM",
+      de: "Berliner Shopify Plus DTC: Multi-Channel-Budget, kein sGTM",
     },
     industry: "E-Commerce",
     country: "DE",
-    defaultSpendMonthly: 160000,
+    defaultSpendMonthly: 8000,
     defaultRoas: 3.8,
     scan: {
       domain: "klangwerk-audio.de",
@@ -1083,16 +1083,16 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
           id: "sgtm-high-spend",
           severity: "opportunity",
           title: {
-            en: "High Paid Spend Across 3 Ad Networks Without Server-Side Deduplication",
-            de: "Hohes Budget auf 3 Werbenetzwerken ohne Server-Side-Deduplizierung",
+            en: "Multi-Channel Paid Spend Across 3 Ad Networks Without Server-Side Deduplication",
+            de: "Multi-Channel-Budget auf 3 Werbenetzwerken ohne Server-Side-Deduplizierung",
           },
           detail: {
-            en: "Google Ads, Meta, and TikTok all run client-side on Shopify Plus. Moving to first-party sGTM + CAPI deduplication unlocks major signal quality & page-speed gains.",
-            de: "Google Ads, Meta und TikTok laufen rein client-seitig auf Shopify Plus. First-Party-sGTM + CAPI-Deduplizierung liefert deutliche Signal- & Speed-Gewinne.",
+            en: "Google Ads, Meta, and TikTok all run client-side on Shopify Plus. Moving to first-party sGTM + CAPI deduplication unlocks cleaner signal quality & faster storefront speed.",
+            de: "Google Ads, Meta und TikTok laufen rein client-seitig auf Shopify Plus. First-Party-sGTM + CAPI-Deduplizierung liefert sauberere Signale & schnellere Ladezeiten.",
           },
           csHook: {
-            en: "At €160k+/mo spend, even a 4–6% attribution & bidding lift pays back sGTM in under 30 days.",
-            de: "Bei >160.000 €/Monat Spend amortisiert sich sGTM schon bei 4–6 % Effizienzgewinn in unter 30 Tagen.",
+            en: "At €8k/mo across three paid networks, clean server-side deduplication protects EMQ and prevents double-counted ROAS as Q4 budgets scale.",
+            de: "Bei 8.000 €/Monat über drei Paid-Kanäle schützt saubere Server-Side-Deduplizierung die EMQ und verhindert doppelte ROAS-Zählung im Q4.",
           },
         },
       ],
@@ -1114,10 +1114,10 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         engine: "preset",
         cached: true,
         executiveSummary:
-          "KlangWerk runs a sophisticated Shopify Plus DTC stack (Usercentrics, Consent Mode v2, Klaviyo, Google Ads, Meta, TikTok. Maturity: 68/100), but still relies purely on client-side tagging across three heavy paid channels. At €160k/mo spend, upgrading to first-party sGTM + CAPI deduplication is a fast, high-ROI commercial expansion play.",
+          "KlangWerk runs a clean Shopify Plus DTC stack (Usercentrics, Consent Mode v2, Klaviyo, Google Ads, Meta, TikTok. Maturity: 68/100), but still relies purely on client-side tagging across three paid channels. At €8k/mo spend scaling into Q4, upgrading to first-party sGTM + CAPI deduplication eliminates cross-channel double-counting and strengthens Event Match Quality.",
         spiced: {
           situation:
-            "Fast-scaling Berlin Shopify Plus audio DTC brand investing aggressively across Google Ads, Meta, and TikTok with Klaviyo retention and Usercentrics CMP.",
+            "Growing Berlin Shopify Plus audio DTC brand investing across Google Ads, Meta, and TikTok (€8k/mo baseline) with Klaviyo retention and Usercentrics CMP.",
           painAndRiskSignals: [
             "Three client-side ad pixels compete on checkout/landing pages, creating Safari ITP loss, double-counted cross-channel attribution, and Core Web Vitals drag.",
             "High-ticket €299–€599 headphones suffer 10–21 day multi-device research journeys where client-side cookies drop off before purchase.",
@@ -1128,7 +1128,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
           criticalEvent:
             "Upcoming Q4 / Black Friday spend surge (2–3x normal monthly budgets) magnifies every 1% of attribution distortion.",
           expectedDecisionCriteria: [
-            "Sub-30-day payback on implementation effort via recovered bidding efficiency",
+            "Clean cross-channel deduplication ahead of Q4 peak budgets",
             "Clean Shopify Plus Checkout Extensibility compatibility",
             "Unified MER (Marketing Efficiency Ratio) truth across agency & internal growth team",
           ],
@@ -1140,9 +1140,9 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Blended MER, new-customer CAC (nCAC), and profitable scaling across Google, Meta, and TikTok.",
             openingHook:
-              "KlangWerk already nailed Consent Mode v2 + Usercentrics, the next €100k+ annual lever is eliminating client-side ITP loss across Google, Meta, and TikTok before Q4 budgets double.",
+              "KlangWerk already nailed Consent Mode v2 + Usercentrics, the next high-leverage step is eliminating client-side ITP loss and cross-channel double-counting before Q4 budgets double.",
             discoveryQuestions: [
-              "When Meta, TikTok, and Google all claim the same headphone sale, how does leadership decide where the next €50k goes?",
+              "When Meta, TikTok, and Google all claim the same headphone sale, how does leadership decide where the next €5k goes?",
               "How much has new-customer CAC risen over the past two quarters on non-brand traffic?",
               "What level of incremental ROAS proof would justify expanding your analytics/CS scope this quarter?",
             ],
@@ -1208,7 +1208,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         ],
         outreachDraft: {
           subject: "Shopify Plus sGTM & Q4 signal efficiency idea for klangwerk-audio.de",
-          body: "Hi [Name],\n\nGreat to see KlangWerk already running Usercentrics + Consent Mode v2 cleanly on Shopify Plus. One quick observation: Google Ads, Meta, and TikTok are still running purely client-side.\n\nFor a high-ticket DTC audio brand scaling into Q4, Safari ITP and missing server-side deduplication typically leave 5–10% bidding efficiency on the table, easily six figures annually at scale.\n\nI put together a quick sGTM + MER impact brief, worth a 15-minute chat next week?\n\nBest,\nMike Buesch",
+          body: "Hi [Name],\n\nGreat to see KlangWerk already running Usercentrics + Consent Mode v2 cleanly on Shopify Plus. One quick observation: Google Ads, Meta, and TikTok are still running purely client-side.\n\nFor a high-ticket DTC audio brand scaling into Q4, Safari ITP and missing server-side deduplication typically distort channel attribution and leave measurable bidding efficiency on the table.\n\nI put together a quick sGTM + MER impact brief, worth a 15-minute chat next week?\n\nBest,\nMike Buesch",
         },
       },
       de: {
@@ -1218,10 +1218,10 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         engine: "preset",
         cached: true,
         executiveSummary:
-          "KlangWerk betreibt einen starken Shopify-Plus-DTC-Stack (Usercentrics, Consent Mode v2, Klaviyo, Google Ads, Meta, TikTok. Reifegrad: 68/100), setzt aber bei allen drei Paid-Kanälen noch rein auf Client-Side-Tagging. Bei 160.000 €/Monat Media-Budget liefert ein Upgrade auf First-Party-sGTM + CAPI-Deduplizierung einen schnellen, sechsstelligen Jahreshebel.",
+          "KlangWerk betreibt einen starken Shopify-Plus-DTC-Stack (Usercentrics, Consent Mode v2, Klaviyo, Google Ads, Meta, TikTok. Reifegrad: 68/100), setzt aber bei allen drei Paid-Kanälen noch rein auf Client-Side-Tagging. Bei 8.000 €/Monat Media-Budget vor dem Q4-Peak beseitigt First-Party-sGTM + CAPI-Deduplizierung Doppelzählungen und stärkt die Event Match Quality.",
         spiced: {
           situation:
-            "Stark wachsende Berliner Shopify-Plus-DTC-Marke mit hohen Budgets auf Google Ads, Meta und TikTok sowie Klaviyo und Usercentrics.",
+            "Wachsende Berliner Shopify-Plus-DTC-Marke mit Multi-Channel-Budgets auf Google Ads, Meta und TikTok (8.000 €/Mo. Basis) sowie Klaviyo und Usercentrics.",
           painAndRiskSignals: [
             "Drei client-seitige Werbe-Pixel konkurrieren im Browser: Safari-ITP-Verlust, Doppelzählungen zwischen Kanälen und langsamere Ladezeiten.",
             "Hochpreisige Kopfhörer (299–599 €) haben 10–21-tägige Multi-Device-Journeys, bei denen Client-Side-Cookies vor dem Kauf auslaufen.",
@@ -1232,7 +1232,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
           criticalEvent:
             "Im anstehenden Q4-/Black-Friday-Geschäft (2–3x Monatsbudget) schlägt jedes Prozent Attributionsfehler sofort auf die Marge durch.",
           expectedDecisionCriteria: [
-            "Amortisation in <30 Tagen durch messbar effizienteres Smart Bidding",
+            "Saubere Cross-Channel-Deduplizierung vor den Q4-Peak-Budgets",
             "Volle Kompatibilität mit Shopify Plus Checkout Extensibility",
             "Einheitliche MER-/nCAC-Wahrheit zwischen internem Growth-Team und Agentur",
           ],
@@ -1244,9 +1244,9 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             primaryCareAbout:
               "Blended MER, Neukunden-CAC (nCAC) und profitables Skalieren über Google, Meta und TikTok.",
             openingHook:
-              "Usercentrics und Consent Mode v2 sitzen bei KlangWerk bereits sauber. Der nächste sechsstellige Hebel ist das Schließen der client-seitigen ITP-Lücke vor dem Q4-Peak.",
+              "Usercentrics und Consent Mode v2 sitzen bei KlangWerk bereits sauber. Der nächste wichtige Hebel ist das Schließen der client-seitigen ITP-Lücke und Doppelzählungen vor dem Q4-Peak.",
             discoveryQuestions: [
-              "Wenn Meta, TikTok und Google denselben Verkauf beanspruchen, woran machen Sie die nächsten 50.000 € Budgetverteilung fest?",
+              "Wenn Meta, TikTok und Google denselben Verkauf beanspruchen, woran machen Sie die nächsten 5.000 € Budgetverteilung fest?",
               "Wie hat sich Ihr Neukunden-CAC im Non-Brand-Traffic in den letzten zwei Quartalen entwickelt?",
               "Welcher Nachweis beim inkrementellen ROAS würde eine Ausbaustufe in diesem Quartal sofort rechtfertigen?",
             ],
@@ -1312,7 +1312,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
         ],
         outreachDraft: {
           subject: "Shopify-Plus sGTM & Q4-Effizienz-Impuls für klangwerk-audio.de",
-          body: "Guten Tag [Name],\n\nsehr stark, dass Usercentrics und Consent Mode v2 bei KlangWerk auf Shopify Plus bereits sauber stehen. Ein spannender Hebel fiel mir dabei auf: Google Ads, Meta und TikTok laufen noch komplett client-seitig.\n\nBei höherpreisigen DTC-Produkten kosten Safari ITP und fehlende Server-Side-Deduplizierung vor dem Q4 oft 5–10 % Bidding-Effizienz, aufs Jahr schnell sechsstellig.\n\nIch habe dazu ein kurzes sGTM- & MER-Brief skizziert. Haben Sie nächste Woche 15 Minuten für einen praxisnahen Austausch?\n\nBeste Grüße\nMike Buesch",
+          body: "Guten Tag [Name],\n\nsehr stark, dass Usercentrics und Consent Mode v2 bei KlangWerk auf Shopify Plus bereits sauber stehen. Ein spannender Hebel fiel mir dabei auf: Google Ads, Meta und TikTok laufen noch komplett client-seitig.\n\nBei höherpreisigen DTC-Produkten verzerren Safari ITP und fehlende Server-Side-Deduplizierung vor dem Q4 häufig die Kanal-Attribution und verschenken messbare Bidding-Effizienz.\n\nIch habe dazu ein kurzes sGTM- & MER-Brief skizziert. Haben Sie nächste Woche 15 Minuten für einen praxisnahen Austausch?\n\nBeste Grüße\nMike Buesch",
         },
       },
     },
@@ -1326,7 +1326,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
     },
     industry: "B2B SaaS",
     country: "AT",
-    defaultSpendMonthly: 48000,
+    defaultSpendMonthly: 4500,
     defaultRoas: 3.4,
     scan: {
       domain: "donaupay-b2b.at",
@@ -1633,7 +1633,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
     },
     industry: "Agency Partner",
     country: "DE",
-    defaultSpendMonthly: 32000,
+    defaultSpendMonthly: 3500,
     defaultRoas: 4.5,
     scan: {
       domain: "rheinpeak-digital.de",
@@ -1940,7 +1940,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
     },
     industry: "Industrial D2C",
     country: "DE",
-    defaultSpendMonthly: 62000,
+    defaultSpendMonthly: 4000,
     defaultRoas: 3.9,
     scan: {
       domain: "bergmann-werkzeuge.de",
@@ -2005,7 +2005,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             de: "GA4 und Google Ads sind fest in Magento-Templates eingebettet statt über GTM gesteuert, hohe IT-Abhängigkeit und Bruchgefahr bei Shop-Updates.",
           },
           csHook: {
-            en: "Frame GTM + Consent Mode v2 consolidation as freeing up scarce internal Magento IT capacity while protecting €62k/mo paid efficiency.",
+            en: "Frame GTM + Consent Mode v2 consolidation as freeing up scarce internal Magento IT capacity while protecting €4k/mo paid efficiency.",
             de: "GTM- & Consent-Mode-v2-Konsolidierung als Entlastung knapper Magento-IT-Kapazitäten bei gleichzeitiger Effizienzsteigerung positionieren.",
           },
         },
@@ -2038,7 +2038,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             "B2B invoice/bulk orders often bypass standard checkout thank-you events, skewing bidding toward low-margin single-item B2C purchases.",
           ],
           impact:
-            "Moving to GTM + Consent Mode v2 + B2B order-value signals immediately cuts IT tickets and redirects €62k/mo media spend toward higher-margin industrial baskets.",
+            "Moving to GTM + Consent Mode v2 + B2B order-value signals immediately cuts IT tickets and redirects €4k/mo media spend toward higher-margin industrial baskets.",
           criticalEvent:
             "Upcoming Magento release cycle and Q2 B2B trade-season push require clean, IT-independent campaign measurement.",
           expectedDecisionCriteria: [
@@ -2142,7 +2142,7 @@ const RAW_SCAN_PRESETS: RawScanPreset[] = [
             "B2B-Rechnungskäufe und Großbestellungen werden im Standard-Checkout häufig unterbewertet. Kampagnen optimieren dann auf kleine B2C-Warenkörbe.",
           ],
           impact:
-            "GTM + Consent Mode v2 + B2B-Warenkorbsignale senken IT-Tickets dauerhaft und lenken 62.000 €/Monat Media-Budget gezielt auf margenstarke Gewerbeaufträge.",
+            "GTM + Consent Mode v2 + B2B-Warenkorbsignale senken IT-Tickets dauerhaft und lenken 4.000 €/Monat Media-Budget gezielt auf margenstarke Gewerbeaufträge.",
           criticalEvent:
             "Das nächste Magento-Release und die kommende Handwerks-Saison erfordern saubere, IT-unabhängige Messbarkeit.",
           expectedDecisionCriteria: [

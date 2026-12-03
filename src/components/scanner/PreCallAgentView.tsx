@@ -143,7 +143,8 @@ export function PreCallAgentView({
   const [manualHeadHtml, setManualHeadHtml] = useState("");
 
   // Attribution & Signal-Loss Calculator state (auto-synced on new scan)
-  const [monthlySpend, setMonthlySpend] = useState(defaultSpendMonthly);
+  const clampSpend = (v: number) => Math.min(50000, Math.max(3000, v));
+  const [monthlySpend, setMonthlySpend] = useState(() => clampSpend(defaultSpendMonthly));
   const [blendedRoas, setBlendedRoas] = useState(defaultRoas);
   const [optOutRate, setOptOutRate] = useState(32);
   const [calcCmV2, setCalcCmV2] = useState(activeScan.hasConsentModeV2Hint);
@@ -154,7 +155,7 @@ export function PreCallAgentView({
   useEffect(() => {
     setCalcCmV2(activeScan.hasConsentModeV2Hint);
     setCalcSgtm(activeScan.hasServerSideHint);
-    setMonthlySpend(defaultSpendMonthly);
+    setMonthlySpend(clampSpend(defaultSpendMonthly));
     setBlendedRoas(defaultRoas);
     setManualDomain(activeScan.domain);
     if (activeScan.wafBlocked) {
@@ -800,8 +801,8 @@ export function PreCallAgentView({
                   id="calc-spend"
                   type="range"
                   min={3000}
-                  max={400000}
-                  step={1000}
+                  max={50000}
+                  step={500}
                   value={monthlySpend}
                   onChange={(e) => setMonthlySpend(Number(e.target.value))}
                   className="cs-slider"

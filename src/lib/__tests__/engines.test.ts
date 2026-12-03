@@ -61,12 +61,17 @@ describe("DACH Portfolio Data Integrity", () => {
     expect(byCountry).toEqual({ DE: 14, CH: 6, AT: 4 });
   });
 
-  it("includes curated instant DACH presets with valid DE and EN briefs", () => {
+  it("includes curated instant DACH presets with valid DE and EN briefs averaging €5,000/mo ad spend within €3k-€50k", () => {
     expect(SCAN_PRESETS.length).toBeGreaterThanOrEqual(5);
+    let spendSum = 0;
     for (const preset of SCAN_PRESETS) {
       expect(SpicedBriefPayloadSchema.safeParse(preset.briefs.en).success).toBe(true);
       expect(SpicedBriefPayloadSchema.safeParse(preset.briefs.de).success).toBe(true);
+      expect(preset.defaultSpendMonthly).toBeGreaterThanOrEqual(3000);
+      expect(preset.defaultSpendMonthly).toBeLessThanOrEqual(50000);
+      spendSum += preset.defaultSpendMonthly;
     }
+    expect(spendSum / SCAN_PRESETS.length).toBe(5000);
   });
 });
 
