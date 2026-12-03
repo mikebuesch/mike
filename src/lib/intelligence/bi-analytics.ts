@@ -110,6 +110,7 @@ export interface ExecutiveBiSnapshot {
     cacPaybackMonths: number;
     annualizedChurnRateUsedPct: number;
   };
+  hasHistoricalSeries: boolean;
   quarterlySeries: QuarterlyBiPoint[];
   periodDeltas: {
     qoqArrDeltaPct: number;
@@ -129,12 +130,18 @@ const SEGMENTS: AccountSegment[] = [
   "Industrial D2C",
 ];
 
-const SEGMENT_BENCHMARK_CAC: Record<AccountSegment, number> = {
-  "E-Commerce": 18500,
-  "B2B SaaS": 24000,
-  "Agency Partner": 14000,
-  "Industrial D2C": 21000,
+/**
+ * Modeled DACH B2B SaaS CAC benchmark scaled proportionally to segment ARPA
+ * (~0.9x-1.25x ACV, corresponding to realistic 14-19 mo payback and 3.5x-6.5x LTV:CAC).
+ */
+const SEGMENT_CAC_ARPA_MULTIPLIER: Record<AccountSegment, number> = {
+  "E-Commerce": 1.05,
+  "B2B SaaS": 1.25,
+  "Agency Partner": 0.9,
+  "Industrial D2C": 1.15,
 };
+
+const MIN_BENCHMARK_CAC_EUR = 8000;
 
 const GROSS_MARGIN_BENCHMARK = 0.78;
 
@@ -244,37 +251,39 @@ export function computeExecutiveBiSnapshot(
     return sum + (delta?.arrDefendedEur ?? 0);
   }, 0);
 
-  // Transparent modeled LTV:CAC & CAC Payback derived directly from active ARPA & net retention floor
+  // Transparent modeled LTV:CAC & CAC Payback derived from active ARPA & projected GRR
+  // Long-run annualized attrition clamped to 10%-35% (10-year max SaaS lifetime cap) with no hidden fudge factor.
   const effectiveAnnualChurnPct = Math.max(
-    6,
-    Math.min(28, Number((100 - waterfall.projectedGrrPct + 4).toFixed(1)))
+    10,
+    Math.min(35, Number((100 - waterfall.projectedGrrPct).toFixed(1)))
   );
-  const totalWeightedCac = accounts.reduce(
-    (sum, a) => sum + (SEGMENT_BENCHMARK_CAC[a.segment] ?? 19500),
-    0
-  );
-  const blendedCacEur = count > 0 ? Math.round(totalWeightedCac / count) : 19500;
+  const accountsWithArr = accounts.filter((a) => a.arr > 0);
+  const totalWeightedCac = accountsWithArr.reduce((sum, a) => {
+    const mult = SEGMENT_CAC_ARPA_MULTIPLIER[a.segment] ?? 1.1;
+    return sum + Math.max(MIN_BENCHMARK_CAC_EUR, Math.round(a.arr * mult));
+  }, 0);
+  const blendedCacEur =
+    accountsWithArr.length > 0 ? Math.round(totalWeightedCac / accountsWithArr.length) : 0;
   const modeledLtvEur =
-    effectiveAnnualChurnPct > 0
+    effectiveAnnualChurnPct > 0 && arpaEur > 0
       ? Math.round((arpaEur * GROSS_MARGIN_BENCHMARK) / (effectiveAnnualChurnPct / 100))
       : 0;
   const ltvToCacRatio =
     blendedCacEur > 0 ? Number((modeledLtvEur / blendedCacEur).toFixed(1)) : 0;
   const monthlyGrossProfitPerAcct = (arpaEur / 12) * GROSS_MARGIN_BENCHMARK;
   const cacPaybackMonths =
-    monthlyGrossProfitPerAcct > 0
+    monthlyGrossProfitPerAcct > 0 && blendedCacEur > 0
       ? Number((blendedCacEur / monthlyGrossProfitPerAcct).toFixed(1))
       : 0;
 
-  // Quarterly Q1-Q4 trajectory reconciled to active portfolio's ebr.quarterlyTrend & ending ARR
+  // Quarterly Q1-Q4 trajectory anchored on fixed historical baseline factors (never retroactively
+  // altered by forward-looking What-If NRR simulator sliders). If records have no historical trend
+  // (e.g., single-snapshot CSV import), keep Q1-Q4 flat at current baseline rather than inventing history.
   const quarters: Array<"Q1" | "Q2" | "Q3" | "Q4"> = ["Q1", "Q2", "Q3", "Q4"];
-  const nrrGrowthFactor = Math.max(0.88, Math.min(1.25, waterfall.projectedNrrPct / 100));
-  const arrCurveFactors = [
-    Number((1 / Math.pow(nrrGrowthFactor, 0.75)).toFixed(4)),
-    Number((1 / Math.pow(nrrGrowthFactor, 0.5)).toFixed(4)),
-    Number((1 / Math.pow(nrrGrowthFactor, 0.25)).toFixed(4)),
-    1,
-  ];
+  const hasHistoricalSeries = accounts.some((a) => a.ebr.quarterlyTrend.length >= 4);
+  const arrCurveFactors = hasHistoricalSeries
+    ? [0.925, 0.95, 0.975, 1]
+    : [1, 1, 1, 1];
 
   const quarterlySeries: QuarterlyBiPoint[] = quarters.map((q, qIdx) => {
     let qAdoptSum = 0;
@@ -323,12 +332,21 @@ export function computeExecutiveBiSnapshot(
           )
         : 0;
     const segArpa = segAccounts.length > 0 ? segArr / segAccounts.length : 0;
-    const segCac = SEGMENT_BENCHMARK_CAC[segment];
-    const segChurnPct = Math.max(6, Math.min(30, 100 - segWf.projectedGrrPct + 4));
-    const segLtv = Math.round((segArpa * GROSS_MARGIN_BENCHMARK) / (segChurnPct / 100));
+    const segCac =
+      segArpa > 0
+        ? Math.max(
+            MIN_BENCHMARK_CAC_EUR,
+            Math.round(segArpa * SEGMENT_CAC_ARPA_MULTIPLIER[segment])
+          )
+        : 0;
+    const segChurnPct = Math.max(10, Math.min(35, Number((100 - segWf.projectedGrrPct).toFixed(1))));
+    const segLtv =
+      segArpa > 0
+        ? Math.round((segArpa * GROSS_MARGIN_BENCHMARK) / (segChurnPct / 100))
+        : 0;
     const segLtvCac = segCac > 0 ? Number((segLtv / segCac).toFixed(1)) : 0;
     const segPayback =
-      segArpa > 0
+      segArpa > 0 && segCac > 0
         ? Number((segCac / ((segArpa / 12) * GROSS_MARGIN_BENCHMARK)).toFixed(1))
         : 0;
 
@@ -480,6 +498,7 @@ export function computeExecutiveBiSnapshot(
       cacPaybackMonths,
       annualizedChurnRateUsedPct: effectiveAnnualChurnPct,
     },
+    hasHistoricalSeries,
     quarterlySeries,
     periodDeltas,
     segmentCohorts,
@@ -581,7 +600,7 @@ export function generateDeterministicBiAnalysis(
           : `Led by ${topExpanders.map((a) => `${a.name} (+€${Math.round(a.expansionPotential / 1000)}k)`).join(", ")}. Executing structured EBR expansion plays lifts NRR from ${snapshot.baselineNrrPct}% to ${snapshot.projectedNrrPct}%.`,
       recommendation:
         lang === "de"
-          ? `EBR-ROI-Präsentation mit verifiziertem Payback (<4 Monate) 90–120 Tage vor Renewal einplanen.`
+          ? `Executive-EBR-Business-Case 90–120 Tage vor Renewal einplanen, um Multi-Brand- und Add-on-Expansion strukturiert zu sichern.`
           : `Schedule executive EBR ROI readouts 90–120 days ahead of renewal to capture multi-brand and add-on expansion.`,
       citedAccounts: topExpanders.map((a) => ({
         id: a.id,

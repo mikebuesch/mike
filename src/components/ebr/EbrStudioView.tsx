@@ -40,15 +40,37 @@ function SlideCanvas({
   lang,
   completedActionIds,
   executedActions = [],
+  isPrintMode = false,
+  presenterName,
 }: {
   slideIndex: number;
   account: EvaluatedAccount;
   lang: Lang;
   completedActionIds: Record<string, boolean>;
   executedActions?: QueuedActionItem[];
+  isPrintMode?: boolean;
+  presenterName?: string;
 }) {
   const copy = UI_COPY[lang].ebr;
   const pillarsCopy = UI_COPY[lang].portfolio.pillars;
+
+  const isImported = account.provenance === "imported_data";
+  const resolvedPresenter =
+    presenterName?.trim() ||
+    (isImported ? account.csmOwner : "Mike Buesch");
+  const presenterInitials =
+    resolvedPresenter
+      .split(/\s+/)
+      .map((w) => w[0])
+      .filter(Boolean)
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "CS";
+
+  const hasRoiMultiple =
+    Boolean(account.ebr.roiMultiple) &&
+    account.ebr.roiMultiple !== "N/A" &&
+    account.ebr.roiMultiple !== "Pending";
 
   const pillarRows = [
     { name: pillarsCopy.productAdoption, score: account.pillars.productAdoption },
@@ -65,7 +87,7 @@ function SlideCanvas({
         <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-5">
           <div className="flex items-center gap-2.5">
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent-primary)] text-xs font-bold text-white">
-              MB
+              {presenterInitials}
             </span>
             <div>
               <div className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
@@ -116,10 +138,30 @@ function SlideCanvas({
           </div>
           <div>
             <div className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
-              {lang === "de" ? "Verifizierter ROI" : "Verified ROI"}
+              {!hasRoiMultiple
+                ? lang === "de"
+                  ? "ROI-Status"
+                  : "ROI Status"
+                : account.provenance === "simulated_demo"
+                  ? lang === "de"
+                    ? "Modell-ROI (Demo)"
+                    : "Modeled ROI (Demo)"
+                  : lang === "de"
+                    ? "Dokumentierter ROI"
+                    : "Logged ROI"}
             </div>
-            <div className="font-numeric mt-0.5 text-lg font-semibold text-[var(--status-healthy-ink)]">
-              {account.ebr.roiMultiple}
+            <div
+              className={`font-numeric mt-0.5 text-lg font-semibold ${
+                hasRoiMultiple
+                  ? "text-[var(--status-healthy-ink)]"
+                  : "text-[var(--ink-secondary)]"
+              }`}
+            >
+              {hasRoiMultiple
+                ? account.ebr.roiMultiple
+                : lang === "de"
+                  ? "Baseline offen"
+                  : "Baseline Pending"}
             </div>
           </div>
           <div>
@@ -127,7 +169,7 @@ function SlideCanvas({
               {lang === "de" ? "Kundenbetreuung" : "Executive CSM"}
             </div>
             <div className="mt-0.5 text-sm font-semibold text-[var(--ink-primary)]">
-              Mike Buesch
+              {resolvedPresenter}
             </div>
           </div>
         </div>
@@ -137,6 +179,90 @@ function SlideCanvas({
 
   // Slide 1: Goal vs Outcome
   if (slideIndex === 1) {
+    const hasQuarterlyHistory = account.ebr.quarterlyTrend.length > 0;
+    const singlePeriodChartData = [
+      {
+        label: lang === "de" ? "Adoption" : "Adoption",
+        score: account.pillars.productAdoption,
+      },
+      {
+        label: lang === "de" ? "Technik" : "Technical",
+        score: account.pillars.technicalHealth,
+      },
+      {
+        label: lang === "de" ? "Exec" : "Exec Engage",
+        score: account.pillars.execEngagement,
+      },
+    ];
+
+    const renderHistoricalChart = (fixedSize: boolean) => (
+      <BarChart
+        width={fixedSize ? 500 : undefined}
+        height={fixedSize ? 220 : undefined}
+        data={account.ebr.quarterlyTrend}
+        barGap={6}
+      >
+        <CartesianGrid strokeDasharray="3 3" stroke="#e5e4df" vertical={false} />
+        <XAxis dataKey="quarter" tick={{ fontSize: 12, fill: "#525b65" }} />
+        <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: "#525b65" }} />
+        {!fixedSize && (
+          <Tooltip
+            contentStyle={{
+              backgroundColor: "#fff",
+              borderColor: "#e5e4df",
+              borderRadius: 8,
+              fontSize: 12,
+            }}
+          />
+        )}
+        <Bar
+          dataKey="adoption"
+          name={lang === "de" ? "Adoption" : "Adoption"}
+          fill="#c8c0b6"
+          radius={[4, 4, 0, 0]}
+          isAnimationActive={!fixedSize}
+        />
+        <Bar
+          dataKey="businessImpact"
+          name={lang === "de" ? "Business Impact" : "Business Impact"}
+          fill="#1f1f1f"
+          radius={[4, 4, 0, 0]}
+          isAnimationActive={!fixedSize}
+        />
+      </BarChart>
+    );
+
+    const renderBaselineChart = (fixedSize: boolean) => (
+      <BarChart
+        width={fixedSize ? 500 : undefined}
+        height={fixedSize ? 220 : undefined}
+        data={singlePeriodChartData}
+        barGap={8}
+      >
+        <CartesianGrid strokeDasharray="3 3" stroke="#e5e4df" vertical={false} />
+        <XAxis dataKey="label" tick={{ fontSize: 12, fill: "#525b65" }} />
+        <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: "#525b65" }} />
+        {!fixedSize && (
+          <Tooltip
+            contentStyle={{
+              backgroundColor: "#fff",
+              borderColor: "#e5e4df",
+              borderRadius: 8,
+              fontSize: 12,
+            }}
+          />
+        )}
+        <Bar
+          dataKey="score"
+          name={lang === "de" ? "Aktuelle Baseline" : "Current Baseline"}
+          fill="#3b62ca"
+          radius={[4, 4, 0, 0]}
+          maxBarSize={52}
+          isAnimationActive={!fixedSize}
+        />
+      </BarChart>
+    );
+
     return (
       <div className="flex h-full min-h-[430px] flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-white p-8">
         <div>
@@ -160,7 +286,7 @@ function SlideCanvas({
             </div>
             <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--accent-soft)]/50 p-4">
               <div className="text-xs text-[var(--accent-primary)]">
-                {lang === "de" ? "Erreichter Stand" : "Verified Outcome"}
+                {lang === "de" ? "Aktueller Stand" : "Current Baseline / Outcome"}
               </div>
               <div className="font-numeric mt-1 text-2xl font-semibold text-[var(--accent-primary)]">
                 {account.ebr.achievedValue}
@@ -178,38 +304,26 @@ function SlideCanvas({
 
           <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 lg:col-span-7">
             <div className="mb-3 text-xs font-semibold text-[var(--ink-primary)]">
-              {lang === "de"
-                ? "Quartalsentwicklung: Adoption vs. Business-Impact"
-                : "Quarterly Trajectory: Product Adoption vs. Business Impact"}
+              {hasQuarterlyHistory
+                ? lang === "de"
+                  ? "Quartalsentwicklung: Adoption vs. Business-Impact"
+                  : "Quarterly Trajectory: Product Adoption vs. Business Impact"
+                : lang === "de"
+                  ? "Einzelzeitpunkt-Baseline (keine historische Q1–Q3-Zeitreihe geliefert)"
+                  : "Single-Period Baseline (No Historical Q1–Q3 Series Supplied)"}
             </div>
             <div className="h-[240px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={account.ebr.quarterlyTrend} barGap={6}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e4df" vertical={false} />
-                  <XAxis dataKey="quarter" tick={{ fontSize: 12, fill: "#525b65" }} />
-                  <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: "#525b65" }} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#fff",
-                      borderColor: "#e5e4df",
-                      borderRadius: 8,
-                      fontSize: 12,
-                    }}
-                  />
-                  <Bar
-                    dataKey="adoption"
-                    name={lang === "de" ? "Adoption" : "Adoption"}
-                    fill="#c8c0b6"
-                    radius={[4, 4, 0, 0]}
-                  />
-                  <Bar
-                    dataKey="businessImpact"
-                    name={lang === "de" ? "Business Impact" : "Business Impact"}
-                    fill="#1f1f1f"
-                    radius={[4, 4, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+              {isPrintMode ? (
+                hasQuarterlyHistory
+                  ? renderHistoricalChart(true)
+                  : renderBaselineChart(true)
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  {hasQuarterlyHistory
+                    ? renderHistoricalChart(false)
+                    : renderBaselineChart(false)}
+                </ResponsiveContainer>
+              )}
             </div>
           </div>
         </div>
@@ -218,8 +332,8 @@ function SlideCanvas({
           <div className="mt-5 rounded-lg border border-[var(--status-healthy-ink)]/25 bg-[var(--status-healthy-bg)]/45 p-3.5">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--status-healthy-ink)]">
               {lang === "de"
-                ? `Verifizierte Interventionen aus dem Impact-Ledger (${executedActions.length})`
-                : `Verified Interventions from Impact Measurement Ledger (${executedActions.length})`}
+                ? `Dokumentierte Interventionen aus dem Impact-Ledger (${executedActions.length})`
+                : `Logged Interventions from Impact Measurement Ledger (${executedActions.length})`}
             </div>
             <div className="mt-2 space-y-1.5">
               {executedActions.slice(0, 2).map((act) => {
@@ -230,7 +344,7 @@ function SlideCanvas({
                     className="flex flex-wrap items-center justify-between gap-2 text-xs"
                   >
                     <span className="font-medium text-[var(--ink-primary)]">
-                      {act.title}
+                      {act.titleBilingual?.[lang] ?? act.title}
                     </span>
                     <span className="font-numeric text-[var(--status-healthy-ink)]">
                       Health {act.baselineSnapshot.healthScore} →{" "}
@@ -394,6 +508,8 @@ function SlideCanvas({
               })}
               {executedActions.map((act) => {
                 const delta = computeActionDelta(act);
+                const actionTitle = act.titleBilingual?.[lang] ?? act.title;
+                const actionNote = act.impactNoteBilingual?.[lang] ?? act.impactNote;
                 return (
                   <tr key={act.id} className="bg-[var(--status-healthy-bg)]/25">
                     <td className="font-numeric py-3 pr-3 text-xs font-semibold text-[var(--status-healthy-ink)]">
@@ -405,13 +521,13 @@ function SlideCanvas({
                       </span>
                     </td>
                     <td className="py-3 pr-3 text-xs font-medium text-[var(--ink-primary)]">
-                      {act.title}
+                      {actionTitle}
                     </td>
                     <td className="py-3 pr-3 text-xs text-[var(--ink-secondary)]">
-                      {act.impactNote ??
+                      {actionNote ??
                         (delta
                           ? `Health ${act.baselineSnapshot.healthScore} → ${act.postInterventionSnapshot?.healthScore ?? account.healthScore} (${delta.healthDelta >= 0 ? "+" : ""}${delta.healthDelta})`
-                          : "Verified via Human Approval Gate")}
+                          : "Logged via Human Approval Gate")}
                     </td>
                     <td className="py-3 text-right">
                       <span className="inline-block rounded bg-[var(--status-healthy-bg)] px-2 py-0.5 text-xs font-medium text-[var(--status-healthy-ink)]">
@@ -466,8 +582,11 @@ function SlideCanvas({
               {lang === "de" ? "Erwarteter Payback" : "Projected Payback"}
             </div>
             <div className="font-numeric mt-1 text-xl font-semibold text-[var(--ink-primary)]">
-              ~{account.ebr.projectedPaybackMonths}{" "}
-              {lang === "de" ? "Monate" : "months"}
+              {account.ebr.projectedPaybackMonths > 0
+                ? `~${account.ebr.projectedPaybackMonths} ${lang === "de" ? "Monate" : "months"}`
+                : lang === "de"
+                  ? "Im Discovery klären"
+                  : "Validate in EBR"}
             </div>
           </div>
           <div>
@@ -484,10 +603,10 @@ function SlideCanvas({
       <div className="flex items-center justify-between text-xs text-[var(--ink-muted)]">
         <span>
           {lang === "de"
-            ? "Vorbereitet von Mike Buesch · DACH Customer Success"
-            : "Prepared by Mike Buesch · DACH Customer Success"}
+            ? `Vorbereitet von ${resolvedPresenter} · Customer Success`
+            : `Prepared by ${resolvedPresenter} · Customer Success`}
         </span>
-        <span>mike@mikebuesch.com</span>
+        {!isImported && !presenterName?.trim() && <span>mike@mikebuesch.com</span>}
       </div>
     </div>
   );
@@ -505,6 +624,7 @@ export function EbrStudioView({
   const copy = UI_COPY[lang].ebr;
   const [slideIdx, setSlideIdx] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [presenterName, setPresenterName] = useState("");
 
   const activeAccount =
     accounts.find((a) => a.id === selectedAccountId) || accounts[0];
@@ -594,6 +714,24 @@ export function EbrStudioView({
               </option>
             ))}
           </select>
+
+          <input
+            id="ebr-presenter-input"
+            type="text"
+            value={presenterName}
+            onChange={(e) => setPresenterName(e.target.value)}
+            placeholder={
+              activeAccount.provenance === "imported_data"
+                ? lang === "de"
+                  ? "Presenter-Name (optional)"
+                  : "Presenter name (optional)"
+                : lang === "de"
+                  ? "Presenter: Mike Buesch"
+                  : "Presenter: Mike Buesch"
+            }
+            aria-label={lang === "de" ? "Presenter-Name" : "Presenter name"}
+            className="w-44 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--ink-primary)] outline-none focus:border-[var(--accent-primary)]"
+          />
         </div>
 
         {/* Slide Switcher Pills */}
@@ -624,6 +762,7 @@ export function EbrStudioView({
           lang={lang}
           completedActionIds={completedActionIds}
           executedActions={accountExecutedActions}
+          presenterName={presenterName}
         />
 
         <div className="mt-4 flex items-center justify-between">
@@ -653,7 +792,7 @@ export function EbrStudioView({
         </div>
       </div>
 
-      {/* Hidden Print-Only All-5-Slides Deck for Clean PDF Export */}
+      {/* Hidden Print-Only All-5-Slides Deck for Clean PDF Export (direct BarChart sizing avoids 0x0 ResponsiveContainer) */}
       <div className="ebr-print-deck hidden">
         {[0, 1, 2, 3, 4].map((idx) => (
           <div key={idx} className="ebr-print-slide">
@@ -662,7 +801,9 @@ export function EbrStudioView({
               account={activeAccount}
               lang={lang}
               completedActionIds={completedActionIds}
-          executedActions={accountExecutedActions}
+              executedActions={accountExecutedActions}
+              isPrintMode={true}
+              presenterName={presenterName}
             />
           </div>
         ))}
@@ -733,7 +874,8 @@ export function EbrStudioView({
                 account={activeAccount}
                 lang={lang}
                 completedActionIds={completedActionIds}
-          executedActions={accountExecutedActions}
+                executedActions={accountExecutedActions}
+                presenterName={presenterName}
               />
             </div>
           </div>

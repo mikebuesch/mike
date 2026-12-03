@@ -3,6 +3,7 @@ import type { SpicedBrief } from "@/types/cs";
 const CACHE_TTL_SECONDS = 60 * 60 * 24; // 24 hours
 const IP_HOURLY_LIMIT = 5;
 const DAILY_GLOBAL_LIMIT = 150;
+const SCAN_IP_HOURLY_LIMIT = 25;
 
 // Graceful in-memory store for local dev / environments without Upstash Redis configured
 const memoryCache = new Map<string, { value: SpicedBrief; expiresAt: number }>();
@@ -32,15 +33,16 @@ async function upstashCommand(args: Array<string | number>): Promise<unknown> {
   return json.result ?? null;
 }
 
-function makeCacheKey(domain: string, lang: string): string {
-  return `csos:brief:v1:${domain.toLowerCase().trim()}:${lang}`;
+function makeCacheKey(domain: string, lang: string, fingerprint = "default"): string {
+  return `csos:brief:v2:${domain.toLowerCase().trim()}:${lang}:${fingerprint.slice(0, 24)}`;
 }
 
 export async function getCachedBrief(
   domain: string,
-  lang: string
+  lang: string,
+  fingerprint = "default"
 ): Promise<SpicedBrief | null> {
-  const key = makeCacheKey(domain, lang);
+  const key = makeCacheKey(domain, lang, fingerprint);
   const cfg = getUpstashConfig();
 
   if (cfg) {
@@ -66,9 +68,10 @@ export async function getCachedBrief(
 export async function setCachedBrief(
   domain: string,
   lang: string,
-  brief: SpicedBrief
+  brief: SpicedBrief,
+  fingerprint = "default"
 ): Promise<void> {
-  const key = makeCacheKey(domain, lang);
+  const key = makeCacheKey(domain, lang, fingerprint);
   const cfg = getUpstashConfig();
 
   if (cfg) {
@@ -136,4 +139,12 @@ export async function checkAndConsumeLiveQuota(ip: string): Promise<{
   }
 
   return { allowed: true };
+}
+
+export async function checkAndConsumeScanQuota(ip: string): Promise<{
+  allowed: boolean;
+}> {
+  const ipKey = `csos:scan:ip:${ip.slice(0, 64)}`;
+  const ipCount = await incrementCounter(ipKey, 3600);
+  return { allowed: ipCount <= SCAN_IP_HOURLY_LIMIT };
 }

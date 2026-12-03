@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -64,6 +64,15 @@ export function PortfolioImportModal({
   const [rawTable, setRawTable] = useState<RawImportTable | null>(null);
   const [mapping, setMapping] = useState<ImportColumnMapping | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
 
   const previewResult = useMemo(() => {
     if (!rawTable || !mapping) return null;
@@ -160,8 +169,8 @@ export function PortfolioImportModal({
             <div className="inline-flex items-center gap-1.5 rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-primary)]">
               <Lock className="h-3 w-3" />
               {lang === "de"
-                ? "100 % lokal im Browser (kein Server-Upload)"
-                : "100% Client-Side in Browser (Never Uploaded)"}
+                ? "100 % lokal im Arbeitsspeicher (kein Server-Upload, kein KI-Transfer, kein localStorage)"
+                : "100% In-Memory Session (Never Uploaded, No External AI, Not Stored in localStorage)"}
             </div>
             <h2 className="mt-1.5 text-lg font-semibold text-[var(--ink-primary)]">
               {lang === "de"

@@ -92,22 +92,26 @@ export function createDraftActionFromAccount(params: {
   const isRisk = account.healthBand === "risk";
   const isExpand = account.healthBand === "healthy" && account.expansionPotential > 0;
 
-  const defaultTitle =
+  const defaultTitleBilingual =
     channel === "technical_ticket"
-      ? lang === "de"
-        ? `${account.name}: Technischer Tracking- & Consent-Unblock`
-        : `${account.name}: Technical Tracking & Consent Unblock`
+      ? {
+          de: `${account.name}: Technischer Tracking- & Consent-Unblock`,
+          en: `${account.name}: Technical Tracking & Consent Unblock`,
+        }
       : channel === "ebr_proposal" || isExpand
-        ? lang === "de"
-          ? `${account.name}: EBR ROI-Nachweis & Expansions-Vorschlag`
-          : `${account.name}: EBR ROI Readout & Expansion Proposal`
+        ? {
+            de: `${account.name}: EBR ROI-Nachweis & Expansions-Vorschlag`,
+            en: `${account.name}: EBR ROI Readout & Expansion Proposal`,
+          }
         : isRisk
-          ? lang === "de"
-            ? `${account.name}: Executive-Rescue-Outreach & 30-Tage-Plan`
-            : `${account.name}: Executive Rescue Outreach & 30-Day Plan`
-          : lang === "de"
-            ? `${account.name}: Proaktives Wert- & Adoptions-Alignment`
-            : `${account.name}: Proactive Value & Adoption Alignment`;
+          ? {
+              de: `${account.name}: Executive-Rescue-Outreach & 30-Tage-Plan`,
+              en: `${account.name}: Executive Rescue Outreach & 30-Day Plan`,
+            }
+          : {
+              de: `${account.name}: Proaktives Wert- & Adoptions-Alignment`,
+              en: `${account.name}: Proactive Value & Adoption Alignment`,
+            };
 
   return {
     id: `act-${account.id}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
@@ -116,12 +120,16 @@ export function createDraftActionFromAccount(params: {
     domain: account.domain,
     source,
     channel,
-    title: params.customTitle ?? defaultTitle,
-    owner: "Mike Buesch",
+    title: params.customTitle ?? defaultTitleBilingual[lang],
+    titleBilingual: params.customTitle ? undefined : defaultTitleBilingual,
+    owner: account.provenance === "imported_data" ? account.csmOwner : "Mike Buesch",
     dueDate: addDaysIso(isRisk ? 3 : 7),
     draftSubject: draft.subject[lang],
+    draftSubjectBilingual: draft.subject,
     draftBody: draft.body[lang],
+    draftBodyBilingual: draft.body,
     rationale: params.customRationale ?? account.rootCauseSummary[lang],
+    rationaleBilingual: params.customRationale ? undefined : account.rootCauseSummary,
     approvalStatus: "draft",
     requiresHumanApproval: true,
     provenance: account.provenance ?? "simulated_demo",
@@ -140,6 +148,10 @@ export function createDraftActionFromScan(
 ): QueuedActionItem {
   const now = new Date().toISOString();
   const company = inferCompanyDisplayName(scan.domain);
+  const titleBilingual = {
+    de: `${company} (${scan.domain}): Pre-Call Outreach & Tracking-Diagnose`,
+    en: `${company} (${scan.domain}): Pre-Call Outreach & Tracking Diagnostic`,
+  };
   return {
     id: `act-scan-${scan.domain.replace(/[^a-z0-9]+/gi, "-")}-${Date.now().toString(36)}`,
     accountId: null,
@@ -147,10 +159,8 @@ export function createDraftActionFromScan(
     domain: scan.domain,
     source: "scanner",
     channel: "email",
-    title:
-      lang === "de"
-        ? `${company} (${scan.domain}): Pre-Call Outreach & Tracking-Diagnose`
-        : `${company} (${scan.domain}): Pre-Call Outreach & Tracking Diagnostic`,
+    title: titleBilingual[lang],
+    titleBilingual,
     owner: "Mike Buesch",
     dueDate: addDaysIso(2),
     draftSubject: brief.outreachDraft.subject,
@@ -186,6 +196,11 @@ export function updateActionDraft(
   return {
     ...action,
     ...updates,
+    // Clear bilingual auto-templates once a human manually edits subject or body
+    draftSubjectBilingual:
+      updates.draftSubject !== undefined ? undefined : action.draftSubjectBilingual,
+    draftBodyBilingual:
+      updates.draftBody !== undefined ? undefined : action.draftBodyBilingual,
   };
 }
 
@@ -207,16 +222,21 @@ export function approveQueuedAction(
 }
 
 /**
- * Computes transparent default post-intervention KPI defaults when opening the measurement form,
- * preferring live account updates if the user already moved sliders, and otherwise providing
- * editable benchmark targets.
+ * Initializes the post-intervention KPI measurement form strictly from current observed
+ * baseline values (or live updated account pillars if already adjusted by the CSM),
+ * never pre-filling speculative +24 health gains or €0 churn assumptions.
  */
 export function suggestPostInterventionSnapshot(
   action: QueuedActionItem,
   liveAccount?: EvaluatedAccount
 ): PostInterventionInput {
   const base = action.baselineSnapshot;
-  if (liveAccount && liveAccount.healthScore !== base.healthScore) {
+  if (
+    liveAccount &&
+    (liveAccount.healthScore !== base.healthScore ||
+      liveAccount.pillars.technicalHealth !== base.technicalHealth ||
+      liveAccount.pillars.productAdoption !== base.productAdoption)
+  ) {
     const liveSnap = captureAccountSnapshot(liveAccount);
     return {
       healthScore: liveSnap.healthScore,
@@ -225,30 +245,18 @@ export function suggestPostInterventionSnapshot(
       onboardingProgressPct: liveSnap.onboardingProgressPct,
       arrAtRiskEur: liveSnap.arrAtRiskEur,
       expansionEur: liveSnap.expansionEur,
-      impactNote:
-        "Captured directly from updated live account pillars after intervention.",
+      impactNote: "",
     };
   }
 
-  const targetHealth = Math.min(96, base.healthScore + (base.healthScore < 55 ? 24 : 8));
-  const targetTech = Math.min(96, base.technicalHealth + (base.technicalHealth < 60 ? 28 : 10));
-  const targetAdoption = Math.min(96, base.productAdoption + (base.productAdoption < 65 ? 16 : 7));
-  const targetOnboarding =
-    base.onboardingProgressPct > 0 && base.onboardingProgressPct < 100
-      ? Math.min(100, base.onboardingProgressPct + 30)
-      : base.onboardingProgressPct;
-
   return {
-    healthScore: targetHealth,
-    technicalHealth: targetTech,
-    productAdoption: targetAdoption,
-    onboardingProgressPct: targetOnboarding,
-    arrAtRiskEur: base.arrAtRiskEur > 0 ? 0 : 0,
+    healthScore: base.healthScore,
+    technicalHealth: base.technicalHealth,
+    productAdoption: base.productAdoption,
+    onboardingProgressPct: base.onboardingProgressPct,
+    arrAtRiskEur: base.arrAtRiskEur,
     expansionEur: base.expansionEur,
-    impactNote:
-      base.arrAtRiskEur > 0
-        ? "Consent/tracking remediation & executive realignment neutralized renewal churn risk."
-        : "Executive ROI readout validated business case and advanced expansion pipeline.",
+    impactNote: "",
   };
 }
 
@@ -368,6 +376,10 @@ export function createSeedActionQueue(
   const items: QueuedActionItem[] = [];
 
   if (alpen) {
+    const alpenTitle = {
+      de: `${alpen.name}: Cookiebot/GTM Consent-Mode-v2-Diagnose & VP-Alignment`,
+      en: `${alpen.name}: Cookiebot/GTM Consent Mode v2 Diagnostic & VP Alignment`,
+    };
     items.push({
       id: "seed-act-alpenwerk-rescue",
       accountId: alpen.id,
@@ -375,15 +387,16 @@ export function createSeedActionQueue(
       domain: alpen.domain,
       source: "priority_queue",
       channel: "email",
-      title:
-        lang === "de"
-          ? `${alpen.name}: Cookiebot/GTM Consent-Mode-v2-Diagnose & VP-Alignment`
-          : `${alpen.name}: Cookiebot/GTM Consent Mode v2 Diagnostic & VP Alignment`,
+      title: alpenTitle[lang],
+      titleBilingual: alpenTitle,
       owner: "Mike Buesch",
       dueDate: "2026-12-05",
       draftSubject: alpen.emailDrafts.pragmatic.subject[lang],
+      draftSubjectBilingual: alpen.emailDrafts.pragmatic.subject,
       draftBody: alpen.emailDrafts.pragmatic.body[lang],
+      draftBodyBilingual: alpen.emailDrafts.pragmatic.body,
       rationale: alpen.rootCauseSummary[lang],
+      rationaleBilingual: alpen.rootCauseSummary,
       approvalStatus: "draft",
       requiresHumanApproval: true,
       provenance: "simulated_demo",
@@ -393,6 +406,14 @@ export function createSeedActionQueue(
   }
 
   if (helvetia && helvetia.id !== alpen?.id) {
+    const helvetiaTitle = {
+      de: `${helvetia.name}: sGTM-Parity-Audit & Multi-Markt-Expansions-EBR`,
+      en: `${helvetia.name}: sGTM Parity Audit & Multi-Market Expansion EBR`,
+    };
+    const helvetiaImpactNote = {
+      de: "Demo-Beispiel: Server-Side-GTM-Rollout über DE/CH-Domains dokumentiert; Executive Sponsor bestätigte Expansions-Business-Case.",
+      en: "Simulated demo example: Server-side GTM rollout verified across DE/CH domains; executive sponsor endorsed expansion business case.",
+    };
     items.push({
       id: "seed-act-helvetiamed-ebr",
       accountId: helvetia.id,
@@ -400,15 +421,16 @@ export function createSeedActionQueue(
       domain: helvetia.domain,
       source: "playbook",
       channel: "ebr_proposal",
-      title:
-        lang === "de"
-          ? `${helvetia.name}: sGTM-Parity-Audit & Multi-Markt-Expansions-EBR`
-          : `${helvetia.name}: sGTM Parity Audit & Multi-Market Expansion EBR`,
+      title: helvetiaTitle[lang],
+      titleBilingual: helvetiaTitle,
       owner: "Mike Buesch",
       dueDate: "2026-11-24",
       draftSubject: helvetia.emailDrafts.pragmatic.subject[lang],
+      draftSubjectBilingual: helvetia.emailDrafts.pragmatic.subject,
       draftBody: helvetia.emailDrafts.pragmatic.body[lang],
+      draftBodyBilingual: helvetia.emailDrafts.pragmatic.body,
       rationale: helvetia.rootCauseSummary[lang],
+      rationaleBilingual: helvetia.rootCauseSummary,
       approvalStatus: "executed",
       requiresHumanApproval: true,
       provenance: "simulated_demo",
@@ -426,10 +448,8 @@ export function createSeedActionQueue(
         capturedAt: "2026-11-18T09:00:00Z",
       },
       postInterventionSnapshot: captureAccountSnapshot(helvetia, "2026-11-21T14:30:00Z"),
-      impactNote:
-        lang === "de"
-          ? "Server-Side-GTM-Rollout über DE/CH-Domains verifiziert; Executive Sponsor bestätigte Expansions-Business-Case."
-          : "Server-side GTM rollout verified across DE/CH domains; executive sponsor endorsed expansion business case.",
+      impactNote: helvetiaImpactNote[lang],
+      impactNoteBilingual: helvetiaImpactNote,
     });
   }
 

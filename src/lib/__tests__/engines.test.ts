@@ -19,6 +19,7 @@ import {
   createDraftActionFromScan,
   createSeedActionQueue,
   executeQueuedAction,
+  suggestPostInterventionSnapshot,
   summarizeActionLedger,
 } from "@/lib/intelligence/action-ledger";
 import {
@@ -807,7 +808,113 @@ describe("Executive BI Analytics & In-Browser CSV/JSON Importer (Phase 3)", () =
       expect(JSON.stringify(preset)).not.toContain(" \u2013 ");
     }
   });
+
+  it("enforces realistic CFO BI unit economics and keeps historical Q1-Q3 ARR immutable under What-If NRR slider changes", () => {
+    const evaluated24 = evaluatePortfolio(PORTFOLIO_ACCOUNTS, DEFAULT_HEALTH_WEIGHTS);
+    const lowSim = computeExecutiveBiSnapshot(evaluated24, {
+      mode: "macro",
+      savedAccountIds: [],
+      expandedAccountIds: [],
+      macroSaveRatePct: 0,
+      macroExpansionRatePct: 0,
+    });
+    const highSim = computeExecutiveBiSnapshot(evaluated24, {
+      mode: "macro",
+      savedAccountIds: [],
+      expandedAccountIds: [],
+      macroSaveRatePct: 100,
+      macroExpansionRatePct: 100,
+    });
+
+    // Historical Q1-Q4 ARR must never mutate retroactively when future NRR sliders move
+    expect(lowSim.quarterlySeries.map((p) => p.arrEur)).toEqual(
+      highSim.quarterlySeries.map((p) => p.arrEur)
+    );
+    expect(lowSim.hasHistoricalSeries).toBe(true);
+
+    // Realistic DACH enterprise SaaS unit economics (never 22x-29x LTV:CAC or 3-month payback)
+    expect(highSim.unitEconomics.ltvToCacRatio).toBeGreaterThanOrEqual(2.5);
+    expect(highSim.unitEconomics.ltvToCacRatio).toBeLessThanOrEqual(8.5);
+    expect(highSim.unitEconomics.cacPaybackMonths).toBeGreaterThanOrEqual(10);
+    expect(highSim.unitEconomics.cacPaybackMonths).toBeLessThanOrEqual(24);
+
+    // Verify 120-account scaled book stays equally realistic
+    const scaled120 = evaluatePortfolio(buildScaledPortfolio120().accounts, DEFAULT_HEALTH_WEIGHTS);
+    const snap120 = computeExecutiveBiSnapshot(scaled120, {
+      mode: "macro",
+      savedAccountIds: [],
+      expandedAccountIds: [],
+      macroSaveRatePct: 68,
+      macroExpansionRatePct: 72,
+    });
+    expect(snap120.unitEconomics.ltvToCacRatio).toBeGreaterThanOrEqual(2.5);
+    expect(snap120.unitEconomics.ltvToCacRatio).toBeLessThanOrEqual(8.5);
+    expect(snap120.unitEconomics.cacPaybackMonths).toBeGreaterThanOrEqual(10);
+    expect(snap120.unitEconomics.cacPaybackMonths).toBeLessThanOrEqual(24);
+  });
+
+  it("handles CHF apostrophe currency, zero/negative ARR, German DD.MM.YYYY & overdue dates, duplicates, and zero fabricated ROI/history in CSV imports", () => {
+    const edgeCsv = [
+      "Company;Domain;ARR;Country;Renewal Date;Adoption;Technical Health;Exec Engagement",
+      "SwissCo AG;swissco.ch;CHF 12'500.00;CH;18.03.2027;80;75;78",
+      "SwissCo AG;swissco.ch;CHF 12'500.00;CH;18.03.2027;80;75;78",
+      "ZeroPilot GmbH;zeropilot.de;0;DE;2027-06-15;60;60;60",
+      "CreditNote GmbH;creditnote.de;-5000;DE;2024-01-01;55;50;50",
+    ].join("\n");
+
+    const table = parseCsvText(edgeCsv);
+    const mapping = autoDetectColumnMapping(table.headers);
+    const res = buildImportedPortfolio(table, mapping);
+
+    // Duplicate SwissCo row skipped -> 3 unique rows imported
+    expect(res.accounts).toHaveLength(3);
+    expect(res.audit.skippedRows).toBe(1);
+    expect(res.audit.warnings.some((w) => w.includes("duplicate"))).toBe(true);
+
+    const swiss = res.accounts.find((a) => a.name === "SwissCo AG")!;
+    expect(swiss.arr).toBe(12500);
+    expect(swiss.renewalDate).toBe("2027-03-18");
+    expect(swiss.contractionRisk).toBe(0);
+    expect(swiss.ebr.roiMultiple).toBe("N/A");
+    expect(swiss.ebr.quarterlyTrend).toHaveLength(0);
+    expect(swiss.ebr.projectedPaybackMonths).toBe(0);
+
+    const zeroPilot = res.accounts.find((a) => a.name === "ZeroPilot GmbH")!;
+    expect(zeroPilot.arr).toBe(0);
+    expect(res.audit.warnings.some((w) => w.includes("€0 ARR"))).toBe(true);
+
+    const creditNote = res.accounts.find((a) => a.name === "CreditNote GmbH")!;
+    expect(creditNote.arr).toBe(0);
+    expect(creditNote.daysToRenewal).toBeLessThanOrEqual(0);
+    expect(res.audit.warnings.some((w) => w.includes("negative ARR"))).toBe(true);
+    expect(res.audit.warnings.some((w) => w.includes("overdue"))).toBe(true);
+  });
+
+  it("initializes post-intervention measurement strictly from baseline without optimistic +24 health pre-fill and provides bilingual action copy", () => {
+    const evaluated = evaluatePortfolio(PORTFOLIO_ACCOUNTS, DEFAULT_HEALTH_WEIGHTS);
+    const alpen = evaluated.find((a) => a.id === "alpenwerk-gmbh")!;
+    const draft = createDraftActionFromAccount({
+      account: alpen,
+      source: "priority_queue",
+      channel: "email",
+      lang: "en",
+    });
+
+    const suggested = suggestPostInterventionSnapshot(draft, alpen);
+    expect(suggested.healthScore).toBe(alpen.healthScore);
+    expect(suggested.technicalHealth).toBe(alpen.pillars.technicalHealth);
+    expect(suggested.arrAtRiskEur).toBe(alpen.arr);
+    expect(suggested.impactNote).toBe("");
+
+    // Bilingual action templates exist for dynamic DE/EN language switching
+    expect(draft.titleBilingual?.de).toBeTruthy();
+    expect(draft.titleBilingual?.en).toBeTruthy();
+    const seed = createSeedActionQueue(evaluated, "en");
+    expect(seed[0].titleBilingual?.de).not.toBe(seed[0].titleBilingual?.en);
+    expect(seed[1].impactNoteBilingual?.de).toBeTruthy();
+  });
 });
+
 
 
 

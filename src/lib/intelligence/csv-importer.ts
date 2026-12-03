@@ -222,17 +222,28 @@ export function autoDetectColumnMapping(headers: string[]): ImportColumnMapping 
 
 function parseNumericFlexible(raw: string | undefined): number | null {
   if (!raw) return null;
-  let cleaned = raw.replace(/[€$£%\s]/g, "").trim();
+  // Strip currency symbols, ISO codes (CHF/EUR/USD/GBP), percentage signs, whitespace, and Swiss apostrophe separators
+  const cleaned = raw
+    .replace(/\b(CHF|EUR|USD|GBP|SFr\.?)\b/gi, "")
+    .replace(/[€$£%\s'’\u00A0]/g, "")
+    .trim();
   if (!cleaned) return null;
+
+  const isNegative = cleaned.startsWith("-");
+  const unsigned = isNegative ? cleaned.slice(1) : cleaned.replace(/^\+/, "");
+  if (!unsigned) return null;
+
+  let normalized = unsigned;
   // Support German thousands dots & decimal commas (e.g., "145.000,00" or "145.000")
-  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(cleaned)) {
-    cleaned = cleaned.replace(/\./g, "").replace(",", ".");
-  } else if (/^\d+,\d+$/.test(cleaned)) {
-    cleaned = cleaned.replace(",", ".");
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(unsigned)) {
+    normalized = unsigned.replace(/\./g, "").replace(",", ".");
+  } else if (/^\d+,\d+$/.test(unsigned)) {
+    normalized = unsigned.replace(",", ".");
   } else {
-    cleaned = cleaned.replace(/,/g, "");
+    normalized = unsigned.replace(/,/g, "");
   }
-  const num = Number(cleaned);
+
+  const num = Number(isNegative ? `-${normalized}` : normalized);
   return Number.isFinite(num) ? num : null;
 }
 
@@ -271,30 +282,78 @@ function normalizeLifecycleStage(raw: string | undefined): LifecycleStage | unde
   return undefined;
 }
 
+function parseDateToIso(raw: string): string | null {
+  const trimmed = raw.trim();
+  // ISO YYYY-MM-DD
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (isoMatch) {
+    const y = Number(isoMatch[1]);
+    const m = Number(isoMatch[2]);
+    const d = Number(isoMatch[3]);
+    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    }
+  }
+  // German / European Excel DD.MM.YYYY or DD/MM/YYYY
+  const euMatch = trimmed.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/);
+  if (euMatch) {
+    const d = Number(euMatch[1]);
+    const m = Number(euMatch[2]);
+    const y = Number(euMatch[3]);
+    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    }
+  }
+  return null;
+}
+
 function computeRenewal(
   dateRaw: string | undefined,
   daysRaw: string | undefined
-): { renewalDate: string; daysToRenewal: number } {
+): { renewalDate: string; daysToRenewal: number; unparseableDate: boolean; isOverdue: boolean } {
   const parsedDays = parseNumericFlexible(daysRaw);
-  if (parsedDays !== null && parsedDays >= 1) {
+  if (parsedDays !== null) {
+    const rounded = Math.round(parsedDays);
     const d = new Date();
-    d.setDate(d.getDate() + Math.round(parsedDays));
+    d.setDate(d.getDate() + rounded);
     return {
       renewalDate: d.toISOString().slice(0, 10),
-      daysToRenewal: Math.round(parsedDays),
+      daysToRenewal: rounded,
+      unparseableDate: false,
+      isOverdue: rounded <= 0,
     };
   }
-  if (dateRaw && /^\d{4}-\d{2}-\d{2}/.test(dateRaw.trim())) {
-    const iso = dateRaw.trim().slice(0, 10);
-    const targetMs = new Date(`${iso}T00:00:00Z`).getTime();
-    if (!Number.isNaN(targetMs)) {
-      const diff = Math.max(7, Math.round((targetMs - Date.now()) / 86400000));
-      return { renewalDate: iso, daysToRenewal: diff };
+  if (dateRaw && dateRaw.trim()) {
+    const iso = parseDateToIso(dateRaw);
+    if (iso) {
+      const targetMs = new Date(`${iso}T00:00:00Z`).getTime();
+      if (!Number.isNaN(targetMs)) {
+        const diff = Math.round((targetMs - Date.now()) / 86400000);
+        return {
+          renewalDate: iso,
+          daysToRenewal: diff,
+          unparseableDate: false,
+          isOverdue: diff <= 0,
+        };
+      }
     }
+    const fallback = new Date();
+    fallback.setDate(fallback.getDate() + 150);
+    return {
+      renewalDate: fallback.toISOString().slice(0, 10),
+      daysToRenewal: 150,
+      unparseableDate: true,
+      isOverdue: false,
+    };
   }
   const fallback = new Date();
   fallback.setDate(fallback.getDate() + 150);
-  return { renewalDate: fallback.toISOString().slice(0, 10), daysToRenewal: 150 };
+  return {
+    renewalDate: fallback.toISOString().slice(0, 10),
+    daysToRenewal: 150,
+    unparseableDate: false,
+    isOverdue: false,
+  };
 }
 
 /**
@@ -308,8 +367,15 @@ export function buildImportedPortfolio(
 ): ImportedPortfolioResult {
   const importedAt = new Date().toISOString();
   const accounts: PortfolioAccount[] = [];
-  let skippedRows = 0;
+  const seenAccountKeys = new Set<string>();
+  let skippedMissingNameRows = 0;
+  let duplicateRows = 0;
   let rowsWithNeutralDefaults = 0;
+  let zeroArrRows = 0;
+  let negativeArrRows = 0;
+  let missingArrRows = 0;
+  let overdueRenewalRows = 0;
+  let unparseableDateRows = 0;
 
   const isMrrColumn = /mrr/i.test(mapping.arr || "");
   const optionalCols: Array<[keyof ImportColumnMapping, string]> = [
@@ -334,7 +400,7 @@ export function buildImportedPortfolio(
   table.rows.forEach((row, idx) => {
     const rawName = (mapping.name ? row[mapping.name] : "")?.trim();
     if (!rawName) {
-      skippedRows += 1;
+      skippedMissingNameRows += 1;
       return;
     }
 
@@ -343,11 +409,28 @@ export function buildImportedPortfolio(
       rawDomain ||
       `${rawName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || `account-${idx + 1}`}.de`;
 
+    // Deduplicate by normalized account name + domain so ARR is never double-counted
+    const dedupKey = `${rawName.toLowerCase()}|${domain.toLowerCase()}`;
+    if (seenAccountKeys.has(dedupKey)) {
+      duplicateRows += 1;
+      return;
+    }
+    seenAccountKeys.add(dedupKey);
+
     const rawArrNum = parseNumericFlexible(mapping.arr ? row[mapping.arr] : undefined);
-    const arr =
-      rawArrNum !== null && rawArrNum > 0
-        ? Math.round(isMrrColumn ? rawArrNum * 12 : rawArrNum)
-        : 60000;
+    let arr = 0;
+    if (rawArrNum !== null && rawArrNum > 0) {
+      arr = Math.round(isMrrColumn ? rawArrNum * 12 : rawArrNum);
+    } else if (rawArrNum === 0) {
+      arr = 0;
+      zeroArrRows += 1;
+    } else if (rawArrNum !== null && rawArrNum < 0) {
+      arr = 0;
+      negativeArrRows += 1;
+    } else {
+      arr = 0;
+      missingArrRows += 1;
+    }
 
     const country = normalizeCountry(
       mapping.country ? row[mapping.country] : undefined,
@@ -357,10 +440,12 @@ export function buildImportedPortfolio(
       (mapping.city ? row[mapping.city] : "")?.trim() ||
       (country === "CH" ? "Zurich" : country === "AT" ? "Vienna" : "Munich");
     const segment = normalizeSegment(mapping.segment ? row[mapping.segment] : undefined);
-    const { renewalDate, daysToRenewal } = computeRenewal(
+    const { renewalDate, daysToRenewal, unparseableDate, isOverdue } = computeRenewal(
       mapping.renewalDate ? row[mapping.renewalDate] : undefined,
       mapping.daysToRenewal ? row[mapping.daysToRenewal] : undefined
     );
+    if (unparseableDate) unparseableDateRows += 1;
+    if (isOverdue) overdueRenewalRows += 1;
 
     const expNum = parseNumericFlexible(
       mapping.expansionPotential ? row[mapping.expansionPotential] : undefined
@@ -388,6 +473,7 @@ export function buildImportedPortfolio(
     const productAdoption = adoptParsed !== null ? clamp100(adoptParsed) : 70;
     const technicalHealth = techParsed !== null ? clamp100(techParsed) : 70;
     const execEngagement = execParsed !== null ? clamp100(execParsed) : 70;
+    // Neutral derived proxy only when dedicated ROI/Support columns do not exist in CSV schema
     const businessRoi = clamp100(Math.round((productAdoption + technicalHealth) / 2));
     const supportSentiment = clamp100(Math.round((productAdoption + execEngagement) / 2));
 
@@ -402,7 +488,7 @@ export function buildImportedPortfolio(
           .map((t) => t.trim())
           .filter(Boolean)
           .slice(0, 6)
-      : ["GA4"];
+      : ["Not specified"];
 
     const lifecycleStage = normalizeLifecycleStage(
       mapping.lifecycleStage ? row[mapping.lifecycleStage] : undefined
@@ -415,10 +501,10 @@ export function buildImportedPortfolio(
     const checkedVals = [
       rawName,
       rawDomain,
-      rawArrNum !== null ? "ok" : "",
+      rawArrNum !== null && rawArrNum >= 0 ? "ok" : "",
       mapping.country ? row[mapping.country] : "",
       mapping.segment ? row[mapping.segment] : "",
-      mapping.renewalDate ? row[mapping.renewalDate] : "",
+      mapping.renewalDate && !unparseableDate ? row[mapping.renewalDate] : "",
       adoptParsed !== null ? "ok" : "",
       techParsed !== null ? "ok" : "",
       execParsed !== null ? "ok" : "",
@@ -428,17 +514,26 @@ export function buildImportedPortfolio(
 
     const id = `imp-${idx + 1}-${domain.replace(/[^a-z0-9]+/gi, "-").toLowerCase().slice(0, 28)}`;
 
+    const renewalSummaryEn =
+      daysToRenewal <= 0
+        ? `overdue by ${Math.abs(daysToRenewal)}d (${renewalDate})`
+        : `${daysToRenewal}d to renewal (${renewalDate})`;
+    const renewalSummaryDe =
+      daysToRenewal <= 0
+        ? `seit ${Math.abs(daysToRenewal)} Tagen überfällig (${renewalDate})`
+        : `${daysToRenewal} Tage bis Renewal (${renewalDate})`;
+
     const signals: PortfolioAccount["signals"] = [
       {
         id: `${id}-s1`,
-        severity: avg < 50 ? "high" : avg < 75 ? "medium" : "positive",
+        severity: avg < 50 || isOverdue ? "high" : avg < 75 ? "medium" : "positive",
         category: "technical",
         statement: {
-          en: `Imported account record (${table.format.toUpperCase()}): ${daysToRenewal}d to renewal.`,
-          de: `Importierter Account-Datensatz (${table.format.toUpperCase()}): ${daysToRenewal} Tage bis Renewal.`,
+          en: `Imported account record (${table.format.toUpperCase()}): ${renewalSummaryEn}.`,
+          de: `Importierter Account-Datensatz (${table.format.toUpperCase()}): ${renewalSummaryDe}.`,
         },
         realitySignal: {
-          en: `Observed pillars: Adoption ${productAdoption}/100, Technical ${technicalHealth}/100, Exec ${execEngagement}/100.`,
+          en: `Imported pillars: Adoption ${productAdoption}/100, Technical ${technicalHealth}/100, Exec ${execEngagement}/100.`,
           de: `Importierte Werte: Adoption ${productAdoption}/100, Technik ${technicalHealth}/100, Exec ${execEngagement}/100.`,
         },
       },
@@ -484,7 +579,8 @@ export function buildImportedPortfolio(
       tier: arr >= 120000 ? "Enterprise" : "Mid-Market",
       arr,
       expansionPotential,
-      contractionRisk: avg >= 50 && avg < 75 ? Math.round(arr * 0.15) : 0,
+      // Never fabricate contraction risk on imported CSV rows when none was provided
+      contractionRisk: 0,
       renewalDate,
       daysToRenewal,
       contractMonths: 12,
@@ -496,7 +592,7 @@ export function buildImportedPortfolio(
             : avg >= 75
               ? "committed"
               : "best_case",
-      csmOwner: "Imported Owner",
+      csmOwner: "Customer Success Lead",
       techStack,
       pillars: {
         productAdoption,
@@ -509,11 +605,11 @@ export function buildImportedPortfolio(
         en:
           rowMissingMetrics.length > 0
             ? `Imported via ${table.format.toUpperCase()} (${domain}). Missing columns (${rowMissingMetrics.join(", ")}) defaulted neutrally to 70/100 so missing data is never misread as churn.`
-            : `Imported via ${table.format.toUpperCase()} (${domain}) with Adoption ${productAdoption}/100, Technical ${technicalHealth}/100, and ${daysToRenewal}d to renewal.`,
+            : `Imported via ${table.format.toUpperCase()} (${domain}) with Adoption ${productAdoption}/100, Technical ${technicalHealth}/100, and ${renewalSummaryEn}.`,
         de:
           rowMissingMetrics.length > 0
             ? `Per ${table.format.toUpperCase()} importiert (${domain}). Fehlende Spalten (${rowMissingMetrics.join(", ")}) neutral auf 70/100 gesetzt, damit Datenlücken nicht als Churn fehlinterpretiert werden.`
-            : `Per ${table.format.toUpperCase()} importiert (${domain}) mit Adoption ${productAdoption}/100, Technik ${technicalHealth}/100 und ${daysToRenewal} Tagen bis Renewal.`,
+            : `Per ${table.format.toUpperCase()} importiert (${domain}) mit Adoption ${productAdoption}/100, Technik ${technicalHealth}/100 und ${renewalSummaryDe}.`,
       },
       signals,
       stakeholders: [
@@ -555,11 +651,11 @@ export function buildImportedPortfolio(
             en:
               avg < 60
                 ? "Resolve primary technical/adoption blocker ahead of renewal"
-                : "Deliver EBR ROI readout and qualify expansion milestones",
+                : "Deliver EBR value readout and validate expansion milestones",
             de:
               avg < 60
                 ? "Wichtigsten Technik-/Adoptions-Blocker vor Renewal lösen"
-                : "EBR-ROI-Nachweis liefern und Expansions-Meilensteine qualifizieren",
+                : "EBR-Wertnachweis liefern und Expansions-Meilensteine validieren",
           },
           exitCriteria: {
             en: "Measurable Before/After KPI delta logged",
@@ -575,8 +671,8 @@ export function buildImportedPortfolio(
             de: `${rawName}: 30-Tage-Wert- & Technik-Abgleich`,
           },
           body: {
-            en: `Hi there,\n\nAhead of ${rawName}'s upcoming renewal milestone (${daysToRenewal} days), I reviewed your current adoption (${productAdoption}/100) and technical setup (${technicalHealth}/100).\n\nI prepared a concise 2-step plan to maximize measurable impact. Open to 15 minutes next week?\n\nBest regards,\nMike Buesch`,
-            de: `Guten Tag,\n\nmit Blick auf das anstehende Renewal von ${rawName} (${daysToRenewal} Tage) habe ich den aktuellen Stand bei Adoption (${productAdoption}/100) und Technik (${technicalHealth}/100) geprüft.\n\nEin kompakter 2-Schritte-Plan für messbaren Impact steht bereit. Passen nächste Woche 15 Minuten?\n\nBeste Grüße\nMike Buesch`,
+            en: `Hi there,\n\nAhead of ${rawName}'s renewal milestone (${renewalSummaryEn}), I reviewed your imported adoption (${productAdoption}/100) and technical baseline (${technicalHealth}/100).\n\nI prepared a concise 2-step plan to align on measurable milestones. Open to 15 minutes next week?\n\nBest regards,\nCustomer Success Team`,
+            de: `Guten Tag,\n\nmit Blick auf den Renewal-Meilenstein von ${rawName} (${renewalSummaryDe}) habe ich den aktuellen Stand bei Adoption (${productAdoption}/100) und Technik (${technicalHealth}/100) geprüft.\n\nEin kompakter 2-Schritte-Plan für messbare Fortschritte steht bereit. Passen nächste Woche 15 Minuten?\n\nBeste Grüße\nCustomer Success Team`,
           },
         },
         concise: {
@@ -585,44 +681,40 @@ export function buildImportedPortfolio(
             de: `Kurzer Plan für ${rawName}`,
           },
           body: {
-            en: `Hi there,\n\nPrepared a 1-page action plan for ${rawName} (${domain}). 15 min next week?\n\nBest,\nMike Buesch`,
-            de: `Guten Tag,\n\n1-Seiter für ${rawName} (${domain}) steht bereit. 15 Min. nächste Woche?\n\nBeste Grüße\nMike Buesch`,
+            en: `Hi there,\n\nPrepared a 1-page action plan for ${rawName} (${domain}). 15 min next week?\n\nBest,\nCustomer Success Team`,
+            de: `Guten Tag,\n\n1-Seiter für ${rawName} (${domain}) steht bereit. 15 Min. nächste Woche?\n\nBeste Grüße\nCustomer Success Team`,
           },
         },
       },
       ebr: {
-        quarterLabel: "Imported Data EBR",
+        quarterLabel: "Imported Baseline EBR",
         headlineThesis: {
-          en: `${rawName}: Converting verified adoption & tracking rigor into durable commercial ROI.`,
-          de: `${rawName}: Verifizierte Adoption & Tracking-Qualität in nachhaltigen ROI übersetzen.`,
+          en: `${rawName}: Translating imported adoption & technical baseline into structured renewal milestones.`,
+          de: `${rawName}: Importierte Adoption- & Technik-Baseline in klare Renewal-Meilensteine übersetzen.`,
         },
         goalLabel: { en: "Adoption & Signal Clarity", de: "Adoption & Signalqualität" },
         goalTarget: ">85/100 health",
         achievedValue: `${avg}/100 baseline`,
-        roiMultiple: avg >= 75 ? "6.2x" : "3.8x",
-        quarterlyTrend: [
-          { quarter: "Q1", adoption: Math.max(25, productAdoption - 10), businessImpact: Math.max(25, businessRoi - 9) },
-          { quarter: "Q2", adoption: Math.max(28, productAdoption - 6), businessImpact: Math.max(28, businessRoi - 5) },
-          { quarter: "Q3", adoption: Math.max(30, productAdoption - 2), businessImpact: Math.max(30, businessRoi - 2) },
-          { quarter: "Q4", adoption: productAdoption, businessImpact: businessRoi },
-        ],
+        // Never fabricate ROI multiple or Q1-Q3 history for imported datasets
+        roiMultiple: "N/A",
+        quarterlyTrend: [],
         technicalAuditNotes: [
           {
-            en: `Imported stack: ${techStack.join(", ")}.`,
+            en: `Imported stack metadata: ${techStack.join(", ")}.`,
             de: `Importierter Stack: ${techStack.join(", ")}.`,
           },
         ],
         expansionHypothesis:
           expansionPotential > 0
             ? {
-                en: `Qualified expansion opportunity (+€${Math.round(expansionPotential / 1000)}k ARR) backed by verified ROI.`,
-                de: `Qualifiziertes Expansionspotenzial (+${Math.round(expansionPotential / 1000)} T€ ARR) auf Basis belegter Ergebnisse.`,
+                en: `Imported expansion candidate (+€${Math.round(expansionPotential / 1000)}k ARR) to validate with customer sponsor during EBR.`,
+                de: `Importiertes Expansionspotenzial (+${Math.round(expansionPotential / 1000)} T€ ARR), im EBR mit dem Kundensponsor zu validieren.`,
               }
             : {
                 en: "Prioritize retention baseline and verified technical adoption before pitching add-ons.",
                 de: "Zuerst Retention-Baseline und technische Adoption absichern.",
               },
-        projectedPaybackMonths: 3,
+        projectedPaybackMonths: 0,
       },
       provenance: "imported_data",
       sourceTimestamp: importedAt,
@@ -632,9 +724,40 @@ export function buildImportedPortfolio(
     });
   });
 
+  const skippedRows = skippedMissingNameRows + duplicateRows;
   const warnings: string[] = [];
-  if (skippedRows > 0) {
-    warnings.push(`${skippedRows} row(s) skipped due to missing Company/Account name.`);
+  if (skippedMissingNameRows > 0) {
+    warnings.push(`${skippedMissingNameRows} row(s) skipped due to missing Company/Account name.`);
+  }
+  if (duplicateRows > 0) {
+    warnings.push(
+      `${duplicateRows} duplicate row(s) (matching company + domain) skipped to prevent ARR double-counting.`
+    );
+  }
+  if (zeroArrRows > 0) {
+    warnings.push(
+      `${zeroArrRows} row(s) had €0 ARR and were preserved at €0 (no placeholder revenue invented).`
+    );
+  }
+  if (negativeArrRows > 0) {
+    warnings.push(
+      `${negativeArrRows} row(s) had negative ARR and were clamped to €0 for audit safety.`
+    );
+  }
+  if (missingArrRows > 0) {
+    warnings.push(
+      `${missingArrRows} row(s) had missing or unparseable ARR and were set to €0 (check ARR column mapping).`
+    );
+  }
+  if (unparseableDateRows > 0) {
+    warnings.push(
+      `${unparseableDateRows} row(s) had unparseable renewal dates (supported: YYYY-MM-DD, DD.MM.YYYY) and fell back to +150 days.`
+    );
+  }
+  if (overdueRenewalRows > 0) {
+    warnings.push(
+      `${overdueRenewalRows} row(s) have past/overdue renewal dates (flagged as <=0 days to renewal).`
+    );
   }
   if (rowsWithNeutralDefaults > 0) {
     warnings.push(

@@ -128,7 +128,9 @@ export function ActionMeasurementCenter({
   };
 
   const handleCopyApproved = async (action: QueuedActionItem) => {
-    const full = `Subject: ${action.draftSubject}\n\n${action.draftBody}`;
+    const subject = action.draftSubjectBilingual?.[lang] ?? action.draftSubject;
+    const body = action.draftBodyBilingual?.[lang] ?? action.draftBody;
+    const full = `Subject: ${subject}\n\n${body}`;
     try {
       await navigator.clipboard.writeText(full);
       setCopiedId(action.id);
@@ -137,6 +139,10 @@ export function ActionMeasurementCenter({
       // Clipboard blocked
     }
   };
+
+  const hasSimulatedExecuted = executedActions.some(
+    (a) => a.provenance === "simulated_demo"
+  );
 
   return (
     <div className="space-y-6">
@@ -177,7 +183,7 @@ export function ActionMeasurementCenter({
             {summary.executedCount > 0
               ? `${summary.avgHealthDelta >= 0 ? "+" : ""}${summary.avgHealthDelta} ${
                   lang === "de" ? "Ø Health-Delta" : "avg Health delta"
-                }`
+                }${hasSimulatedExecuted ? (lang === "de" ? " · inkl. Demo" : " · incl. demo") : ""}`
               : lang === "de"
                 ? "Noch keine Messung"
                 : "No measurements yet"}
@@ -273,6 +279,11 @@ export function ActionMeasurementCenter({
               const delta = computeActionDelta(act);
               const isEditing = editingId === act.id;
               const isMeasuring = measuringId === act.id && measureDraft !== null;
+              const displayTitle = act.titleBilingual?.[lang] ?? act.title;
+              const displayRationale = act.rationaleBilingual?.[lang] ?? act.rationale;
+              const displayImpactNote = act.impactNoteBilingual?.[lang] ?? act.impactNote;
+              const displaySubject = act.draftSubjectBilingual?.[lang] ?? act.draftSubject;
+              const displayBody = act.draftBodyBilingual?.[lang] ?? act.draftBody;
 
               return (
                 <article
@@ -298,7 +309,7 @@ export function ActionMeasurementCenter({
                       </div>
 
                       <h3 className="text-sm font-semibold text-[var(--ink-primary)]">
-                        {act.title}
+                        {displayTitle}
                       </h3>
 
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--ink-muted)]">
@@ -326,7 +337,7 @@ export function ActionMeasurementCenter({
                       </div>
 
                       <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
-                        {act.rationale}
+                        {displayRationale}
                       </p>
 
                       {/* Executed Before -> After Badge Strip */}
@@ -351,9 +362,9 @@ export function ActionMeasurementCenter({
                               {formatEurCompact(delta.expansionUnlockedEur, lang)}
                             </span>
                           )}
-                          {act.impactNote && (
+                          {displayImpactNote && (
                             <span className="text-[11px] text-[var(--ink-secondary)]">
-                              · {act.impactNote}
+                              · {displayImpactNote}
                             </span>
                           )}
                         </div>
@@ -415,7 +426,7 @@ export function ActionMeasurementCenter({
                           </button>
 
                           <a
-                            href={buildMailtoUrl(act.draftSubject, act.draftBody)}
+                            href={buildMailtoUrl(displaySubject, displayBody)}
                             className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition hover:bg-[var(--bg-subtle)]"
                           >
                             <Mail className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
@@ -471,7 +482,7 @@ export function ActionMeasurementCenter({
                           </label>
                           <input
                             type="text"
-                            value={act.draftSubject}
+                            value={displaySubject}
                             onChange={(e) =>
                               onUpdateDraft(act.id, { draftSubject: e.target.value })
                             }
@@ -499,7 +510,7 @@ export function ActionMeasurementCenter({
                         </label>
                         <textarea
                           rows={5}
-                          value={act.draftBody}
+                          value={displayBody}
                           onChange={(e) =>
                             onUpdateDraft(act.id, { draftBody: e.target.value })
                           }
@@ -547,8 +558,8 @@ export function ActionMeasurementCenter({
                         </div>
                         <span className="rounded bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-secondary)]">
                           {lang === "de"
-                            ? "Zielwerte vorbefüllt · editierbar"
-                            : "Target values prefilled · editable"}
+                            ? "Baseline geladen · beobachtete Ist-Werte eintragen"
+                            : "Baseline loaded · enter observed post-action values"}
                         </span>
                       </div>
 
@@ -632,11 +643,16 @@ export function ActionMeasurementCenter({
 
                       <div className="mt-3">
                         <label className="text-[11px] font-medium text-[var(--ink-secondary)]">
-                          {lang === "de" ? "Gemessenes Ergebnis / Beleg" : "Measured Outcome Note"}
+                          {lang === "de" ? "Beobachtetes Ergebnis / Nachweis (vom CSM eingetragen)" : "Observed Outcome Note (CSM-entered)"}
                         </label>
                         <input
                           type="text"
                           value={measureDraft.impactNote ?? ""}
+                          placeholder={
+                            lang === "de"
+                              ? "z. B. Consent Mode v2 mit Analytics-Lead validiert; Renewal-Risiko neu bewertet"
+                              : "e.g., Validated Consent Mode v2 with analytics lead; reassessed renewal risk"
+                          }
                           onChange={(e) =>
                             setMeasureDraft({
                               ...measureDraft,
@@ -706,8 +722,8 @@ export function ActionMeasurementCenter({
           <div>
             <h2 className="text-base font-semibold text-[var(--ink-primary)]">
               {lang === "de"
-                ? `Impact-Measurement-Ledger (${executedActions.length} gemessen)`
-                : `Before / After Impact Measurement Ledger (${executedActions.length} Measured)`}
+                ? `Impact-Measurement-Ledger (${executedActions.length} dokumentiert)`
+                : `Before / After Impact Measurement Ledger (${executedActions.length} Logged)`}
             </h2>
             <p className="text-xs text-[var(--ink-secondary)]">
               {lang === "de"
@@ -739,6 +755,8 @@ export function ActionMeasurementCenter({
                 {executedActions.map((act) => {
                   const delta = computeActionDelta(act);
                   const after = act.postInterventionSnapshot;
+                  const ledgerTitle = act.titleBilingual?.[lang] ?? act.title;
+                  const ledgerNote = act.impactNoteBilingual?.[lang] ?? act.impactNote;
                   return (
                     <tr key={act.id} className="hover:bg-[var(--bg-canvas)]/60">
                       <td className="font-numeric px-4 py-3 text-[var(--ink-secondary)]">
@@ -751,10 +769,10 @@ export function ActionMeasurementCenter({
                         <div className="font-semibold text-[var(--ink-primary)]">
                           {act.accountName}
                         </div>
-                        <div className="text-[var(--ink-secondary)]">{act.title}</div>
-                        {act.impactNote && (
+                        <div className="text-[var(--ink-secondary)]">{ledgerTitle}</div>
+                        {ledgerNote && (
                           <div className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
-                            {act.impactNote}
+                            {ledgerNote}
                           </div>
                         )}
                       </td>

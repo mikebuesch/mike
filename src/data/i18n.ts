@@ -206,7 +206,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       walkthrough: "Why I Built This",
     },
     banner: {
-      text: "Interactive DACH Customer Success OS by Mike Buesch. Test the live MarTech & GDPR scanner on your own company domain, or explore the €2.42M ARR portfolio engine.",
+      text: "Interactive DACH Customer Success OS by Mike Buesch. Test the live MarTech & GDPR scanner on your own company domain, or explore the simulated €2.42M ARR portfolio engine.",
       simulatedNote: "Portfolio uses realistic simulated DACH accounts; Track Record tab links real verified work.",
       dismiss: "Dismiss",
     },
@@ -283,7 +283,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
     portfolio: {
       title: "DACH Mid-Market Portfolio & NRR Command Center",
       subtitle:
-        "24 German, Swiss, and Austrian accounts (€2.42M ARR). Adjust Health Score weights in real time and model NRR impact from Churn-Save & Expansion playbooks.",
+        "Simulated book of 24 German, Swiss, and Austrian accounts (€2.42M ARR), or import your own CSV locally. Adjust Health Score weights in real time and model NRR impact from Churn-Save & Expansion playbooks.",
       simulatedBadge: "Simulated DACH Portfolio",
       kpis: {
         totalArr: "Total Managed ARR",
@@ -366,7 +366,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       exit: "Exit Presentation",
       slides: {
         coverSubtitle: "Executive Business Review",
-        goalVsOutcome: "Commercial Objectives vs. Verified Outcomes",
+        goalVsOutcome: "Commercial Objectives vs. Measured Outcomes",
         techAudit: "Technical, Tracking & Governance Scorecard",
         unblocksMap: "Priority Unblocks & 90-Day Mutual Action Plan",
         expansionProposal: "Strategic Growth & Expansion Proposal",
@@ -404,7 +404,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       walkthrough: "Warum dieses Tool?",
     },
     banner: {
-      text: "Interaktives DACH Customer Success OS von Mike Buesch. Testen Sie den Live-MarTech- & DSGVO-Scanner auf Ihrer eigenen Domain oder simulieren Sie das 2,42 Mio. € ARR-Portfolio.",
+      text: "Interaktives DACH Customer Success OS von Mike Buesch. Testen Sie den Live-MarTech- & DSGVO-Scanner auf Ihrer eigenen Domain oder simulieren Sie das 2,42 Mio. € DACH-Modellportfolio.",
       simulatedNote: "Portfolio nutzt realistische DACH-Modelldaten; der Tab „Praxis & Case Studies“ verlinkt reale Projekte.",
       dismiss: "Ausblenden",
     },
@@ -481,7 +481,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
     portfolio: {
       title: "DACH Mid-Market Portfolio & NRR Command Center",
       subtitle:
-        "24 Kunden aus Deutschland, der Schweiz und Österreich (2,42 Mio. € ARR). Gewichten Sie den Health Score live und simulieren Sie NRR-Effekte durch Save- & Expansions-Playbooks.",
+        "Simuliertes Modellportfolio mit 24 Kunden aus Deutschland, der Schweiz und Österreich (2,42 Mio. € ARR) oder eigener lokal importierter CSV-Liste. Gewichten Sie den Health Score live und simulieren Sie NRR-Effekte.",
       simulatedBadge: "Simuliertes DACH-Portfolio",
       kpis: {
         totalArr: "Betreuter Gesamt-ARR",
@@ -564,7 +564,7 @@ export const UI_COPY: Record<Lang, UiCopy> = {
       exit: "Präsentation beenden",
       slides: {
         coverSubtitle: "Executive Business Review",
-        goalVsOutcome: "Geschäftsziele vs. Verifizierte Ergebnisse",
+        goalVsOutcome: "Geschäftsziele vs. Gemessene Ergebnisse",
         techAudit: "Technik-, Tracking- & Governance-Scorecard",
         unblocksMap: "Priorisierte Entblockungen & 90-Tage-Aktionsplan",
         expansionProposal: "Strategischer Wachstums- & Expansionsvorschlag",

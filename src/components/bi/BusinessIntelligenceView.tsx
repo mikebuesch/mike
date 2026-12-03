@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -9,6 +9,7 @@ import {
   ChevronUp,
   Info,
   Loader2,
+  Lock,
   Presentation,
   ShieldCheck,
   Sparkles,
@@ -84,7 +85,16 @@ export function BusinessIntelligenceView({
     [snapshot, accounts, lang]
   );
 
-  const activeReport = aiReport ?? deterministicReport;
+  const isImportedPrivacyLocked = datasetProvenance === "imported_data";
+
+  useEffect(() => {
+    setAiReport(null);
+    setAiNotice(null);
+  }, [accounts, simConfig, lang]);
+
+  const activeReport = isImportedPrivacyLocked
+    ? deterministicReport
+    : (aiReport ?? deterministicReport);
   const activeDriver =
     snapshot.churnDrivers.find((d) => d.pillarKey === selectedDriverKey) ??
     snapshot.churnDrivers[0] ??
@@ -120,6 +130,14 @@ export function BusinessIntelligenceView({
       : snapshot.periodDeltas.ytdAdoptionDeltaPts;
 
   const handleRunLiveAiAnalyst = async () => {
+    if (isImportedPrivacyLocked) {
+      setAiNotice(
+        lang === "de"
+          ? "Datenschutz aktiv: Importierte Kundenlisten werden niemals an externe KI-APIs übertragen. Deterministische Lokal-Analyse aktiv."
+          : "Privacy lock active: Imported customer datasets are never transmitted to external AI APIs. Local deterministic analysis stays active."
+      );
+      return;
+    }
     setIsAnalyzing(true);
     setAiNotice(null);
     try {
@@ -399,8 +417,8 @@ export function BusinessIntelligenceView({
               </div>
               <p className="mt-1 leading-relaxed">
                 {lang === "de"
-                  ? `Bruttomarge ${snapshot.unitEconomics.grossMarginPct} %, gemischter Segment-CAC ${formatEurCompact(snapshot.unitEconomics.blendedCacEur, lang)}, effektive Jahres-Churn-Rate ${snapshot.unitEconomics.annualizedChurnRateUsedPct} % → modellierter LTV ${formatEurCompact(snapshot.unitEconomics.modeledLtvEur, lang)} (nicht als Ist-Buchhaltung darstellen).`
-                  : `Gross Margin ${snapshot.unitEconomics.grossMarginPct}%, blended segment CAC ${formatEurCompact(snapshot.unitEconomics.blendedCacEur, lang)}, effective annual churn ${snapshot.unitEconomics.annualizedChurnRateUsedPct}% → modeled LTV ${formatEurCompact(snapshot.unitEconomics.modeledLtvEur, lang)} (clearly labeled benchmark, not actual accounting).`}
+                  ? `Bruttomarge ${snapshot.unitEconomics.grossMarginPct} %, ARPA-skalierter Segment-CAC (0,9x–1,25x ACV; Ø ${formatEurCompact(snapshot.unitEconomics.blendedCacEur, lang)}), Jahres-Churn ${snapshot.unitEconomics.annualizedChurnRateUsedPct} % (10 %-Langfrist-Untergrenze) → modellierter LTV ${formatEurCompact(snapshot.unitEconomics.modeledLtvEur, lang)}. Historische Q1–Q3-Werte bleiben von Zukunfts-Simulationsreglern unberührt.`
+                  : `Gross Margin ${snapshot.unitEconomics.grossMarginPct}%, ARPA-scaled segment CAC (0.9x–1.25x ACV; blended ${formatEurCompact(snapshot.unitEconomics.blendedCacEur, lang)}), annualized churn ${snapshot.unitEconomics.annualizedChurnRateUsedPct}% (10% long-run floor) → modeled LTV ${formatEurCompact(snapshot.unitEconomics.modeledLtvEur, lang)}. Historical Q1–Q3 series stays fixed when adjusting future What-If sliders.`}
               </p>
             </div>
           </div>
@@ -420,8 +438,8 @@ export function BusinessIntelligenceView({
                 {activeReport.engine === "gemini-live"
                   ? "Gemini Flash · Grounded"
                   : lang === "de"
-                    ? "Deterministische Varianz-Engine"
-                    : "Deterministic Variance Engine"}
+                    ? "Deterministische Varianz-Engine (100 % lokal)"
+                    : "Deterministic Variance Engine (100% Local)"}
               </span>
             </div>
             <h2 className="mt-1.5 text-base font-semibold text-[var(--ink-primary)]">
@@ -429,25 +447,42 @@ export function BusinessIntelligenceView({
             </h2>
           </div>
 
-          <button
-            id="bi-run-gemini-analyst-btn"
-            type="button"
-            disabled={isAnalyzing}
-            onClick={() => void handleRunLiveAiAnalyst()}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] disabled:opacity-50"
-          >
-            {isAnalyzing ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                {lang === "de" ? "Analysiere..." : "Synthesizing..."}
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                {lang === "de" ? "Live-KI-Diagnose starten" : "Run Live Gemini Analysis"}
-              </>
-            )}
-          </button>
+          {isImportedPrivacyLocked ? (
+            <span
+              id="bi-local-privacy-badge"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--status-healthy-ink)]/30 bg-[var(--status-healthy-bg)] px-3 py-1.5 text-xs font-medium text-[var(--status-healthy-ink)]"
+              title={
+                lang === "de"
+                  ? "Importierte Kundenlisten verlassen niemals Ihren Browser. Externe KI-APIs sind gesperrt."
+                  : "Imported customer files never leave your browser. External AI APIs are disabled for privacy."
+              }
+            >
+              <Lock className="h-3.5 w-3.5" />
+              {lang === "de"
+                ? "Lokal-Modus (Kein KI-Upload)"
+                : "Local Privacy Mode (Zero AI Upload)"}
+            </span>
+          ) : (
+            <button
+              id="bi-run-gemini-analyst-btn"
+              type="button"
+              disabled={isAnalyzing}
+              onClick={() => void handleRunLiveAiAnalyst()}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--ink-primary)] transition hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] disabled:opacity-50"
+            >
+              {isAnalyzing ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  {lang === "de" ? "Analysiere..." : "Synthesizing..."}
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                  {lang === "de" ? "Live-KI-Diagnose starten" : "Run Live Gemini Analysis"}
+                </>
+              )}
+            </button>
+          )}
         </div>
 
         {aiNotice && (
@@ -541,9 +576,13 @@ export function BusinessIntelligenceView({
                 {lang === "de" ? "Quartals-ARR-Verlauf (Q1–Q4)" : "Quarterly ARR Trajectory (Q1–Q4)"}
               </h2>
               <p className="text-xs text-[var(--ink-secondary)]">
-                {lang === "de"
-                  ? "Abgeleitet aus projizierter NRR und Quartals-Adoption"
-                  : "Reconciled to active ending ARR & projected NRR curve"}
+                {snapshot.hasHistoricalSeries
+                  ? lang === "de"
+                    ? "Feste historische Q1–Q4-Baseline (unabhängig von Zukunfts-Simulationsreglern)"
+                    : "Fixed historical Q1–Q4 baseline (unaffected by future What-If NRR sliders)"
+                  : lang === "de"
+                    ? "Einzelzeitpunkt-Import: keine historische Q1–Q3-Zeitreihe geliefert"
+                    : "Single-period snapshot: no historical Q1–Q3 ARR series supplied"}
               </p>
             </div>
             <span className="font-numeric rounded bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--ink-primary)]">

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { checkAndConsumeScanQuota } from "@/lib/ai/cache-limiter";
 import { analyzePublicHtml, buildManualScanResult } from "@/lib/scanner/analyzer";
 import { safeFetchPublicHtml } from "@/lib/scanner/ssrf-guard";
 
@@ -14,11 +15,17 @@ const LiveScanRequestSchema = z.object({
 const ManualScanRequestSchema = z.object({
   mode: z.literal("manual"),
   domain: z.string().min(2).max(200),
-  selectedToolIds: z.array(z.string()).default([]),
+  selectedToolIds: z.array(z.string().max(64)).max(40).default([]),
   rawHeadHtml: z.string().max(150_000).optional(),
 });
 
 const ScanRequestSchema = z.union([ManualScanRequestSchema, LiveScanRequestSchema]);
+
+function getClientIp(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0]?.trim() || "unknown";
+  return request.headers.get("x-real-ip") || "local";
+}
 
 export async function POST(request: Request) {
   try {
@@ -39,6 +46,17 @@ export async function POST(request: Request) {
         rawHeadHtml: parsed.data.rawHeadHtml,
       });
       return NextResponse.json({ scan: manualResult }, { status: 200 });
+    }
+
+    const quota = await checkAndConsumeScanQuota(getClientIp(request));
+    if (!quota.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            "Hourly live scan limit reached for this IP. Please retry shortly or use Manual Stack Mode.",
+        },
+        { status: 429 }
+      );
     }
 
     const fetched = await safeFetchPublicHtml(parsed.data.domain);

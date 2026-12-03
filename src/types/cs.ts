@@ -338,11 +338,15 @@ export interface QueuedActionItem {
   source: ActionSource;
   channel: ActionChannel;
   title: string;
+  titleBilingual?: BilingualText;
   owner: string;
   dueDate: string;
   draftSubject: string;
+  draftSubjectBilingual?: BilingualText;
   draftBody: string;
+  draftBodyBilingual?: BilingualText;
   rationale: string;
+  rationaleBilingual?: BilingualText;
   approvalStatus: ActionApprovalStatus;
   requiresHumanApproval: boolean;
   provenance: DataProvenance;
@@ -353,5 +357,6 @@ export interface QueuedActionItem {
   baselineSnapshot: ActionKpiSnapshot;
   postInterventionSnapshot?: ActionKpiSnapshot;
   impactNote?: string;
+  impactNoteBilingual?: BilingualText;
 }
 

@@ -24,7 +24,6 @@ import {
   type PriorityQueueItem,
 } from "@/lib/intelligence/priority-engine";
 import { buildScaledPortfolio120 } from "@/lib/intelligence/scaled-portfolio";
-import { resolveScanProvenance } from "@/lib/intelligence/signal-synthesizer";
 import { calculateNrrWaterfall } from "@/lib/nrr-engine";
 import type {
   AccountSegment,
@@ -207,7 +206,7 @@ function buildPortfolioAccountFromInput(input: NewAccountInput): PortfolioAccoun
       },
     },
     ebr: {
-      quarterLabel: "Live Custom EBR",
+      quarterLabel: "Live Baseline EBR",
       headlineThesis: {
         en: `Aligning ${input.name}'s measurement maturity (${input.pillars.technicalHealth}/100) with durable DACH commercial growth.`,
         de: `Ausrichtung des Tracking-Reifegrads von ${input.name} (${input.pillars.technicalHealth}/100) auf nachhaltiges DACH-Wachstum.`,
@@ -215,13 +214,8 @@ function buildPortfolioAccountFromInput(input: NewAccountInput): PortfolioAccoun
       goalLabel: { en: "Attributed Revenue & Signal Clarity", de: "Attribuierte Umsatz- & Signalqualität" },
       goalTarget: ">90% parity",
       achievedValue: `${input.pillars.technicalHealth}/100 baseline`,
-      roiMultiple: "4.5x",
-      quarterlyTrend: [
-        { quarter: "Q1", adoption: Math.max(30, input.pillars.productAdoption - 12), businessImpact: Math.max(30, input.pillars.businessRoi - 10) },
-        { quarter: "Q2", adoption: Math.max(35, input.pillars.productAdoption - 6), businessImpact: Math.max(35, input.pillars.businessRoi - 5) },
-        { quarter: "Q3", adoption: Math.max(38, input.pillars.productAdoption - 2), businessImpact: Math.max(38, input.pillars.businessRoi - 2) },
-        { quarter: "Q4", adoption: input.pillars.productAdoption, businessImpact: input.pillars.businessRoi },
-      ],
+      roiMultiple: "Pending",
+      quarterlyTrend: [],
       technicalAuditNotes: [
         {
           en: `Observed stack: ${input.techStack.join(", ") || "Custom stack"}`,
@@ -231,14 +225,14 @@ function buildPortfolioAccountFromInput(input: NewAccountInput): PortfolioAccoun
       expansionHypothesis: {
         en:
           input.expansionPotential > 0
-            ? `Phased expansion opportunity (+€${Math.round(input.expansionPotential / 1000)}k ARR) tied to verified measurement ROI.`
+            ? `Phased expansion opportunity (+€${Math.round(input.expansionPotential / 1000)}k ARR) to validate during Executive Business Review.`
             : "Focus on core value realization and renewal stabilization first.",
         de:
           input.expansionPotential > 0
-            ? `Stufenweises Expansionspotenzial (+${Math.round(input.expansionPotential / 1000)} T€ ARR) bei nachgewiesenem ROI.`
+            ? `Stufenweises Expansionspotenzial (+${Math.round(input.expansionPotential / 1000)} T€ ARR), im EBR zu validieren.`
             : "Fokus zunächst auf Wertnachweis und Renewal-Absicherung.",
       },
-      projectedPaybackMonths: 3,
+      projectedPaybackMonths: 0,
     },
     provenance: "manual_input",
     sourceTimestamp: new Date().toISOString(),
@@ -325,6 +319,11 @@ export function CommandCenterApp() {
         importedPortfolioMeta?: ImportedPortfolioMeta | null;
         queuedActions?: QueuedActionItem[];
       };
+      if (saved.portfolioMode === "imported_data") {
+        // Privacy guarantee: never hydrate or store imported customer CSV datasets in localStorage
+        window.localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+        return;
+      }
       if (saved.portfolioMode === "scaled_120") {
         const scaled = buildScaledPortfolio120();
         setPortfolioAccounts(scaled.accounts);
@@ -354,9 +353,6 @@ export function CommandCenterApp() {
       if (saved.simulatedPortfolioMeta) {
         setSimulatedPortfolioMeta(saved.simulatedPortfolioMeta);
       }
-      if (saved.importedPortfolioMeta) {
-        setImportedPortfolioMeta(saved.importedPortfolioMeta);
-      }
       if (Array.isArray(saved.queuedActions)) {
         setQueuedActions(saved.queuedActions);
         setActionsModified(true);
@@ -366,15 +362,20 @@ export function CommandCenterApp() {
     }
   }, []);
 
-  // Persist workspace state whenever user modifies portfolio, weights, simulator, or action plan
+  // Persist workspace state whenever user modifies demo/simulated workspace.
+  // Imported customer CSV/JSON datasets are NEVER written to localStorage (in-memory session only).
   useEffect(() => {
     if (!storageHydrated.current) return;
     try {
+      if (portfolioMode === "imported_data") {
+        setHasPersistedEdits(true);
+        window.localStorage.removeItem(WORKSPACE_STORAGE_KEY);
+        return;
+      }
       const isModified =
         actionsModified ||
         portfolioMode !== "benchmark_24" ||
         Boolean(simulatedPortfolioMeta) ||
-        Boolean(importedPortfolioMeta) ||
         portfolioAccounts.length !== PORTFOLIO_ACCOUNTS.length ||
         Object.keys(completedActionIds).length > 0 ||
         JSON.stringify(healthWeights) !== JSON.stringify(DEFAULT_HEALTH_WEIGHTS) ||
@@ -392,7 +393,6 @@ export function CommandCenterApp() {
             simConfig,
             completedActionIds,
             simulatedPortfolioMeta,
-            importedPortfolioMeta,
             queuedActions: actionsModified ? queuedActions : undefined,
           })
         );
@@ -411,7 +411,6 @@ export function CommandCenterApp() {
     simConfig,
     completedActionIds,
     simulatedPortfolioMeta,
-    importedPortfolioMeta,
   ]);
 
   const handleResetWorkspace = useCallback(() => {
@@ -549,33 +548,40 @@ export function CommandCenterApp() {
       );
       setActionsModified(true);
 
-      // Optionally sync measured KPIs straight onto the live account & NRR simulator
+      // Optionally sync measured KPIs symmetrically (up or down) onto the live account & NRR simulator
       if (applyToAccount && executed.accountId) {
         const accountId = executed.accountId;
+        const clamp100 = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
+        const healthDelta = measurement.healthScore - target.baselineSnapshot.healthScore;
         setPortfolioAccounts((prev) =>
           prev.map((acc) => {
             if (acc.id !== accountId) return acc;
-            const targetHealth = measurement.healthScore;
             return {
               ...acc,
-              onboardingProgressPct: measurement.onboardingProgressPct,
+              onboardingProgressPct: clamp100(measurement.onboardingProgressPct),
               pillars: {
                 ...acc.pillars,
-                technicalHealth: measurement.technicalHealth,
-                productAdoption: measurement.productAdoption,
-                businessRoi: Math.max(acc.pillars.businessRoi, targetHealth),
-                execEngagement: Math.max(acc.pillars.execEngagement, targetHealth),
+                technicalHealth: clamp100(measurement.technicalHealth),
+                productAdoption: clamp100(measurement.productAdoption),
+                businessRoi: clamp100(acc.pillars.businessRoi + healthDelta),
+                execEngagement: clamp100(acc.pillars.execEngagement + healthDelta),
               },
             };
           })
         );
-        if (measurement.arrAtRiskEur === 0) {
-          setSimConfig((prev) =>
-            prev.savedAccountIds.includes(accountId)
+        setSimConfig((prev) => {
+          if (measurement.arrAtRiskEur === 0) {
+            return prev.savedAccountIds.includes(accountId)
               ? prev
-              : { ...prev, savedAccountIds: [...prev.savedAccountIds, accountId] }
-          );
-        }
+              : { ...prev, savedAccountIds: [...prev.savedAccountIds, accountId] };
+          }
+          return prev.savedAccountIds.includes(accountId)
+            ? {
+                ...prev,
+                savedAccountIds: prev.savedAccountIds.filter((id) => id !== accountId),
+              }
+            : prev;
+        });
       }
 
       showToast(
@@ -625,14 +631,6 @@ export function CommandCenterApp() {
       accounts: PortfolioAccount[];
       completenessPct: number;
     }) => {
-      const evaluated = evaluatePortfolio(payload.accounts, healthWeights);
-      const savedIds = evaluated
-        .filter((a) => a.healthBand === "risk" || a.contractionRisk > 0)
-        .map((a) => a.id);
-      const expandedIds = evaluated
-        .filter((a) => a.healthBand === "healthy" && a.expansionPotential > 0)
-        .map((a) => a.id);
-
       setPortfolioAccounts(payload.accounts);
       setPortfolioMode("imported_data");
       setSimulatedPortfolioMeta(null);
@@ -640,24 +638,28 @@ export function CommandCenterApp() {
         fileName: payload.fileName,
         completenessPct: payload.completenessPct,
       });
+      // Always start real imported CSVs at honest Status Quo (0% auto-saved, 0% auto-expanded)
       setSimConfig({
         mode: payload.accounts.length > 35 ? "macro" : "accounts",
-        savedAccountIds: savedIds,
-        expandedAccountIds: expandedIds,
-        macroSaveRatePct: 65,
-        macroExpansionRatePct: 70,
+        savedAccountIds: [],
+        expandedAccountIds: [],
+        macroSaveRatePct: 0,
+        macroExpansionRatePct: 0,
       });
+      // Clear demo seed actions so simulated accounts never contaminate real imported BI/Ledger totals
+      setQueuedActions([]);
+      setActionsModified(true);
       setCompletedActionIds({});
       if (payload.accounts[0]) {
         setSelectedAccountId(payload.accounts[0].id);
       }
       showToast(
         lang === "de"
-          ? `${payload.accounts.length} Accounts aus ${payload.fileName} lokal importiert (Importierte Daten)`
-          : `Imported ${payload.accounts.length} real accounts from ${payload.fileName} locally (Imported Data)`
+          ? `${payload.accounts.length} Accounts aus ${payload.fileName} im Arbeitsspeicher geladen (Status Quo)`
+          : `Loaded ${payload.accounts.length} accounts from ${payload.fileName} in session memory (Status Quo)`
       );
     },
-    [healthWeights, lang, showToast]
+    [lang, showToast]
   );
 
   const handleSimulatePortfolioForScan = useCallback(() => {
@@ -677,6 +679,9 @@ export function CommandCenterApp() {
       macroSaveRatePct: 65,
       macroExpansionRatePct: 70,
     });
+    // Clear unrelated benchmark seed actions when switching into a fresh simulated ICP book
+    setQueuedActions([]);
+    setActionsModified(true);
     setCompletedActionIds({});
     setSelectedAccountId(bundle.accounts[0].id);
     setActiveTab("portfolio");
@@ -693,13 +698,20 @@ export function CommandCenterApp() {
     setSimulatedPortfolioMeta(null);
     setImportedPortfolioMeta(null);
     setSimConfig({ ...DEFAULT_SIM_CONFIG });
+    setQueuedActions(
+      createSeedActionQueue(
+        evaluatePortfolio(PORTFOLIO_ACCOUNTS, healthWeights),
+        lang
+      )
+    );
+    setActionsModified(false);
     setSelectedAccountId(PORTFOLIO_ACCOUNTS[0].id);
     showToast(
       lang === "de"
         ? "Zurück zum 2,42 Mio. € DACH-Benchmark-Portfolio (24 Accounts)"
         : "Switched back to €2.42M DACH Benchmark Portfolio (24 Accounts)"
     );
-  }, [lang, showToast]);
+  }, [healthWeights, lang, showToast]);
 
   const handleSwitchPortfolioMode = useCallback(
     (mode: "benchmark_24" | "scaled_120") => {
@@ -985,12 +997,13 @@ export function CommandCenterApp() {
                 },
       });
 
-      // Attach real SPICED executive summary, tailored action plan, outreach & explicit provenance from the scan
-      account.provenance = resolveScanProvenance(scan);
+      // Keep manual_input provenance because commercial ARR (€115k) & renewal (90d) are placeholders
+      // paired with the live public scan; disclose both sources transparently.
+      account.provenance = "manual_input";
       account.sourceTimestamp = scan.scannedAt;
       account.rootCauseSummary = {
-        en: brief.executiveSummary,
-        de: brief.executiveSummary,
+        en: `${brief.executiveSummary} (Commercial placeholder: €115k ARR & 90d renewal paired with public website scan.)`,
+        de: `${brief.executiveSummary} (Kommerzieller Platzhalter: 115 T€ ARR & 90 Tage Renewal kombiniert mit öffentlichem Website-Scan.)`,
       };
       account.actionPlan = isWaf
         ? [
@@ -1079,8 +1092,8 @@ export function CommandCenterApp() {
       setActiveTab("portfolio");
       showToast(
         lang === "de"
-          ? `${account.name} aus Live-Scan ins Portfolio übernommen (+115 T€ ARR)`
-          : `Imported ${account.name} from live scan into Portfolio (+€115k ARR)`
+          ? `${account.name} aus Live-Scan ins Portfolio übernommen (Platzhalter 115 T€ ARR)`
+          : `Added ${account.name} from live scan to Portfolio (placeholder €115k ARR)`
       );
     },
     [portfolioAccounts, lang, showToast]
@@ -1349,6 +1362,16 @@ export function CommandCenterApp() {
                   )}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setAboutOpen(true);
+                  setMobileMenuOpen(false);
+                }}
+                className="mt-1 border-t border-[var(--border-hairline)] px-3 pt-2.5 text-left text-sm text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+              >
+                {lang === "de" ? "Methodik & Info" : "Methodology & About"}
+              </button>
             </nav>
           </div>
         )}
@@ -1398,7 +1421,6 @@ export function CommandCenterApp() {
               onRunManualScan={(p) => void runManualScan(p)}
               onRegenerateBrief={() => void fetchBriefForScan(activeScan, lang)}
               onImportScanToPortfolio={handleImportScanToPortfolio}
-              onSimulatePortfolioForScan={handleSimulatePortfolioForScan}
               onQueueScanOutreach={handleQueueScanOutreach}
             />
           )}

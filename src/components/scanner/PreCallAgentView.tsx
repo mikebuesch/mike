@@ -61,7 +61,6 @@ interface PreCallAgentViewProps {
   }) => void;
   onRegenerateBrief: () => void;
   onImportScanToPortfolio: (scan: ScanResult, brief: SpicedBrief) => void;
-  onSimulatePortfolioForScan: () => void;
   onQueueScanOutreach?: (scan: ScanResult, brief: SpicedBrief) => void;
 }
 
@@ -118,7 +117,6 @@ export function PreCallAgentView({
   onRunManualScan,
   onRegenerateBrief,
   onImportScanToPortfolio,
-  onSimulatePortfolioForScan,
   onQueueScanOutreach,
 }: PreCallAgentViewProps) {
   const copy = UI_COPY[lang].scanner;
@@ -309,15 +307,6 @@ export function PreCallAgentView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            id="simulate-portfolio-from-scan-btn"
-            type="button"
-            onClick={onSimulatePortfolioForScan}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3 py-2 text-xs font-medium text-white transition hover:bg-[var(--accent-hover)]"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            {lang === "de" ? "Kunden-Portfolio simulieren" : "Simulate Customer Portfolio"}
-          </button>
           <button
             id="import-scan-to-portfolio-btn"
             type="button"
