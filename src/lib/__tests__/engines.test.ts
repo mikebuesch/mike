@@ -49,10 +49,10 @@ import { analyzePublicHtml } from "@/lib/scanner/analyzer";
 import { isPrivateIpAddress, normalizeTargetUrl } from "@/lib/scanner/ssrf-guard";
 
 describe("DACH Portfolio Data Integrity", () => {
-  it("contains exactly 24 DACH accounts totaling €2,420,000 ARR (14 DE, 6 CH, 4 AT)", () => {
+  it("contains exactly 24 DACH accounts totaling €1,000,000 ARR (14 DE, 6 CH, 4 AT)", () => {
     expect(PORTFOLIO_ACCOUNTS).toHaveLength(24);
     const totalArr = PORTFOLIO_ACCOUNTS.reduce((sum, a) => sum + a.arr, 0);
-    expect(totalArr).toBe(2_420_000);
+    expect(totalArr).toBe(1_000_000);
 
     const byCountry = PORTFOLIO_ACCOUNTS.reduce<Record<string, number>>((acc, a) => {
       acc[a.country] = (acc[a.country] || 0) + 1;
@@ -136,7 +136,7 @@ describe("ARR Renewal & NRR Waterfall Simulator", () => {
       macroExpansionRatePct: 80,
     });
 
-    expect(statusQuo.startingArr).toBe(2_420_000);
+    expect(statusQuo.startingArr).toBe(1_000_000);
     expect(statusQuo.projectedGrrPct).toBeLessThanOrEqual(100);
     expect(postPlaybook.projectedGrrPct).toBeLessThanOrEqual(100);
     expect(postPlaybook.projectedNrrPct).toBeGreaterThan(statusQuo.projectedNrrPct);
@@ -564,14 +564,13 @@ describe("Scaled CS Operating Model (120 Accounts) & AI Priority Queue", () => {
     expect(base3k.recoverableAnnualValueEur).toBeGreaterThan(0);
   });
 
-  it("builds a deterministic 120-account scaled DACH portfolio (~€8.4M ARR) with exact 24 High-Touch / 36 Mid-Touch / 60 Digital CS split", () => {
+  it("builds a deterministic 120-account scaled DACH portfolio (€3.1M ARR) with exact 24 High-Touch / 36 Mid-Touch / 60 Digital CS split", () => {
     const scaled = buildScaledPortfolio120();
     expect(scaled.accounts).toHaveLength(120);
 
     const evaluated = evaluatePortfolio(scaled.accounts, DEFAULT_HEALTH_WEIGHTS);
     const totalArr = evaluated.reduce((s, a) => s + a.arr, 0);
-    expect(totalArr).toBeGreaterThan(8_000_000);
-    expect(totalArr).toBeLessThan(8_800_000);
+    expect(totalArr).toBe(3_100_000);
 
     const summary = summarizeLifecycleAndCoverage(evaluated);
     const byTier = Object.fromEntries(summary.coverageTiers.map((t) => [t.tier, t.count]));
@@ -713,17 +712,17 @@ describe("Executive BI Analytics & In-Browser CSV/JSON Importer (Phase 3)", () =
       seedActions
     );
 
-    expect(snapshot.totalArrEur).toBe(2_420_000);
-    expect(snapshot.mrrEur).toBe(Math.round(2_420_000 / 12));
+    expect(snapshot.totalArrEur).toBe(1_000_000);
+    expect(snapshot.mrrEur).toBe(Math.round(1_000_000 / 12));
     expect(snapshot.quarterlySeries).toHaveLength(4);
-    expect(snapshot.quarterlySeries[3].arrEur).toBe(2_420_000);
+    expect(snapshot.quarterlySeries[3].arrEur).toBe(1_000_000);
 
     // Segment & regional totals reconcile 100% to totalArrEur
     const segArrSum = snapshot.segmentCohorts.reduce((s, r) => s + r.arrEur, 0);
     const regArrSum = snapshot.regionalBreakdown.reduce((s, r) => s + r.arrEur, 0);
     const driverArrSum = snapshot.churnDrivers.reduce((s, d) => s + d.exposedArrEur, 0);
-    expect(segArrSum).toBe(2_420_000);
-    expect(regArrSum).toBe(2_420_000);
+    expect(segArrSum).toBe(1_000_000);
+    expect(regArrSum).toBe(1_000_000);
     expect(driverArrSum).toBe(snapshot.churnExposureArrEur);
     expect(snapshot.unitEconomics.ltvToCacRatio).toBeGreaterThan(2);
     expect(snapshot.unitEconomics.cacPaybackMonths).toBeGreaterThan(0);

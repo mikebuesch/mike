@@ -708,8 +708,8 @@ export function CommandCenterApp() {
     setSelectedAccountId(PORTFOLIO_ACCOUNTS[0].id);
     showToast(
       lang === "de"
-        ? "Zurück zum 2,42 Mio. € DACH-Benchmark-Portfolio (24 Accounts)"
-        : "Switched back to €2.42M DACH Benchmark Portfolio (24 Accounts)"
+        ? "Zurück zum 1,0 Mio. € DACH-Benchmark-Portfolio (24 Accounts)"
+        : "Switched back to €1.0M DACH Benchmark Portfolio (24 Accounts)"
     );
   }, [healthWeights, lang, showToast]);
 
@@ -734,8 +734,8 @@ export function CommandCenterApp() {
       setSelectedAccountId(scaled.accounts[0].id);
       showToast(
         lang === "de"
-          ? "Skaliertes DACH-CS-Modell geladen: 120 Accounts (~8,4 Mio. € ARR)"
-          : "Loaded Scaled DACH CS Operating Model: 120 Accounts (~€8.4M ARR)"
+          ? "Skaliertes DACH-CS-Modell geladen: 120 Accounts (3,1 Mio. € ARR)"
+          : "Loaded Scaled DACH CS Operating Model: 120 Accounts (€3.1M ARR)"
       );
     },
     [handleSwitchToBenchmarkPortfolio, lang, showToast]
@@ -951,12 +951,12 @@ export function CommandCenterApp() {
         city: country === "CH" ? "Zurich" : country === "AT" ? "Vienna" : "Berlin",
         country,
         segment,
-        arr: 115000,
+        arr: 45000,
         expansionPotential: isMature
-          ? 40000
+          ? 18000
           : effectiveTechHealth >= 70
-            ? 28000
-            : 15000,
+            ? 12000
+            : 8000,
         daysToRenewal: 90,
         techStack:
           confirmedTags.length > 0
@@ -997,13 +997,13 @@ export function CommandCenterApp() {
                 },
       });
 
-      // Keep manual_input provenance because commercial ARR (€115k) & renewal (90d) are placeholders
+      // Keep manual_input provenance because commercial ARR (€45k) & renewal (90d) are placeholders
       // paired with the live public scan; disclose both sources transparently.
       account.provenance = "manual_input";
       account.sourceTimestamp = scan.scannedAt;
       account.rootCauseSummary = {
-        en: `${brief.executiveSummary} (Commercial placeholder: €115k ARR & 90d renewal paired with public website scan.)`,
-        de: `${brief.executiveSummary} (Kommerzieller Platzhalter: 115 T€ ARR & 90 Tage Renewal kombiniert mit öffentlichem Website-Scan.)`,
+        en: `${brief.executiveSummary} (Commercial placeholder: €45k ARR & 90d renewal paired with public website scan.)`,
+        de: `${brief.executiveSummary} (Kommerzieller Platzhalter: 45 T€ ARR & 90 Tage Renewal kombiniert mit öffentlichem Website-Scan.)`,
       };
       account.actionPlan = isWaf
         ? [
@@ -1092,8 +1092,8 @@ export function CommandCenterApp() {
       setActiveTab("portfolio");
       showToast(
         lang === "de"
-          ? `${account.name} aus Live-Scan ins Portfolio übernommen (Platzhalter 115 T€ ARR)`
-          : `Added ${account.name} from live scan to Portfolio (placeholder €115k ARR)`
+          ? `${account.name} aus Live-Scan ins Portfolio übernommen (Platzhalter 45 T€ ARR)`
+          : `Added ${account.name} from live scan to Portfolio (placeholder €45k ARR)`
       );
     },
     [portfolioAccounts, lang, showToast]

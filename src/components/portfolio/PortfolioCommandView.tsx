@@ -368,8 +368,8 @@ export function PortfolioCommandView({
                   : `Fictional demo customer book (${simulatedPortfolioMeta.archetypeLabel.en}) tailored to the live scan of ${simulatedPortfolioMeta.sourceDomain}. All ARR, health, and NRR outcomes shown are clearly labeled simulations.`
                 : portfolioMode === "scaled_120"
                   ? lang === "de"
-                    ? "Demonstrationsmodell für 100+ Kunden: 24 High-Touch Strategic Accounts + 36 Mid-Touch Pod Accounts + 60 automatisierte Digital-CS-Accounts (~8,4 Mio. € ARR) mit KI-Prioritätenliste."
-                    : "100+ account CS operating model: 24 High-Touch Strategic + 36 Mid-Touch Pod + 60 automated Digital CS accounts (~€8.4M ARR) prioritized by the Customer Health Agent."
+                    ? "Demonstrationsmodell für 100+ Kunden: 24 High-Touch Strategic Accounts (1,0 Mio. €) + 36 Mid-Touch Pod Accounts + 60 automatisierte Digital-CS-Accounts (3,1 Mio. € ARR) mit KI-Prioritätenliste."
+                    : "100+ account CS operating model: 24 High-Touch Strategic (€1.0M) + 36 Mid-Touch Pod + 60 automated Digital CS accounts (€3.1M ARR) prioritized by the Customer Health Agent."
                   : copy.subtitle}
           </p>
         </div>
@@ -406,7 +406,7 @@ export function PortfolioCommandView({
                     : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                 }`}
               >
-                {lang === "de" ? "DACH Kern (24)" : "DACH Core (24)"}
+                {lang === "de" ? "DACH Kern (24 · 1 Mio. €)" : "DACH Core (24 · €1M)"}
               </button>
               <button
                 id="portfolio-mode-120"
@@ -423,7 +423,7 @@ export function PortfolioCommandView({
                     : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                 }`}
               >
-                {lang === "de" ? "Skaliert (120 · 8,4 Mio. €)" : "Scaled CS (120 · €8.4M)"}
+                {lang === "de" ? "Skaliert (120 · 3,1 Mio. €)" : "Scaled CS (120 · €3.1M)"}
               </button>
             </div>
           )}

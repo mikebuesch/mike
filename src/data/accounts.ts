@@ -1,7 +1,7 @@
 import type { PortfolioAccount } from "@/types/cs";
 
 /**
- * 24 realistic simulated DACH Mid-Market & Enterprise accounts totaling exactly €2,420,000 ARR
+ * 24 realistic simulated DACH Mid-Market & Enterprise accounts totaling exactly €1,000,000 ARR
  * (14 Germany, 6 Switzerland, 4 Austria).
  * Clearly badged as "Simulated DACH Portfolio" in the UI to stay transparent alongside
  * Mike Buesch's real anonymized case studies.
@@ -18,7 +18,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Munich",
     segment: "E-Commerce",
     tier: "Enterprise",
-    arr: 165000,
+    arr: 68000,
     expansionPotential: 0,
     contractionRisk: 0,
     renewalDate: "2027-02-15",
@@ -196,8 +196,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         },
       ],
       expansionHypothesis: {
-        en: "Post-recovery Q2 upgrade to Server-Side Attribution + AT/CH margin-feed automation (+€35k ARR potential once trust is rebuilt).",
-        de: "Nach Stabilisierung: Q2-Upgrade auf Server-Side-Attribution + AT/CH-Margen-Feeds (+35.000 € ARR-Potenzial).",
+        en: "Post-recovery Q2 upgrade to Server-Side Attribution + AT/CH margin-feed automation (+€15k ARR potential once trust is rebuilt).",
+        de: "Nach Stabilisierung: Q2-Upgrade auf Server-Side-Attribution + AT/CH-Margen-Feeds (+15.000 € ARR-Potenzial).",
       },
       projectedPaybackMonths: 3,
     },
@@ -210,7 +210,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Stuttgart",
     segment: "Industrial D2C",
     tier: "Enterprise",
-    arr: 145000,
+    arr: 60000,
     expansionPotential: 0,
     contractionRisk: 0,
     renewalDate: "2027-01-19",
@@ -374,8 +374,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         },
       ],
       expansionHypothesis: {
-        en: "Stabilize renewal first; Q3 expansion to Austrian B2B trade portal (+€28k ARR).",
-        de: "Zuerst Renewal sichern; Q3-Expansion auf österreichisches B2B-Portal (+28.000 € ARR).",
+        en: "Stabilize renewal first; Q3 expansion to Austrian B2B trade portal (+€12k ARR).",
+        de: "Zuerst Renewal sichern; Q3-Expansion auf österreichisches B2B-Portal (+12.000 € ARR).",
       },
       projectedPaybackMonths: 4,
     },
@@ -388,7 +388,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Berlin",
     segment: "E-Commerce",
     tier: "Mid-Market",
-    arr: 108000,
+    arr: 44000,
     expansionPotential: 0,
     contractionRisk: 0,
     renewalDate: "2027-03-10",
@@ -518,8 +518,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         },
       ],
       expansionHypothesis: {
-        en: "Multi-channel sGTM + TikTok/Meta CAPI deduplication expansion (+€26k ARR) once 30 days clean delivery confirmed.",
-        de: "Multi-Channel-sGTM + TikTok/Meta-CAPI-Ausbau (+26.000 € ARR) nach 30 Tagen stabiler Auslieferung.",
+        en: "Multi-channel sGTM + TikTok/Meta CAPI deduplication expansion (+€11k ARR) once 30 days clean delivery confirmed.",
+        de: "Multi-Channel-sGTM + TikTok/Meta-CAPI-Ausbau (+11.000 € ARR) nach 30 Tagen stabiler Auslieferung.",
       },
       projectedPaybackMonths: 2,
     },
@@ -532,7 +532,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Frankfurt",
     segment: "Agency Partner",
     tier: "Mid-Market",
-    arr: 92000,
+    arr: 38000,
     expansionPotential: 0,
     contractionRisk: 0,
     renewalDate: "2027-02-28",
@@ -658,8 +658,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         },
       ],
       expansionHypothesis: {
-        en: "Defend core €92k renewal first; revisit partner tier upsell in H2 after client retention stabilizes.",
-        de: "Zuerst 92.000 € Kern-Renewal sichern; Partner-Upsell in H2 nach Stabilisierung.",
+        en: "Defend core €38k renewal first; revisit partner tier upsell in H2 after client retention stabilizes.",
+        de: "Zuerst 38.000 € Kern-Renewal sichern; Partner-Upsell in H2 nach Stabilisierung.",
       },
       projectedPaybackMonths: 5,
     },
@@ -676,9 +676,9 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Hamburg",
     segment: "E-Commerce",
     tier: "Mid-Market",
-    arr: 115000,
+    arr: 48000,
     expansionPotential: 0,
-    contractionRisk: 25000,
+    contractionRisk: 10000,
     renewalDate: "2027-04-01",
     daysToRenewal: 120,
     contractMonths: 12,
@@ -693,8 +693,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       supportSentiment: 62,
     },
     rootCauseSummary: {
-      en: "Strong commercial adoption and happy sponsor, but missing Consent Mode v2 + duplicate checkout firing risk sudden Q1 ROAS erosion and €25k seat contraction.",
-      de: "Gute Nutzung und zufriedener Sponsor, aber fehlender Consent Mode v2 und doppelte Checkout-Events bedrohen den Q1-ROAS und 25.000 € Kontraktionsrisiko.",
+      en: "Strong commercial adoption and happy sponsor, but missing Consent Mode v2 + duplicate checkout firing risk sudden Q1 ROAS erosion and €10k seat contraction.",
+      de: "Gute Nutzung und zufriedener Sponsor, aber fehlender Consent Mode v2 und doppelte Checkout-Events bedrohen den Q1-ROAS und 10.000 € Kontraktionsrisiko.",
     },
     signals: [
       {
@@ -782,8 +782,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     ebr: {
       quarterLabel: "Q4 2026 Hygiene & Growth EBR",
       headlineThesis: {
-        en: "Proactively correcting Express Checkout signal inflation to protect full €115k renewal and enable Q2 sGTM upgrade.",
-        de: "Proaktive Korrektur der Checkout-Doppelzählung sichert das 115.000-€-Renewal und öffnet Q2-sGTM.",
+        en: "Proactively correcting Express Checkout signal inflation to protect full €48k renewal and enable Q2 sGTM upgrade.",
+        de: "Proaktive Korrektur der Checkout-Doppelzählung sichert das 48.000-€-Renewal und öffnet Q2-sGTM.",
       },
       goalLabel: { en: "Shopify vs. Ads Revenue Parity", de: "Shopify- vs. Ads-Umsatzparität" },
       goalTarget: "±3%",
@@ -799,8 +799,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         { en: "Express Checkout event deduplication fix ready", de: "Express-Checkout-Deduplizierung vorbereitet" },
       ],
       expansionHypothesis: {
-        en: "Q2 Server-Side GTM + Multi-Market AT/CH rollout (+€24k ARR).",
-        de: "Q2 Server-Side GTM + AT/CH-Rollout (+24.000 € ARR).",
+        en: "Q2 Server-Side GTM + Multi-Market AT/CH rollout (+€10k ARR).",
+        de: "Q2 Server-Side GTM + AT/CH-Rollout (+10.000 € ARR).",
       },
       projectedPaybackMonths: 3,
     },
@@ -813,9 +813,9 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Cologne",
     segment: "Agency Partner",
     tier: "Mid-Market",
-    arr: 95000,
+    arr: 39000,
     expansionPotential: 0,
-    contractionRisk: 20000,
+    contractionRisk: 8000,
     renewalDate: "2027-03-22",
     daysToRenewal: 110,
     contractMonths: 12,
@@ -922,8 +922,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         { en: "Clean multi-client workflow across 38 active DACH advertisers", de: "Sauberer Workflow über 38 aktive DACH-Werbekunden" },
       ],
       expansionHypothesis: {
-        en: "Defend €95k base & launch co-branded Audit tier (+€18k ARR).",
-        de: "95.000 € Basis sichern & Co-Branded-Audit-Tier starten (+18.000 € ARR).",
+        en: "Defend €39k base & launch co-branded Audit tier (+€8k ARR).",
+        de: "39.000 € Basis sichern & Co-Branded-Audit-Tier starten (+8.000 € ARR).",
       },
       projectedPaybackMonths: 3,
     },
@@ -936,9 +936,9 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Berlin",
     segment: "Industrial D2C",
     tier: "Mid-Market",
-    arr: 88000,
+    arr: 36000,
     expansionPotential: 0,
-    contractionRisk: 18000,
+    contractionRisk: 7000,
     renewalDate: "2027-05-15",
     daysToRenewal: 164,
     contractMonths: 12,
@@ -966,8 +966,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
           de: "Ops-Manager: „Unser Geschäftsführer vertraut meiner Empfehlung blind.“",
         },
         realitySignal: {
-          en: "CFO recently introduced mandatory executive sign-off for all software renewals above €50k.",
-          de: "CFO führte kürzlich eine Pflichtfreigabe der Geschäftsführung für alle Software-Renewals >50.000 € ein.",
+          en: "CFO recently introduced mandatory executive sign-off for all software renewals above €30k.",
+          de: "CFO führte kürzlich eine Pflichtfreigabe der Geschäftsführung für alle Software-Renewals >30.000 € ein.",
         },
       },
     ],
@@ -1039,8 +1039,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         { en: "TYPO3 + Usercentrics + HubSpot EU cleanly wired", de: "TYPO3 + Usercentrics + EU-HubSpot sauber angebunden" },
       ],
       expansionHypothesis: {
-        en: "Add HubSpot Offline Deal Value bidding once MD confirms Q1 goals (+€20k ARR).",
-        de: "HubSpot Offline-Deal-Bidding ergänzen sobald GF Q1-Ziele bestätigt (+20.000 € ARR).",
+        en: "Add HubSpot Offline Deal Value bidding once MD confirms Q1 goals (+€9k ARR).",
+        de: "HubSpot Offline-Deal-Bidding ergänzen sobald GF Q1-Ziele bestätigt (+9.000 € ARR).",
       },
       projectedPaybackMonths: 4,
     },
@@ -1053,9 +1053,9 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Munich",
     segment: "E-Commerce",
     tier: "Mid-Market",
-    arr: 84000,
+    arr: 35000,
     expansionPotential: 0,
-    contractionRisk: 16000,
+    contractionRisk: 7000,
     renewalDate: "2027-01-23",
     daysToRenewal: 52,
     contractMonths: 12,
@@ -1118,7 +1118,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         { quarter: "Q4", adoption: 72, businessImpact: 64 },
       ],
       technicalAuditNotes: [{ en: "Shopware + Cookiebot active; Consent Mode v2 upgrade pending", de: "Shopware + Cookiebot aktiv; Consent Mode v2 Upgrade offen" }],
-      expansionHypothesis: { en: "Full renewal + Austria ski expansion (+€18k ARR).", de: "Volles Renewal + Österreich-Ausbau (+18.000 € ARR)." },
+      expansionHypothesis: { en: "Full renewal + Austria ski expansion (+€8k ARR).", de: "Volles Renewal + Österreich-Ausbau (+8.000 € ARR)." },
       projectedPaybackMonths: 3,
     },
   },
@@ -1130,9 +1130,9 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Geneva",
     segment: "E-Commerce",
     tier: "Enterprise",
-    arr: 132000,
+    arr: 54000,
     expansionPotential: 0,
-    contractionRisk: 22000,
+    contractionRisk: 9000,
     renewalDate: "2027-06-30",
     daysToRenewal: 210,
     contractMonths: 24,
@@ -1195,7 +1195,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         { quarter: "Q4", adoption: 45, businessImpact: 74 },
       ],
       technicalAuditNotes: [{ en: "sGTM + OneTrust + Braze integration performing cleanly", de: "sGTM + OneTrust + Braze laufen reibungslos" }],
-      expansionHypothesis: { en: "Protect €132k multi-year contract & add Boutique Offline-Store attribution (+€30k ARR).", de: "132.000-€-Vertrag sichern & Boutique-Offline-Attribution ergänzen (+30.000 € ARR)." },
+      expansionHypothesis: { en: "Protect €54k multi-year contract & add Boutique Offline-Store attribution (+€12k ARR).", de: "54.000-€-Vertrag sichern & Boutique-Offline-Attribution ergänzen (+12.000 € ARR)." },
       projectedPaybackMonths: 4,
     },
   },
@@ -1207,9 +1207,9 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Bern",
     segment: "B2B SaaS",
     tier: "Mid-Market",
-    arr: 90000,
+    arr: 37000,
     expansionPotential: 0,
-    contractionRisk: 15000,
+    contractionRisk: 6000,
     renewalDate: "2027-04-20",
     daysToRenewal: 139,
     contractMonths: 12,
@@ -1272,7 +1272,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         { quarter: "Q4", adoption: 64, businessImpact: 61 },
       ],
       technicalAuditNotes: [{ en: "EU data residency & OneTrust integration verified", de: "EU-Datenresidenz & OneTrust-Integration bestätigt" }],
-      expansionHypothesis: { en: "Add DE clinic marketing module once Phase-2 clears (+€22k ARR).", de: "DE-Klinik-Modul nach Phase-2-Freigabe (+22.000 € ARR)." },
+      expansionHypothesis: { en: "Add DE clinic marketing module once Phase-2 clears (+€9k ARR).", de: "DE-Klinik-Modul nach Phase-2-Freigabe (+9.000 € ARR)." },
       projectedPaybackMonths: 4,
     },
   },
@@ -1284,9 +1284,9 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Vienna",
     segment: "Agency Partner",
     tier: "Mid-Market",
-    arr: 72000,
+    arr: 30000,
     expansionPotential: 0,
-    contractionRisk: 14000,
+    contractionRisk: 6000,
     renewalDate: "2027-03-31",
     daysToRenewal: 119,
     contractMonths: 12,
@@ -1349,7 +1349,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         { quarter: "Q4", adoption: 62, businessImpact: 65 },
       ],
       technicalAuditNotes: [{ en: "Brand exclusion lists + margin feed rules scoped", de: "Brand-Ausschlusslisten + Margen-Feed-Regeln skizziert" }],
-      expansionHypothesis: { en: "Retain €72k base & expand +3 retail sub-accounts (+€15k ARR).", de: "72.000 € sichern & +3 Retail-Mandanten ausbauen (+15.000 € ARR)." },
+      expansionHypothesis: { en: "Retain €30k base & expand +3 retail sub-accounts (+€6k ARR).", de: "30.000 € sichern & +3 Retail-Mandanten ausbauen (+6.000 € ARR)." },
       projectedPaybackMonths: 3,
     },
   },
@@ -1361,9 +1361,9 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Mannheim",
     segment: "Industrial D2C",
     tier: "Mid-Market",
-    arr: 58000,
+    arr: 25000,
     expansionPotential: 0,
-    contractionRisk: 12000,
+    contractionRisk: 5000,
     renewalDate: "2027-05-01",
     daysToRenewal: 150,
     contractMonths: 12,
@@ -1427,7 +1427,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         { quarter: "Q4", adoption: 60, businessImpact: 63 },
       ],
       technicalAuditNotes: [{ en: "Matomo + Consentmanager clean on TYPO3", de: "Matomo + Consentmanager sauber auf TYPO3" }],
-      expansionHypothesis: { en: "Defend €58k renewal through clean champion transition.", de: "58.000-€-Renewal durch saubere Übergabe sichern." },
+      expansionHypothesis: { en: "Defend €25k renewal through clean champion transition.", de: "25.000-€-Renewal durch saubere Übergabe sichern." },
       projectedPaybackMonths: 4,
     },
   },
@@ -1443,8 +1443,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Zurich",
     segment: "B2B SaaS",
     tier: "Enterprise",
-    arr: 190000,
-    expansionPotential: 78000,
+    arr: 78000,
+    expansionPotential: 32000,
     contractionRisk: 0,
     renewalDate: "2027-07-01",
     daysToRenewal: 211,
@@ -1460,8 +1460,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       supportSentiment: 91,
     },
     rootCauseSummary: {
-      en: "Flagship Swiss enterprise account: 94% adoption, verified 5.8x ROI, and VP Commercial explicitly asked to roll out across 3 acquired German/Austrian subsidiaries (+€55k ARR).",
-      de: "Vorzeige-Enterprise-Kunde aus Zürich: 94 % Adoption, 5,8x ROI und explizite Anfrage für Rollout auf 3 zugekaufte DE/AT-Gesellschaften (+55.000 € ARR).",
+      en: "Flagship Swiss enterprise account: 94% adoption, verified 5.8x ROI, and VP Commercial explicitly asked to roll out across 3 acquired German/Austrian subsidiaries (+€32k ARR).",
+      de: "Vorzeige-Enterprise-Kunde aus Zürich: 94 % Adoption, 5,8x ROI und explizite Anfrage für Rollout auf 3 zugekaufte DE/AT-Gesellschaften (+32.000 € ARR).",
     },
     signals: [
       {
@@ -1477,7 +1477,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       { name: "Mirjam Frei", role: { en: "Head of RevOps", de: "Head of RevOps" }, influence: "technical_owner", engagement: "strong", lastTouchDays: 3 },
     ],
     actionPlan: [
-      { id: "hm-m1", week: "Week 1", owner: "CSM", milestone: { en: "Present 3-subsidiary DE/AT rollout business case (+€55k ARR, 3.5-mo payback) at Q4 EBR", de: "Business Case für 3 DE/AT-Töchter (+55.000 € ARR, 3,5 Mo. Payback) im EBR vorstellen" }, exitCriteria: { en: "Multi-entity expansion order signed", de: "Multi-Entity-Expansion unterschrieben" }, completed: false },
+      { id: "hm-m1", week: "Week 1", owner: "CSM", milestone: { en: "Present 3-subsidiary DE/AT rollout business case (+€32k ARR, 3.5-mo payback) at Q4 EBR", de: "Business Case für 3 DE/AT-Töchter (+32.000 € ARR, 3,5 Mo. Payback) im EBR vorstellen" }, exitCriteria: { en: "Multi-entity expansion order signed", de: "Multi-Entity-Expansion unterschrieben" }, completed: false },
     ],
     emailDrafts: {
       pragmatic: {
@@ -1490,16 +1490,16 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       concise: {
         subject: { en: "DE/AT subsidiary expansion deck ready for Thursday EBR", de: "DE/AT-Expansionsdeck bereit für das EBR am Donnerstag" },
         body: {
-          en: "Hi Dr. Steiger,\n\nExpansion model for your 3 DE/AT entities (+€55k ARR, 3.5-month payback) is ready for Thursday's EBR. See you then!\n\nBest,\nMike Buesch",
-          de: "Guten Tag Herr Dr. Steiger,\n\ndas Expansionsmodell für Ihre 3 DE/AT-Töchter (+55.000 € ARR, 3,5 Mo. Payback) steht für das EBR am Donnerstag bereit.\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Dr. Steiger,\n\nExpansion model for your 3 DE/AT entities (+€32k ARR, 3.5-month payback) is ready for Thursday's EBR. See you then!\n\nBest,\nMike Buesch",
+          de: "Guten Tag Herr Dr. Steiger,\n\ndas Expansionsmodell für Ihre 3 DE/AT-Töchter (+32.000 € ARR, 3,5 Mo. Payback) steht für das EBR am Donnerstag bereit.\n\nBeste Grüße\nMike Buesch",
         },
       },
     },
     ebr: {
       quarterLabel: "Q4 2026 Enterprise Expansion EBR",
       headlineThesis: {
-        en: "Replicating Zurich's verified 5.8x ROI blueprint across 3 acquired German & Austrian subsidiaries (+€55k ARR).",
-        de: "Skalierung des verifizierten Zürcher 5,8x-ROI-Modells auf 3 zugekaufte DE/AT-Töchter (+55.000 € ARR).",
+        en: "Replicating Zurich's verified 5.8x ROI blueprint across 3 acquired German & Austrian subsidiaries (+€32k ARR).",
+        de: "Skalierung des verifizierten Zürcher 5,8x-ROI-Modells auf 3 zugekaufte DE/AT-Töchter (+32.000 € ARR).",
       },
       goalLabel: { en: "Qualified DACH Pipeline Attribution", de: "Qualifizierte DACH-Pipeline-Attribution" },
       goalTarget: "€4.2M",
@@ -1516,8 +1516,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         { en: "Zero P1 incidents over 12 consecutive months", de: "Null P1-Incidents über 12 Monate in Folge" },
       ],
       expansionHypothesis: {
-        en: "Add 3 DE/AT subsidiary workspaces + consolidated executive analytics (+€55k ARR, 3.5-month projected payback).",
-        de: "3 DE/AT-Tochter-Workspaces + konsolidierte Executive-Analytics (+55.000 € ARR, 3,5 Mo. Payback).",
+        en: "Add 3 DE/AT subsidiary workspaces + consolidated executive analytics (+€32k ARR, 3.5-month projected payback).",
+        de: "3 DE/AT-Tochter-Workspaces + konsolidierte Executive-Analytics (+32.000 € ARR, 3,5 Mo. Payback).",
       },
       projectedPaybackMonths: 4,
     },
@@ -1530,8 +1530,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Zug",
     segment: "B2B SaaS",
     tier: "Enterprise",
-    arr: 155000,
-    expansionPotential: 68000,
+    arr: 64000,
+    expansionPotential: 28000,
     contractionRisk: 0,
     renewalDate: "2027-08-15",
     daysToRenewal: 256,
@@ -1547,8 +1547,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       supportSentiment: 89,
     },
     rootCauseSummary: {
-      en: "High-velocity Zug B2B SaaS hitting 95% event quota; strong expansion case for Enterprise Attribution + Offline CRM Bidding (+€48k ARR).",
-      de: "Stark wachsendes Zuger B2B-SaaS bei 95 % Event-Kontingent; klarer Expansions-Case für Enterprise Attribution (+48.000 € ARR).",
+      en: "High-velocity Zug B2B SaaS hitting 95% event quota; strong expansion case for Enterprise Attribution + Offline CRM Bidding (+€28k ARR).",
+      de: "Stark wachsendes Zuger B2B-SaaS bei 95 % Event-Kontingent; klarer Expansions-Case für Enterprise Attribution (+28.000 € ARR).",
     },
     signals: [
       {
@@ -1563,21 +1563,21 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       { name: "Simon Keller", role: { en: "VP Marketing", de: "VP Marketing" }, influence: "economic_buyer", engagement: "strong", lastTouchDays: 5 },
     ],
     actionPlan: [
-      { id: "lc-m1", week: "Week 2", owner: "CSM", milestone: { en: "Present Enterprise Event Tier + OCI Bidding expansion proposal", de: "Enterprise-Event-Tier + OCI-Bidding-Vorschlag präsentieren" }, exitCriteria: { en: "Signed +€48k ARR expansion addendum", de: "+48.000 € ARR Expansion unterschrieben" }, completed: false },
+      { id: "lc-m1", week: "Week 2", owner: "CSM", milestone: { en: "Present Enterprise Event Tier + OCI Bidding expansion proposal", de: "Enterprise-Event-Tier + OCI-Bidding-Vorschlag präsentieren" }, exitCriteria: { en: "Signed +€28k ARR expansion addendum", de: "+28.000 € ARR Expansion unterschrieben" }, completed: false },
     ],
     emailDrafts: {
       pragmatic: {
         subject: { en: "LimmatCloud: Scaling cleanly past 95% event quota for Q1 DE push", de: "LimmatCloud: Saubere Skalierung über 95 % Event-Kontingent für Q1-DE-Push" },
         body: {
-          en: "Hi Simon,\n\nGreat momentum, you're already at 95% of your annual event volume ahead of your Q1 German expansion push. I put together an Enterprise upgrade option bundling HubSpot OCI bidding (+€48k ARR, <4-month CAC payback).\n\nWorth 15 minutes Wednesday?\n\nBest,\nMike Buesch",
-          de: "Hallo Simon,\n\nstarkes Momentum, ihr steht bereits bei 95 % des Event-Kontingents vor eurem Q1-Deutschland-Push. Ich habe ein Enterprise-Upgrade inkl. HubSpot-OCI-Bidding kalkuliert (+48.000 € ARR, <4 Mo. Payback). 15 Min. am Mittwoch?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Simon,\n\nGreat momentum, you're already at 95% of your annual event volume ahead of your Q1 German expansion push. I put together an Enterprise upgrade option bundling HubSpot OCI bidding (+€28k ARR, <4-month CAC payback).\n\nWorth 15 minutes Wednesday?\n\nBest,\nMike Buesch",
+          de: "Hallo Simon,\n\nstarkes Momentum, ihr steht bereits bei 95 % des Event-Kontingents vor eurem Q1-Deutschland-Push. Ich habe ein Enterprise-Upgrade inkl. HubSpot-OCI-Bidding kalkuliert (+28.000 € ARR, <4 Mo. Payback). 15 Min. am Mittwoch?\n\nBeste Grüße\nMike Buesch",
         },
       },
       concise: {
         subject: { en: "Enterprise tier + OCI upgrade ahead of Q1 DE scaling", de: "Enterprise-Tier + OCI-Upgrade vor Q1-DE-Skalierung" },
         body: {
-          en: "Hi Simon,\n\nQuota is at 95% ahead of Q1 scaling. Upgrade proposal (+€48k ARR w/ OCI bidding) ready to review Wednesday?\n\nBest,\nMike Buesch",
-          de: "Hallo Simon,\n\nKontingent bei 95 % vor Q1-Skalierung. Upgrade-Vorschlag (+48.000 € inkl. OCI) am Mittwoch kurz prüfen?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Simon,\n\nQuota is at 95% ahead of Q1 scaling. Upgrade proposal (+€28k ARR w/ OCI bidding) ready to review Wednesday?\n\nBest,\nMike Buesch",
+          de: "Hallo Simon,\n\nKontingent bei 95 % vor Q1-Skalierung. Upgrade-Vorschlag (+28.000 € inkl. OCI) am Mittwoch kurz prüfen?\n\nBeste Grüße\nMike Buesch",
         },
       },
     },
@@ -1595,7 +1595,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         { quarter: "Q4", adoption: 88, businessImpact: 87 },
       ],
       technicalAuditNotes: [{ en: "Segment + sGTM + Usercentrics running at 99.98% uptime", de: "Segment + sGTM + Usercentrics mit 99,98 % Uptime" }],
-      expansionHypothesis: { en: "Enterprise Volume + HubSpot OCI module (+€48k ARR).", de: "Enterprise-Volumen + HubSpot-OCI-Modul (+48.000 € ARR)." },
+      expansionHypothesis: { en: "Enterprise Volume + HubSpot OCI module (+€28k ARR).", de: "Enterprise-Volumen + HubSpot-OCI-Modul (+28.000 € ARR)." },
       projectedPaybackMonths: 3,
     },
   },
@@ -1607,8 +1607,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Vienna",
     segment: "B2B SaaS",
     tier: "Mid-Market",
-    arr: 120000,
-    expansionPotential: 55000,
+    arr: 50000,
+    expansionPotential: 22000,
     contractionRisk: 0,
     renewalDate: "2027-06-15",
     daysToRenewal: 195,
@@ -1624,8 +1624,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       supportSentiment: 90,
     },
     rootCauseSummary: {
-      en: "Strong Austrian FinTech champion expanding into German enterprise market; prime candidate for EU Server-Side Proxy + DE Analytics Pack (+€35k ARR).",
-      de: "Starker Wiener FinTech-Champion mit Deutschland-Expansion; ideal für EU-Server-Side-Proxy + DE-Analytics-Pack (+35.000 € ARR).",
+      en: "Strong Austrian FinTech champion expanding into German enterprise market; prime candidate for EU Server-Side Proxy + DE Analytics Pack (+€22k ARR).",
+      de: "Starker Wiener FinTech-Champion mit Deutschland-Expansion; ideal für EU-Server-Side-Proxy + DE-Analytics-Pack (+22.000 € ARR).",
     },
     signals: [
       {
@@ -1640,27 +1640,27 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       { name: "Katharina Moser", role: { en: "VP Growth", de: "VP Growth" }, influence: "economic_buyer", engagement: "strong", lastTouchDays: 6 },
     ],
     actionPlan: [
-      { id: "df-m1", week: "Week 2", owner: "CSM", milestone: { en: "Deliver DE Expansion EBR + EU sGTM Governance proposal (+€35k ARR)", de: "DE-Expansions-EBR + EU-sGTM-Governance-Vorschlag (+35.000 € ARR) vorstellen" }, exitCriteria: { en: "Expansion approved for Q1 DE launch", de: "Expansion für Q1-DE-Start freigegeben" }, completed: false },
+      { id: "df-m1", week: "Week 2", owner: "CSM", milestone: { en: "Deliver DE Expansion EBR + EU sGTM Governance proposal (+€22k ARR)", de: "DE-Expansions-EBR + EU-sGTM-Governance-Vorschlag (+22.000 € ARR) vorstellen" }, exitCriteria: { en: "Expansion approved for Q1 DE launch", de: "Expansion für Q1-DE-Start freigegeben" }, completed: false },
     ],
     emailDrafts: {
       pragmatic: {
         subject: { en: "DonauPay Germany Launch: EU sGTM & DE Expansion Blueprint", de: "DonauPay Deutschland-Start: EU-sGTM & DE-Expansions-Blueprint" },
         body: {
-          en: "Hi Katharina,\n\nCongrats on cutting AT qualified demo CPA by 24%! Ahead of your German CFO push, I built out the EU-hosted sGTM + DE pipeline expansion proposal (+€35k ARR) pre-aligned with your InfoSec standards.\n\nLet's review at next week's EBR.\n\nBest,\nMike Buesch",
-          de: "Hallo Katharina,\n\nGlückwunsch zu 24 % günstigerem Demo-CPA in Österreich! Für euren Deutschland-Start habe ich das EU-sGTM- + DE-Expansionspaket (+35.000 € ARR) bereits InfoSec-konform vorbereitet. Bis zum EBR nächste Woche!\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Katharina,\n\nCongrats on cutting AT qualified demo CPA by 24%! Ahead of your German CFO push, I built out the EU-hosted sGTM + DE pipeline expansion proposal (+€22k ARR) pre-aligned with your InfoSec standards.\n\nLet's review at next week's EBR.\n\nBest,\nMike Buesch",
+          de: "Hallo Katharina,\n\nGlückwunsch zu 24 % günstigerem Demo-CPA in Österreich! Für euren Deutschland-Start habe ich das EU-sGTM- + DE-Expansionspaket (+22.000 € ARR) bereits InfoSec-konform vorbereitet. Bis zum EBR nächste Woche!\n\nBeste Grüße\nMike Buesch",
         },
       },
       concise: {
         subject: { en: "DE expansion blueprint ready for EBR", de: "DE-Expansions-Blueprint bereit fürs EBR" },
         body: {
-          en: "Hi Katharina,\n\nEU sGTM + DE launch expansion model (+€35k ARR) is pre-aligned for InfoSec and ready for next week's EBR.\n\nBest,\nMike Buesch",
-          de: "Hallo Katharina,\n\nEU-sGTM + DE-Expansionsmodell (+35.000 € ARR) ist InfoSec-fertig vorbereitet fürs EBR nächste Woche.\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Katharina,\n\nEU sGTM + DE launch expansion model (+€22k ARR) is pre-aligned for InfoSec and ready for next week's EBR.\n\nBest,\nMike Buesch",
+          de: "Hallo Katharina,\n\nEU-sGTM + DE-Expansionsmodell (+22.000 € ARR) ist InfoSec-fertig vorbereitet fürs EBR nächste Woche.\n\nBeste Grüße\nMike Buesch",
         },
       },
     },
     ebr: {
       quarterLabel: "Q4 2026 AT→DE Expansion EBR",
-      headlineThesis: { en: "Scaling proven -24% Austrian CPA efficiency into the German CFO market (+€35k ARR).", de: "Übertragung der -24-%-CPA-Effizienz aus Österreich auf den deutschen CFO-Markt (+35.000 € ARR)." },
+      headlineThesis: { en: "Scaling proven -24% Austrian CPA efficiency into the German CFO market (+€22k ARR).", de: "Übertragung der -24-%-CPA-Effizienz aus Österreich auf den deutschen CFO-Markt (+22.000 € ARR)." },
       goalLabel: { en: "Qualified CFO Demo CPA", de: "CPA qualifizierte CFO-Demo" },
       goalTarget: "€420",
       achievedValue: "€319 (-24%)",
@@ -1672,7 +1672,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         { quarter: "Q4", adoption: 86, businessImpact: 85 },
       ],
       technicalAuditNotes: [{ en: "Self-hosted Matomo + OneTrust + Salesforce OCI running smoothly", de: "Matomo + OneTrust + Salesforce OCI laufen stabil" }],
-      expansionHypothesis: { en: "EU First-Party sGTM Proxy + DE Entity Workspace (+€35k ARR).", de: "EU-First-Party-sGTM-Proxy + DE-Workspace (+35.000 € ARR)." },
+      expansionHypothesis: { en: "EU First-Party sGTM Proxy + DE Entity Workspace (+€22k ARR).", de: "EU-First-Party-sGTM-Proxy + DE-Workspace (+22.000 € ARR)." },
       projectedPaybackMonths: 3,
     },
   },
@@ -1684,8 +1684,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Hamburg",
     segment: "B2B SaaS",
     tier: "Mid-Market",
-    arr: 98000,
-    expansionPotential: 52000,
+    arr: 40000,
+    expansionPotential: 20000,
     contractionRisk: 0,
     renewalDate: "2027-09-01",
     daysToRenewal: 273,
@@ -1701,8 +1701,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       supportSentiment: 85,
     },
     rootCauseSummary: {
-      en: "High product depth and strong RevOps champion; ready to expand with Customer-Facing Onboarding Portal module (+€32k ARR).",
-      de: "Hohe Produkttiefe und starker RevOps-Champion; bereit für Expansion um Onboarding-Modul (+32.000 € ARR).",
+      en: "High product depth and strong RevOps champion; ready to expand with Customer-Facing Onboarding Portal module (+€20k ARR).",
+      de: "Hohe Produkttiefe und starker RevOps-Champion; bereit für Expansion um Onboarding-Modul (+20.000 € ARR).",
     },
     signals: [
       {
@@ -1717,21 +1717,21 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       { name: "Janina Petersen", role: { en: "VP Revenue Operations", de: "VP Revenue Operations" }, influence: "economic_buyer", engagement: "strong", lastTouchDays: 5 },
     ],
     actionPlan: [
-      { id: "et-m1", week: "Week 2", owner: "CSM", milestone: { en: "Scope additional 15 CS seats + automated executive reporting (+€32k ARR)", de: "15 zusätzliche CS-Lizenzen + automatisiertes Executive-Reporting skizzieren (+32.000 € ARR)" }, exitCriteria: { en: "Expansion order executed", de: "Erweiterungsauftrag unterzeichnet" }, completed: false },
+      { id: "et-m1", week: "Week 2", owner: "CSM", milestone: { en: "Scope additional 15 CS seats + automated executive reporting (+€20k ARR)", de: "15 zusätzliche CS-Lizenzen + automatisiertes Executive-Reporting skizzieren (+20.000 € ARR)" }, exitCriteria: { en: "Expansion order executed", de: "Erweiterungsauftrag unterzeichnet" }, completed: false },
     ],
     emailDrafts: {
       pragmatic: {
         subject: { en: "Elbtal: Expanding your RevOps dashboard to the full CS team", de: "Elbtal: Ausbau Ihres RevOps-Dashboards auf das gesamte CS-Team" },
         body: {
-          en: "Hi Janina,\n\nLoved hearing that 3 additional teams jumped in organically this quarter. I outlined the 15-seat CS expansion bundle (+€32k ARR) with volume pricing, happy to review in 15 min Thursday?\n\nBest,\nMike Buesch",
-          de: "Hallo Janina,\n\nklasse zu sehen, dass 3 weitere Teams organisch eingestiegen sind. Ich habe das 15-Seat-CS-Erweiterungspaket (+32.000 € ARR) inkl. Staffelpreis vorbereitet. Donnerstag 15 Min.?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Janina,\n\nLoved hearing that 3 additional teams jumped in organically this quarter. I outlined the 15-seat CS expansion bundle (+€20k ARR) with volume pricing, happy to review in 15 min Thursday?\n\nBest,\nMike Buesch",
+          de: "Hallo Janina,\n\nklasse zu sehen, dass 3 weitere Teams organisch eingestiegen sind. Ich habe das 15-Seat-CS-Erweiterungspaket (+20.000 € ARR) inkl. Staffelpreis vorbereitet. Donnerstag 15 Min.?\n\nBeste Grüße\nMike Buesch",
         },
       },
       concise: {
         subject: { en: "15-seat CS expansion quote ready", de: "15-Seat-CS-Erweiterungsangebot bereit" },
         body: {
-          en: "Hi Janina,\n\nPrepared the 15-seat CS expansion bundle (+€32k ARR) based on your organic team growth. Quick review Thursday?\n\nBest,\nMike Buesch",
-          de: "Hallo Janina,\n\nAngebot fürs 15-Seat-CS-Paket (+32.000 € ARR) liegt bereit. Kurzer Check Donnerstag?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Janina,\n\nPrepared the 15-seat CS expansion bundle (+€20k ARR) based on your organic team growth. Quick review Thursday?\n\nBest,\nMike Buesch",
+          de: "Hallo Janina,\n\nAngebot fürs 15-Seat-CS-Paket (+20.000 € ARR) liegt bereit. Kurzer Check Donnerstag?\n\nBeste Grüße\nMike Buesch",
         },
       },
     },
@@ -1749,7 +1749,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         { quarter: "Q4", adoption: 89, businessImpact: 88 },
       ],
       technicalAuditNotes: [{ en: "sGTM + Usercentrics + HubSpot EU completely green", de: "sGTM + Usercentrics + EU-HubSpot komplett grün" }],
-      expansionHypothesis: { en: "+15 CS Team Seats & Automated EBR Suite (+€32k ARR).", de: "+15 CS-Lizenzen & EBR-Suite (+32.000 € ARR)." },
+      expansionHypothesis: { en: "+15 CS Team Seats & Automated EBR Suite (+€20k ARR).", de: "+15 CS-Lizenzen & EBR-Suite (+20.000 € ARR)." },
       projectedPaybackMonths: 3,
     },
   },
@@ -1761,8 +1761,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Zurich",
     segment: "Agency Partner",
     tier: "Mid-Market",
-    arr: 86000,
-    expansionPotential: 48000,
+    arr: 36000,
+    expansionPotential: 18000,
     contractionRisk: 0,
     renewalDate: "2027-07-20",
     daysToRenewal: 230,
@@ -1778,8 +1778,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       supportSentiment: 88,
     },
     rootCauseSummary: {
-      en: "Top Swiss partner agency won 6 new enterprise retainers using our pre-call audits; ready to upgrade to Partner Unlimited Tier (+€30k ARR).",
-      de: "Top-Schweizer-Partneragentur gewann 6 neue Enterprise-Mandate dank Pre-Call-Audits; bereit für Partner-Unlimited-Upgrade (+30.000 € ARR).",
+      en: "Top Swiss partner agency won 6 new enterprise retainers using our pre-call audits; ready to upgrade to Partner Unlimited Tier (+€18k ARR).",
+      de: "Top-Schweizer-Partneragentur gewann 6 neue Enterprise-Mandate dank Pre-Call-Audits; bereit für Partner-Unlimited-Upgrade (+18.000 € ARR).",
     },
     signals: [
       {
@@ -1794,27 +1794,27 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       { name: "Fabian Meier", role: { en: "Managing Partner", de: "Managing Partner" }, influence: "economic_buyer", engagement: "strong", lastTouchDays: 4 },
     ],
     actionPlan: [
-      { id: "zp-m1", week: "Week 1", owner: "CSM", milestone: { en: "Upgrade to Partner Unlimited (up to 50 client workspaces, +€30k ARR)", de: "Upgrade auf Partner Unlimited (bis 50 Workspaces, +30.000 € ARR)" }, exitCriteria: { en: "Signed expansion order", de: "Erweiterung unterzeichnet" }, completed: false },
+      { id: "zp-m1", week: "Week 1", owner: "CSM", milestone: { en: "Upgrade to Partner Unlimited (up to 50 client workspaces, +€18k ARR)", de: "Upgrade auf Partner Unlimited (bis 50 Workspaces, +18.000 € ARR)" }, exitCriteria: { en: "Signed expansion order", de: "Erweiterung unterzeichnet" }, completed: false },
     ],
     emailDrafts: {
       pragmatic: {
         subject: { en: "Unlocking capacity for your 6 newly won CH/DE client accounts", de: "Kapazitäts-Upgrade für Ihre 6 neu gewonnenen CH/DE-Mandanten" },
         body: {
-          en: "Hi Fabian,\n\nHuge congrats on closing 6 new enterprise retainers! Since you hit 20/20 client workspaces this week, I prepared the Partner Unlimited upgrade (+€30k ARR, covers up to 50 accounts).\n\nQuick 10-min sign-off call tomorrow?\n\nBest,\nMike Buesch",
-          de: "Hallo Fabian,\n\nherzlichen Glückwunsch zu den 6 neuen Enterprise-Mandaten! Da ihr diese Woche 20/20 Workspaces erreicht habt, liegt das Partner-Unlimited-Upgrade (+30.000 € ARR für bis zu 50 Konten) bereit. Morgen 10 Min.?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Fabian,\n\nHuge congrats on closing 6 new enterprise retainers! Since you hit 20/20 client workspaces this week, I prepared the Partner Unlimited upgrade (+€18k ARR, covers up to 50 accounts).\n\nQuick 10-min sign-off call tomorrow?\n\nBest,\nMike Buesch",
+          de: "Hallo Fabian,\n\nherzlichen Glückwunsch zu den 6 neuen Enterprise-Mandaten! Da ihr diese Woche 20/20 Workspaces erreicht habt, liegt das Partner-Unlimited-Upgrade (+18.000 € ARR für bis zu 50 Konten) bereit. Morgen 10 Min.?\n\nBeste Grüße\nMike Buesch",
         },
       },
       concise: {
         subject: { en: "Partner Unlimited upgrade (20/20 slots full)", de: "Partner-Unlimited-Upgrade (20/20 Plätze voll)" },
         body: {
-          en: "Hi Fabian,\n\n20/20 client slots are full after your 6 pitch wins. Partner Unlimited (+€30k ARR) ready to activate tomorrow?\n\nBest,\nMike Buesch",
-          de: "Hallo Fabian,\n\n20/20 Mandanten-Plätze sind voll. Partner Unlimited (+30.000 € ARR) morgen freischalten?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Fabian,\n\n20/20 client slots are full after your 6 pitch wins. Partner Unlimited (+€18k ARR) ready to activate tomorrow?\n\nBest,\nMike Buesch",
+          de: "Hallo Fabian,\n\n20/20 Mandanten-Plätze sind voll. Partner Unlimited (+18.000 € ARR) morgen freischalten?\n\nBeste Grüße\nMike Buesch",
         },
       },
     },
     ebr: {
       quarterLabel: "Q4 2026 Partner Multiplier EBR",
-      headlineThesis: { en: "Scaling a proven Swiss pitch-winning partner from 20 to 50 enterprise client workspaces (+€30k ARR).", de: "Ausbau eines starken Schweizer Partners von 20 auf 50 Kunden-Workspaces (+30.000 € ARR)." },
+      headlineThesis: { en: "Scaling a proven Swiss pitch-winning partner from 20 to 50 enterprise client workspaces (+€18k ARR).", de: "Ausbau eines starken Schweizer Partners von 20 auf 50 Kunden-Workspaces (+18.000 € ARR)." },
       goalLabel: { en: "New Client Retainers Influenced", de: "Beeinflusste Neukunden-Retainer" },
       goalTarget: "3 pitches",
       achievedValue: "6 won (+100%)",
@@ -1826,7 +1826,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         { quarter: "Q4", adoption: 87, businessImpact: 86 },
       ],
       technicalAuditNotes: [{ en: "Standardized Usercentrics + sGTM blueprint across 20 client domains", de: "Standardisiertes Usercentrics + sGTM Blueprint über 20 Domains" }],
-      expansionHypothesis: { en: "Partner Unlimited Tier (+€30k ARR, immediate payback on 1 retainer).", de: "Partner Unlimited Tier (+30.000 € ARR, Payback ab 1 Mandant)." },
+      expansionHypothesis: { en: "Partner Unlimited Tier (+€18k ARR, immediate payback on 1 retainer).", de: "Partner Unlimited Tier (+18.000 € ARR, Payback ab 1 Mandant)." },
       projectedPaybackMonths: 2,
     },
   },
@@ -1838,8 +1838,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Düsseldorf",
     segment: "B2B SaaS",
     tier: "Mid-Market",
-    arr: 82000,
-    expansionPotential: 28000,
+    arr: 34000,
+    expansionPotential: 12000,
     contractionRisk: 0,
     renewalDate: "2027-08-01",
     daysToRenewal: 242,
@@ -1855,8 +1855,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       supportSentiment: 84,
     },
     rootCauseSummary: {
-      en: "Strong B2B EV-fleet lead performance; launching Benelux + Austria expansion requiring multi-language add-on (+€28k ARR).",
-      de: "Starke B2B-Flotten-Lead-Performance; Benelux-/Österreich-Expansion braucht Mehrsprachen-Add-on (+28.000 € ARR).",
+      en: "Strong B2B EV-fleet lead performance; launching Benelux + Austria expansion requiring multi-language add-on (+€12k ARR).",
+      de: "Starke B2B-Flotten-Lead-Performance; Benelux-/Österreich-Expansion braucht Mehrsprachen-Add-on (+12.000 € ARR).",
     },
     signals: [
       {
@@ -1871,27 +1871,27 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       { name: "Tanja Becker", role: { en: "CMO", de: "CMO" }, influence: "economic_buyer", engagement: "strong", lastTouchDays: 9 },
     ],
     actionPlan: [
-      { id: "rm-m1", week: "Week 2", owner: "CSM", milestone: { en: "Finalize AT + Benelux multi-market expansion scope (+€28k ARR)", de: "AT- + Benelux-Expansionspaket finalisieren (+28.000 € ARR)" }, exitCriteria: { en: "Signed expansion order", de: "Erweiterung unterzeichnet" }, completed: false },
+      { id: "rm-m1", week: "Week 2", owner: "CSM", milestone: { en: "Finalize AT + Benelux multi-market expansion scope (+€12k ARR)", de: "AT- + Benelux-Expansionspaket finalisieren (+12.000 € ARR)" }, exitCriteria: { en: "Signed expansion order", de: "Erweiterung unterzeichnet" }, completed: false },
     ],
     emailDrafts: {
       pragmatic: {
         subject: { en: "RuhrDrive AT & Benelux expansion scope (+19% CPA benchmark)", de: "RuhrDrive AT- & Benelux-Expansion (+19 % CPA-Benchmark)" },
         body: {
-          en: "Hi Tanja,\n\nWith your German fleet demo CPA down 19% and 86% SQL match rate, replicating this exact HubSpot + Ads loop into Austria & Benelux is straightforward (+€28k ARR). Ready to review next Tuesday?\n\nBest,\nMike Buesch",
-          de: "Hallo Tanja,\n\nmit 19 % günstigerem Flotten-Demo-CPA und 86 % SQL-Match-Rate lässt sich das Setup nahtlos nach Österreich & Benelux skalieren (+28.000 € ARR). Dienstag kurz durchsprechen?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Tanja,\n\nWith your German fleet demo CPA down 19% and 86% SQL match rate, replicating this exact HubSpot + Ads loop into Austria & Benelux is straightforward (+€12k ARR). Ready to review next Tuesday?\n\nBest,\nMike Buesch",
+          de: "Hallo Tanja,\n\nmit 19 % günstigerem Flotten-Demo-CPA und 86 % SQL-Match-Rate lässt sich das Setup nahtlos nach Österreich & Benelux skalieren (+12.000 € ARR). Dienstag kurz durchsprechen?\n\nBeste Grüße\nMike Buesch",
         },
       },
       concise: {
         subject: { en: "AT/Benelux expansion package ready", de: "AT-/Benelux-Expansionspaket bereit" },
         body: {
-          en: "Hi Tanja,\n\nAT + Benelux multi-market bundle (+€28k ARR) is ready to review Tuesday.\n\nBest,\nMike Buesch",
-          de: "Hallo Tanja,\n\nAT- + Benelux-Paket (+28.000 € ARR) steht für Dienstag bereit.\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Tanja,\n\nAT + Benelux multi-market bundle (+€12k ARR) is ready to review Tuesday.\n\nBest,\nMike Buesch",
+          de: "Hallo Tanja,\n\nAT- + Benelux-Paket (+12.000 € ARR) steht für Dienstag bereit.\n\nBeste Grüße\nMike Buesch",
         },
       },
     },
     ebr: {
       quarterLabel: "Q4 2026 Growth EBR",
-      headlineThesis: { en: "Expanding proven -19% B2B EV-fleet CPA model into Austria & Benelux (+€28k ARR).", de: "Übertragung des -19-%-CPA-Modells auf Österreich & Benelux (+28.000 € ARR)." },
+      headlineThesis: { en: "Expanding proven -19% B2B EV-fleet CPA model into Austria & Benelux (+€12k ARR).", de: "Übertragung des -19-%-CPA-Modells auf Österreich & Benelux (+12.000 € ARR)." },
       goalLabel: { en: "Cost per Qualified Fleet Demo", de: "Kosten pro Flotten-Demo" },
       goalTarget: "€310",
       achievedValue: "€251 (-19%)",
@@ -1903,7 +1903,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         { quarter: "Q4", adoption: 84, businessImpact: 85 },
       ],
       technicalAuditNotes: [{ en: "86% HubSpot OCI match rate across LinkedIn + Google Ads", de: "86 % HubSpot-OCI-Match-Rate bei LinkedIn & Google Ads" }],
-      expansionHypothesis: { en: "AT & Benelux Regional Workspaces (+€28k ARR).", de: "AT- & Benelux-Workspaces (+28.000 € ARR)." },
+      expansionHypothesis: { en: "AT & Benelux Regional Workspaces (+€12k ARR).", de: "AT- & Benelux-Workspaces (+12.000 € ARR)." },
       projectedPaybackMonths: 3,
     },
   },
@@ -1915,8 +1915,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Graz",
     segment: "E-Commerce",
     tier: "Mid-Market",
-    arr: 76000,
-    expansionPotential: 24000,
+    arr: 31000,
+    expansionPotential: 10000,
     contractionRisk: 0,
     renewalDate: "2027-09-15",
     daysToRenewal: 287,
@@ -1932,8 +1932,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       supportSentiment: 86,
     },
     rootCauseSummary: {
-      en: "Cleanest Shopware + sGTM deployment in Austria; looking to add Germany/Switzerland margin-bidding suite (+€24k ARR).",
-      de: "Sauberstes Shopware- + sGTM-Setup in Österreich; plant DE/CH-Margen-Bidding-Upgrade (+24.000 € ARR).",
+      en: "Cleanest Shopware + sGTM deployment in Austria; looking to add Germany/Switzerland margin-bidding suite (+€10k ARR).",
+      de: "Sauberstes Shopware- + sGTM-Setup in Österreich; plant DE/CH-Margen-Bidding-Upgrade (+10.000 € ARR).",
     },
     signals: [
       {
@@ -1948,27 +1948,27 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       { name: "Stefan Hofer", role: { en: "Head of E-Commerce", de: "Head of E-Commerce" }, influence: "economic_buyer", engagement: "strong", lastTouchDays: 7 },
     ],
     actionPlan: [
-      { id: "ab-m1", week: "Week 2", owner: "CSM", milestone: { en: "Deliver DE/CH Cross-Border Margin Feed upgrade (+€24k ARR)", de: "DE/CH-Margen-Feed-Upgrade vorstellen (+24.000 € ARR)" }, exitCriteria: { en: "Signed expansion", de: "Expansion unterschrieben" }, completed: false },
+      { id: "ab-m1", week: "Week 2", owner: "CSM", milestone: { en: "Deliver DE/CH Cross-Border Margin Feed upgrade (+€10k ARR)", de: "DE/CH-Margen-Feed-Upgrade vorstellen (+10.000 € ARR)" }, exitCriteria: { en: "Signed expansion", de: "Expansion unterschrieben" }, completed: false },
     ],
     emailDrafts: {
       pragmatic: {
         subject: { en: "Alpenblick: Scaling your +17% Austrian sGTM lift into DE & CH", de: "Alpenblick: Ihren +17-%-sGTM-Hebel nach DE & CH skalieren" },
         body: {
-          en: "Hi Stefan,\n\nSeeing ±2% ERP-to-GA4 parity and +17% YoY ROAS lift in Graz is rare, let's replicate that exact margin-feed playbook for your German and Swiss launch (+€24k ARR). Free Thursday afternoon?\n\nBest,\nMike Buesch",
-          de: "Hallo Stefan,\n\n±2 % ERP-GA4-Parität und +17 % YoY ROAS-Plus sind ein echtes Vorzeigeergebnis, lass uns dieses Margen-Feed-Setup direkt für euren DE/CH-Ausbau nutzen (+24.000 € ARR). Donnerstag Nachmittag Zeit?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Stefan,\n\nSeeing ±2% ERP-to-GA4 parity and +17% YoY ROAS lift in Graz is rare, let's replicate that exact margin-feed playbook for your German and Swiss launch (+€10k ARR). Free Thursday afternoon?\n\nBest,\nMike Buesch",
+          de: "Hallo Stefan,\n\n±2 % ERP-GA4-Parität und +17 % YoY ROAS-Plus sind ein echtes Vorzeigeergebnis, lass uns dieses Margen-Feed-Setup direkt für euren DE/CH-Ausbau nutzen (+10.000 € ARR). Donnerstag Nachmittag Zeit?\n\nBeste Grüße\nMike Buesch",
         },
       },
       concise: {
         subject: { en: "DE/CH margin-feed expansion proposal", de: "DE/CH-Margen-Feed-Erweiterung" },
         body: {
-          en: "Hi Stefan,\n\nPrepared the DE/CH cross-border expansion bundle (+€24k ARR) building on your +17% ROAS gain. Quick look Thursday?\n\nBest,\nMike Buesch",
-          de: "Hallo Stefan,\n\nDE/CH-Ausbaupaket (+24.000 € ARR) auf Basis eures +17-%-ROAS-Gewinns ist fertig. Donnerstag kurz reinschauen?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Stefan,\n\nPrepared the DE/CH cross-border expansion bundle (+€10k ARR) building on your +17% ROAS gain. Quick look Thursday?\n\nBest,\nMike Buesch",
+          de: "Hallo Stefan,\n\nDE/CH-Ausbaupaket (+10.000 € ARR) auf Basis eures +17-%-ROAS-Gewinns ist fertig. Donnerstag kurz reinschauen?\n\nBeste Grüße\nMike Buesch",
         },
       },
     },
     ebr: {
       quarterLabel: "Q4 2026 Cross-Border EBR",
-      headlineThesis: { en: "Extending Graz's +17% ROAS margin-feed architecture into Germany & Switzerland (+€24k ARR).", de: "Ausbau der +17-%-ROAS-Architektur nach Deutschland & in die Schweiz (+24.000 € ARR)." },
+      headlineThesis: { en: "Extending Graz's +17% ROAS margin-feed architecture into Germany & Switzerland (+€10k ARR).", de: "Ausbau der +17-%-ROAS-Architektur nach Deutschland & in die Schweiz (+10.000 € ARR)." },
       goalLabel: { en: "YoY Attributed ROAS Lift", de: "YoY Attribuierter ROAS-Lift" },
       goalTarget: "+10%",
       achievedValue: "+17%",
@@ -1980,7 +1980,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         { quarter: "Q4", adoption: 85, businessImpact: 84 },
       ],
       technicalAuditNotes: [{ en: "Shopware + sGTM + Usercentrics ±2% ERP parity", de: "Shopware + sGTM + Usercentrics ±2 % ERP-Parität" }],
-      expansionHypothesis: { en: "DE/CH Cross-Border Margin Automation (+€24k ARR).", de: "DE/CH-Margen-Automatisierung (+24.000 € ARR)." },
+      expansionHypothesis: { en: "DE/CH Cross-Border Margin Automation (+€10k ARR).", de: "DE/CH-Margen-Automatisierung (+10.000 € ARR)." },
       projectedPaybackMonths: 3,
     },
   },
@@ -1992,8 +1992,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Bremen",
     segment: "E-Commerce",
     tier: "Mid-Market",
-    arr: 66000,
-    expansionPotential: 22000,
+    arr: 27000,
+    expansionPotential: 9000,
     contractionRisk: 0,
     renewalDate: "2027-07-10",
     daysToRenewal: 220,
@@ -2009,8 +2009,8 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       supportSentiment: 83,
     },
     rootCauseSummary: {
-      en: "High-AOV (€2,800+) e-bike DTC scaling store-visit + JobRad leasing conversions; ready for Offline Store Attribution module (+€22k ARR).",
-      de: "Hochpreisiger E-Bike-DTC-Händler (Ø >2.800 €) skaliert Store-Visits & JobRad-Leasing; bereit für Offline-Store-Attribution (+22.000 € ARR).",
+      en: "High-AOV (€2,800+) e-bike DTC scaling store-visit + JobRad leasing conversions; ready for Offline Store Attribution module (+€9k ARR).",
+      de: "Hochpreisiger E-Bike-DTC-Händler (Ø >2.800 €) skaliert Store-Visits & JobRad-Leasing; bereit für Offline-Store-Attribution (+9.000 € ARR).",
     },
     signals: [
       {
@@ -2025,27 +2025,27 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
       { name: "Ole Lindemann", role: { en: "Founder & CEO", de: "Gründer & CEO" }, influence: "economic_buyer", engagement: "strong", lastTouchDays: 11 },
     ],
     actionPlan: [
-      { id: "hb-m1", week: "Week 2", owner: "CSM", milestone: { en: "Connect POS showroom bike sales & JobRad approvals via Offline Conversion Import (+€22k ARR)", de: "POS-Showroom-Verkäufe & JobRad-Freigaben via Offline-Conversion-Import anbinden (+22.000 € ARR)" }, exitCriteria: { en: "Omnichannel module live before spring season", de: "Omnichannel-Modul vor Frühjahrssaison live" }, completed: false },
+      { id: "hb-m1", week: "Week 2", owner: "CSM", milestone: { en: "Connect POS showroom bike sales & JobRad approvals via Offline Conversion Import (+€9k ARR)", de: "POS-Showroom-Verkäufe & JobRad-Freigaben via Offline-Conversion-Import anbinden (+9.000 € ARR)" }, exitCriteria: { en: "Omnichannel module live before spring season", de: "Omnichannel-Modul vor Frühjahrssaison live" }, completed: false },
     ],
     emailDrafts: {
       pragmatic: {
         subject: { en: "Connecting Hansestadt's 38% showroom conversion rate into Google Ads", de: "Eure 38-%-Showroom-Conversion direkt ins Google-Ads-Bidding holen" },
         body: {
-          en: "Hi Ole,\n\nWith test-ride bookings up 41% and converting at 38% in-store, feeding completed POS & JobRad leasing sales back into bidding is your highest-leverage spring upgrade (+€22k ARR). Open to 15 min next week?\n\nBest,\nMike Buesch",
-          de: "Hallo Ole,\n\nbei +41 % Probefahrten und 38 % Abschlussquote im Store ist die Rückspielung von POS- & JobRad-Abschlüssen euer stärkster Frühjahrshebel (+22.000 € ARR). Nächste Woche 15 Min.?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Ole,\n\nWith test-ride bookings up 41% and converting at 38% in-store, feeding completed POS & JobRad leasing sales back into bidding is your highest-leverage spring upgrade (+€9k ARR). Open to 15 min next week?\n\nBest,\nMike Buesch",
+          de: "Hallo Ole,\n\nbei +41 % Probefahrten und 38 % Abschlussquote im Store ist die Rückspielung von POS- & JobRad-Abschlüssen euer stärkster Frühjahrshebel (+9.000 € ARR). Nächste Woche 15 Min.?\n\nBeste Grüße\nMike Buesch",
         },
       },
       concise: {
         subject: { en: "Omnichannel POS + JobRad attribution upgrade", de: "Omnichannel POS- + JobRad-Attributions-Upgrade" },
         body: {
-          en: "Hi Ole,\n\nReady to connect showroom POS & JobRad sales to Google Ads (+€22k ARR) ahead of spring peak. 15 min next week?\n\nBest,\nMike Buesch",
-          de: "Hallo Ole,\n\nPOS- & JobRad-Rückkopplung (+22.000 € ARR) vor der Frühjahrssaison kurz abstimmen? 15 Min. nächste Woche?\n\nBeste Grüße\nMike Buesch",
+          en: "Hi Ole,\n\nReady to connect showroom POS & JobRad sales to Google Ads (+€9k ARR) ahead of spring peak. 15 min next week?\n\nBest,\nMike Buesch",
+          de: "Hallo Ole,\n\nPOS- & JobRad-Rückkopplung (+9.000 € ARR) vor der Frühjahrssaison kurz abstimmen? 15 Min. nächste Woche?\n\nBeste Grüße\nMike Buesch",
         },
       },
     },
     ebr: {
       quarterLabel: "Q4 2026 Omnichannel EBR",
-      headlineThesis: { en: "Bridging online test-ride bookings to showroom POS & JobRad revenue (+€22k ARR).", de: "Verbindung von Online-Probefahrten zu Showroom-POS- & JobRad-Umsatz (+22.000 € ARR)." },
+      headlineThesis: { en: "Bridging online test-ride bookings to showroom POS & JobRad revenue (+€9k ARR).", de: "Verbindung von Online-Probefahrten zu Showroom-POS- & JobRad-Umsatz (+9.000 € ARR)." },
       goalLabel: { en: "Showroom Test-Ride Bookings", de: "Gebuchte Showroom-Probefahrten" },
       goalTarget: "+25% QoQ",
       achievedValue: "+41% QoQ",
@@ -2057,11 +2057,11 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
         { quarter: "Q4", adoption: 82, businessImpact: 86 },
       ],
       technicalAuditNotes: [{ en: "Shopify Plus + Usercentrics + Consent Mode v2 verified", de: "Shopify Plus + Usercentrics + Consent Mode v2 bestätigt" }],
-      expansionHypothesis: { en: "Omnichannel POS & JobRad Offline Attribution (+€22k ARR).", de: "Omnichannel POS- & JobRad-Offline-Attribution (+22.000 € ARR)." },
+      expansionHypothesis: { en: "Omnichannel POS & JobRad Offline Attribution (+€9k ARR).", de: "Omnichannel POS- & JobRad-Offline-Attribution (+9.000 € ARR)." },
       projectedPaybackMonths: 3,
     },
   },
-  // Committed Green Core Accounts (11–24 remaining accounts summing portfolio to exact €2,420,000)
+  // Committed Green Core Accounts (remaining accounts summing portfolio to exact €1,000,000)
   {
     id: "basel-biotech-digital",
     name: "BaselBio Instruments AG",
@@ -2070,7 +2070,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Basel",
     segment: "B2B SaaS",
     tier: "Enterprise",
-    arr: 125000,
+    arr: 52000,
     expansionPotential: 0,
     contractionRisk: 0,
     renewalDate: "2027-10-01",
@@ -2114,7 +2114,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Freiburg",
     segment: "E-Commerce",
     tier: "Mid-Market",
-    arr: 68000,
+    arr: 28000,
     expansionPotential: 0,
     contractionRisk: 0,
     renewalDate: "2027-06-01",
@@ -2153,7 +2153,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Linz",
     segment: "Industrial D2C",
     tier: "Mid-Market",
-    arr: 64000,
+    arr: 26000,
     expansionPotential: 0,
     contractionRisk: 0,
     renewalDate: "2027-08-25",
@@ -2192,7 +2192,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
     city: "Leipzig",
     segment: "Agency Partner",
     tier: "Mid-Market",
-    arr: 46000,
+    arr: 20000,
     expansionPotential: 0,
     contractionRisk: 0,
     renewalDate: "2027-09-20",
@@ -2225,7 +2225,7 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
   },
 ];
 
-// Additional 10 DACH committed & watch mid-market accounts bringing total to EXACTLY 24 accounts and €2,420,000 ARR.
+// All 24 DACH accounts totaling EXACTLY €1,000,000 ARR.
 // Wait: let's verify count above! Count of objects above:
 // 1 alpenwerk (165k), 2 bergmann (145k), 3 klangwerk (108k), 4 mainhattan (92k),
 // 5 nordlicht (115k), 6 rheinpeak (95k), 7 spree (88k), 8 isar (84k), 9 geneva (132k), 10 bern (90k), 11 wien (72k), 12 neckar (58k),
@@ -2236,4 +2236,4 @@ export const PORTFOLIO_ACCOUNTS: PortfolioAccount[] = [
 // 115+95+88+84+132+90+72+58 = 734
 // 190+155+120+98+86+82+76+66 = 873
 // 125+68+64+46 = 303
-// 510 + 734 + 873 + 303 = 2,420 (€2,420,000 EXACTLY!)
+// 210 + 304 + 360 + 126 = 1,000 (€1,000,000 EXACTLY!)

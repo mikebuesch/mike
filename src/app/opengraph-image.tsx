@@ -32,13 +32,13 @@ export default function OpenGraphImage() {
             DACH Customer Success Command Center
           </div>
           <div style={{ fontSize: "23px", fontFamily: "sans-serif", color: "#666666", lineHeight: 1.45 }}>
-            Live GA4, GTM &amp; GDPR Scanner · SPICED Pre-Call Briefs · €2.42M ARR &amp; NRR Simulator · EBR Studio
+            Live GA4, GTM &amp; GDPR Scanner · SPICED Pre-Call Briefs · €1.0M ARR &amp; NRR Simulator · EBR Studio
           </div>
         </div>
 
         <div style={{ display: "flex", gap: "20px", fontFamily: "sans-serif" }}>
           {[
-            { k: "PORTFOLIO ENGINE", v: "€2.42M ARR" },
+            { k: "PORTFOLIO ENGINE", v: "€1.0M ARR" },
             { k: "LIVE SCANNER", v: "47 DACH Signals" },
             { k: "PRE-CALL AGENT", v: "SPICED (DE/EN)" },
             { k: "TRACK RECORD", v: "1,400+ Consults" },

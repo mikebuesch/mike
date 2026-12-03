@@ -408,10 +408,10 @@ function generateTierAccounts(
     const arch = ARCHETYPES[ARCHETYPE_RING[i % ARCHETYPE_RING.length]];
 
     // ARR calibration:
-    // 36 Mid-Touch averaging ~€83k (~€3.00M) + 60 Digital CS averaging ~€49.6k (~€2.98M)
-    // Combined with 24 Core (€2.42M) => exactly ~€8.40M across 120 accounts!
-    const arrStepsMid = [68000, 74000, 82000, 88000, 94000, 102000];
-    const arrStepsDig = [36000, 42000, 48000, 52000, 58000, 62000];
+    // 36 Mid-Touch averaging ~€30.8k (€1.11M) + 60 Digital CS averaging €16.5k (€0.99M)
+    // Combined with 24 Core Strategic High-Touch (€1.00M) => exact €3.10M across 120 accounts!
+    const arrStepsMid = [24000, 27000, 30000, 32000, 34000, 38000];
+    const arrStepsDig = [12000, 14000, 16000, 18000, 19000, 20000];
     const arr =
       coverageTier === "mid_touch"
         ? arrStepsMid[i % arrStepsMid.length]
@@ -629,10 +629,10 @@ function generateTierAccounts(
 let cachedScaledBundle: ScaledPortfolioBundle | null = null;
 
 /**
- * Returns the 120-account Scaled DACH CS Operating Model (~€8.4M ARR):
- * - 24 Core Strategic High-Touch accounts (€2.42M)
- * - 36 Mid-Touch pooled CSM pod accounts (~€3.00M)
- * - 60 Digital / Tech-Touch CS automated accounts (~€2.98M)
+ * Returns the 120-account Scaled DACH CS Operating Model (€3.10M ARR):
+ * - 24 Core Strategic High-Touch accounts (€1.00M)
+ * - 36 Mid-Touch pooled CSM pod accounts (€1.11M)
+ * - 60 Digital / Tech-Touch CS automated accounts (€0.99M)
  * Memoized for instantaneous (<1ms) toggling in the browser.
  */
 export function buildScaledPortfolio120(): ScaledPortfolioBundle {

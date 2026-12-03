@@ -71,8 +71,8 @@ export function AboutMikeModal({ open, onClose, lang }: AboutMikeModalProps) {
             </div>
             <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
               {lang === "de"
-                ? "Statt im Lebenslauf nur Schlagwörter wie ARR/NRR, GA4/GTM, DSGVO Consent Mode oder KI-Workflows aufzuzählen, verbindet dieses Command Center alles in einer echten Anwendung: Testen Sie den Live-Scanner direkt auf Ihrer eigenen Domain, justieren Sie Health-Score-Gewichte im simulierten 2,42 Mio. € DACH-Portfolio und starten Sie ein vorstandsfähiges EBR per Klick."
-                : "Rather than listing ARR/NRR, GA4/GTM, GDPR Consent Mode, and AI workflows as CV bullet points, this Command Center proves how they work together as one commercial system: test the live scanner on your own company domain, adjust Health Score weights across a simulated €2.42M DACH book, and launch board-ready EBRs in one click."}
+                ? "Statt im Lebenslauf nur Schlagwörter wie ARR/NRR, GA4/GTM, DSGVO Consent Mode oder KI-Workflows aufzuzählen, verbindet dieses Command Center alles in einer echten Anwendung: Testen Sie den Live-Scanner direkt auf Ihrer eigenen Domain, justieren Sie Health-Score-Gewichte im simulierten 1,0 Mio. € DACH-Portfolio und starten Sie ein vorstandsfähiges EBR per Klick."
+                : "Rather than listing ARR/NRR, GA4/GTM, GDPR Consent Mode, and AI workflows as CV bullet points, this Command Center proves how they work together as one commercial system: test the live scanner on your own company domain, adjust Health Score weights across a simulated €1.0M DACH book, and launch board-ready EBRs in one click."}
             </p>
           </div>
 
